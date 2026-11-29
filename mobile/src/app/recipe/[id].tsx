@@ -13,6 +13,7 @@ import { ConfirmDelete } from '@/components/confirm-delete';
 import { Button, PressableScale, Txt } from '@/components/ui';
 import { formatIngredientAmount, isBasic, isStaple, matchRecipe, namesMatch, pantryHas, todayKey } from '@/lib/kitchen';
 import { dayLabel } from '@/lib/plan';
+import { NutritionCard } from '@/components/nutrition-card';
 import { PLATFORM_LABEL } from '@/lib/services/kitchen-ai';
 import { toast, useApp } from '@/lib/store';
 import { haptic } from '@/lib/theme';
@@ -40,6 +41,8 @@ export default function RecipeDetail() {
   const [servings, setServings] = useState<number>(recipe?.servings ?? 2);
   const [section, setSection] = useState<'ingredients' | 'steps'>('ingredients');
   const match = useMemo(() => (recipe ? matchRecipe(recipe, pantry) : null), [recipe, pantry]);
+  const units = useApp((st) => st.units);
+  const setUnits = useApp((st) => st.setUnits);
   const planEntry = useApp((st) => st.plan.filter((e) => e.recipeId === id && e.date >= todayKey()).sort((x, y) => x.date.localeCompare(y.date))[0]);
   const plannedOn = planEntry ? dayLabel(planEntry.date).long : null;
   const bookNames = useApp((st) => st.cookbooks.filter((c) => id && c.recipeIds.includes(id)).map((c) => c.name).join(', '));
@@ -142,6 +145,8 @@ export default function RecipeDetail() {
             </View>
           </View>
 
+          <NutritionCard recipe={recipe} />
+
           <View className="mb-2 mt-4 flex-row rounded-full bg-cream-deep p-1" testID="recipe-segments" accessibilityRole="tablist">
             {(['ingredients', 'steps'] as const).map((tab) => (
               <PressableScale key={tab} testID={`recipe-tab-${tab}`} accessibilityRole="tab" accessibilityState={{ selected: section === tab }} accessibilityLabel={tab === 'ingredients' ? 'Ingredients' : 'Steps'} onPress={() => { haptic.select(); setSection(tab); }} style={{ flex: 1 }}>
@@ -153,6 +158,15 @@ export default function RecipeDetail() {
           </View>
           {section === 'ingredients' ? (
             <View testID="ingredient-list">
+              <View className="mb-1 mt-1 flex-row items-center justify-end" style={{ gap: 6 }} testID="recipe-units">
+                {([['original', 'As written'], ['us', 'US'], ['metric', 'Metric']] as const).map(([k, label]) => (
+                  <PressableScale key={k} testID={`recipe-units-${k}`} accessibilityRole="radio" accessibilityState={{ checked: units === k }} onPress={() => { haptic.select(); setUnits(k); }}>
+                    <View className="h-8 items-center justify-center rounded-full px-3" style={{ backgroundColor: units === k ? C.ink : 'transparent', borderWidth: 1, borderColor: units === k ? C.ink : C.hairline }}>
+                      <Txt weight="extrabold" style={{ fontSize: 12, color: units === k ? C.cream : C.ink }}>{label}</Txt>
+                    </View>
+                  </PressableScale>
+                ))}
+              </View>
               {recipe.ingredients.map((ing, i) => {
                 const basic = isBasic(ing.name);
                 const staple = !basic && isStaple(ing.name);
@@ -161,12 +175,12 @@ export default function RecipeDetail() {
                 const assumed = (basic || staple) && !tracked;
                 const onList = groceries.some((g) => !g.checked && namesMatch(g.name, ing.name));
                 return (
-                  <View key={`${ing.name}-${i}`} testID={`recipe-ingredient-${i}`} accessibilityLabel={`${ing.name}, ${formatIngredientAmount(ing, scale)}, ${tracked ? 'in kitchen' : basic ? 'basic ingredient' : staple ? 'kitchen staple' : 'needed'}`} className="min-h-[54px] flex-row items-center border-b border-cream-line py-3" style={{ gap: 10 }}>
+                  <View key={`${ing.name}-${i}`} testID={`recipe-ingredient-${i}`} accessibilityLabel={`${ing.name}, ${formatIngredientAmount(ing, scale, units)}, ${tracked ? 'in kitchen' : basic ? 'basic ingredient' : staple ? 'kitchen staple' : 'needed'}`} className="min-h-[54px] flex-row items-center border-b border-cream-line py-3" style={{ gap: 10 }}>
                     <View className="h-6 w-6 items-center justify-center rounded-full" style={{ backgroundColor: !have ? 'transparent' : assumed ? C.creamDeep : C.leaf, borderWidth: have ? 0 : 1.5, borderColor: C.ink }}>
                       {have ? <Check size={14} color={assumed ? C.inkSoft : C.ink} strokeWidth={3} /> : null}
                     </View>
                     <Txt weight="bold" className="flex-1 text-[15px]">{ing.name}{assumed ? <Txt className="text-[11px] text-ink-soft">{basic ? ' · basic' : ' · staple'}</Txt> : null}</Txt>
-                    <Txt weight="semibold" className="text-[13px] text-ink-soft">{formatIngredientAmount(ing, scale)}</Txt>
+                    <Txt weight="semibold" className="text-[13px] text-ink-soft">{formatIngredientAmount(ing, scale, units)}</Txt>
                     {!have ? <View className="rounded-full bg-honey px-2 py-1"><Txt label weight="extrabold" className="text-[13px]" style={{ color: C.onHoney }}>NEED</Txt></View> : null}
                     {staple && assumed ? (
                       <PressableScale testID={`recipe-ingredient-out-${i}`} accessibilityRole="button" accessibilityLabel={onList ? `${ing.name} is on your list` : `Out of ${ing.name}? Add to list`} disabled={onList} onPress={() => { haptic.tap(); addToGroceries([{ name: ing.name, qty: null, unit: '' }], recipe.id); toast(`${ing.name} added to your list`); }}>

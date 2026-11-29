@@ -1,3 +1,4 @@
+import { convertAmount, type UnitSystem } from './units';
 import type { Aisle, GroceryItem, Ingredient, PantryItem, Recipe, StorageLocation } from './types';
 
 /* ---------- Names ---------- */
@@ -418,9 +419,10 @@ export const formatQty = (qty: number | null) => {
   return whole > 0 ? `${whole}${frac[1]}` : frac[1];
 };
 
-export const formatIngredientAmount = (i: Ingredient, scale = 1) => {
-  const q = i.qty === null ? '' : formatQty(i.qty * scale);
-  return [q, i.unit].filter(Boolean).join(' ');
+export const formatIngredientAmount = (i: Ingredient, scale = 1, system: UnitSystem = 'original') => {
+  const { qty, unit } = convertAmount(i.qty === null ? null : i.qty * scale, i.unit, system);
+  const q = qty === null ? '' : formatQty(qty);
+  return [q, unit].filter(Boolean).join(' ');
 };
 
 /** Finds "for 10 minutes" / "5-6 min" in a step so cooking mode can offer a timer. */

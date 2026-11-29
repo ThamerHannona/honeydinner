@@ -85,6 +85,7 @@ export function ideaToDraft(idea: GenieIdea, photo?: string | null): RecipeDraft
     ingredients: idea.ingredients.map(({ name, qty, unit }) => ({ name, qty, unit })),
     steps: idea.steps,
     source: { platform: 'genie', url: null, creator: 'FridgeGenie' },
+    nutrition: idea.macros && idea.macros.calories ? { calories: idea.macros.calories, protein: idea.macros.protein, carbs: idea.macros.carbs, fat: idea.macros.fat } : null,
     note: idea.macros && idea.macros.calories ? `${idea.blurb} Per serving (est.): ${idea.macros.calories} cal · ${idea.macros.protein}g protein · ${idea.macros.carbs}g carbs · ${idea.macros.fat}g fat.` : idea.blurb,
   };
 }

@@ -1,12 +1,15 @@
 import { useKitchenRefresh } from '@/lib/use-kitchen-refresh';
 import { useTheme } from '@/lib/theme-context';
 import React, { useMemo, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, Share, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Linking, Platform, RefreshControl, ScrollView, Share, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { CalendarDays, Check, MessageCircle, Plus, ShoppingBasket } from 'lucide-react-native';
 import { addPlanToGroceries } from '@/lib/plan';
 import { namesMatch, pantryHas, todayKey } from '@/lib/kitchen';
 import { findRecipe } from '@/lib/catalog';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import * as WebBrowser from 'expo-web-browser';
+import { instacartLink, instacartReady } from '@/lib/services/instacart';
 import { ScreenHeader } from '@/components/app';
 import { PressableScale, Txt, HardShadow } from '@/components/ui';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
@@ -33,6 +36,12 @@ export default function GroceriesScreen() {
   const { C } = useTheme();
   const { refreshing, onRefresh } = useKitchenRefresh();
   const groceries = useApp((s) => s.groceries);
+  const instacart = useQuery({ queryKey: ['instacart-ready'], queryFn: instacartReady, staleTime: 6 * 60 * 60 * 1000 });
+  const order = useMutation({
+    mutationFn: () => instacartLink(groceries.filter((g) => !g.checked), 'Honey, Dinner? list'),
+    onSuccess: (url) => { haptic.success(); void Linking.openURL(url).catch(() => WebBrowser.openBrowserAsync(url)); },
+    onError: (e) => toast((e as Error).message),
+  });
   const planAll = useApp((s) => s.plan);
   const pantryNow = useApp((s) => s.pantry);
   const upcomingPlan = useMemo(() => {
@@ -208,6 +217,14 @@ export default function GroceriesScreen() {
               </PressableScale>
             ) : null}
           </View>
+        ) : null}
+        {remaining > 0 && !storeMode && instacart.data ? (
+          <PressableScale testID="groceries-instacart" accessibilityRole="button" accessibilityLabel="Order these on Instacart" onPress={() => order.mutate()} disabled={order.isPending}>
+            <View className="mb-3 h-12 flex-row items-center justify-center rounded-full" style={{ gap: 8, backgroundColor: '#0AAD0A' }}>
+              <Txt style={{ fontSize: 16 }}>🥕</Txt>
+              <Txt weight="extrabold" style={{ fontSize: 15, color: '#FFFFFF' }}>{order.isPending ? 'Building your cart…' : `Get ${remaining} item${remaining === 1 ? '' : 's'} delivered with Instacart`}</Txt>
+            </View>
+          </PressableScale>
         ) : null}
 {groceries.length > 0 ? (
         <PressableScale testID={storeMode ? 'groceries-done-shopping' : 'groceries-start-shopping'} accessibilityRole="button" accessibilityLabel={storeMode ? 'Done shopping' : "I'm at the store"} onPress={() => { setStoreMode(!storeMode); Keyboard.dismiss(); if (storeMode) toast(quip.shoppingDone()); }}>

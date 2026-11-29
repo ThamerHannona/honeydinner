@@ -9,7 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { useApp } from '@/lib/store';
-import type { Diet, Ingredient, Recipe } from '@/lib/types';
+import type { Diet, Ingredient, Nutrition, Recipe } from '@/lib/types';
 
 export type CatalogCategory = Diet | 'dessert';
 export interface CatalogItem {
@@ -17,7 +17,7 @@ export interface CatalogItem {
   category: CatalogCategory;
   title: string;
   image: string | null;
-  data: { blurb?: string; servings: number; cookTime: number; cuisine?: string; tags?: string[]; ingredients: Ingredient[]; steps: string[] };
+  data: { blurb?: string; servings: number; cookTime: number; cuisine?: string; tags?: string[]; ingredients: Ingredient[]; steps: string[]; nutrition?: Nutrition | null };
 }
 
 const FALLBACK_IMAGE = 'https://rzacuyrcbujcnkpoktyg.supabase.co/storage/v1/object/public/step-images/app/genie-plating-v1.png';
@@ -97,6 +97,7 @@ export function catalogToRecipe(c: CatalogItem): Recipe {
     cookTime: c.data.cookTime || 30,
     ingredients: c.data.ingredients ?? [],
     steps: c.data.steps ?? [],
+    nutrition: c.data.nutrition ?? null,
     source: { platform: 'genie', url: null, creator: 'Honey, Dinner? cookbook' },
     saved: false,
     importedAt: null,

@@ -54,6 +54,8 @@ export interface Recipe {
   source: RecipeSource;
   /** Set by the importer when it had to fill gaps the post didn't state (e.g. amounts). */
   note?: string;
+  /** Per-serving nutrition estimate (kcal, grams; sodium in mg). */
+  nutrition?: Nutrition | null;
   /** Illustrations for each step, filled in lazily by cooking mode. */
   stepImages?: (string | null)[];
   saved: boolean;
@@ -158,4 +160,14 @@ export interface Cookbook {
   emoji: string;
   recipeIds: string[];
   createdAt: string;
+}
+
+export interface Nutrition {
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fiber?: number;
+  sugar?: number;
+  sodium?: number;
 }

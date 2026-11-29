@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { todayKey, aisleToLocation, checkOffBoughtGroceries, daysFromNow, defaultShelfLife, formatQty, guessAisle, guessEmoji, mergeIngredients, namesMatch } from './kitchen';
+import type { UnitSystem } from './units';
 import { createMockData, ME_ID, MOCK_DATA_VERSION, SEED_RECIPE_IDS, starterRecipes } from './mock-data';
 import type {
   DetectedItem,
@@ -54,6 +55,8 @@ interface AppState {
   checklistDismissed: boolean;
   plan: PlanEntry[];
   cookbooks: Cookbook[];
+  units: UnitSystem;
+  setUnits: (u: UnitSystem) => void;
 
   // ephemeral drafts (not persisted)
   importDraft: RecipeDraft | null;
@@ -169,6 +172,8 @@ export const useApp = create<AppState>()(
       tonight: null,
       plan: [],
       cookbooks: [],
+      units: 'original',
+      setUnits: (u) => set({ units: u }),
       cookLog: {},
       genieUsed: false,
       checklistDismissed: false,
@@ -577,6 +582,7 @@ export const useApp = create<AppState>()(
         checklistDismissed: s.checklistDismissed,
         plan: s.plan,
         cookbooks: s.cookbooks,
+        units: s.units,
       }),
       onRehydrateStorage: () => () => {
         useApp.setState((s) => ({
