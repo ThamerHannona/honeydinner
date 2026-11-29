@@ -13,7 +13,7 @@
 // Secrets: OPENAI_API_KEY.
 // Free users: 3 rounds a week (onboarding demo is free). Plus: unlimited.
 
-import { consumeUsage, gateUsage } from "../_shared/plus.ts";
+import { claimOnboardingDemo, consumeUsage, gateUsage } from "../_shared/plus.ts";
 
 const cors: Record<string, string> = {
   "access-control-allow-origin": "*",
@@ -55,7 +55,8 @@ Deno.serve(async (req) => {
     const key = Deno.env.get("OPENAI_API_KEY");
     if (!key) return json({ error: "Not configured" }, 500);
     const body = await req.json().catch(() => ({})) as Record<string, unknown>;
-    const onboarding = body.onboarding === true;
+    // The onboarding demo round is free once per user; after that "onboarding" is just a normal round.
+    const onboarding = body.onboarding === true && (await claimOnboardingDemo(req));
     if (!onboarding) {
       const gate = await gateUsage(req, "genie", { cors });
       if (gate) return gate;

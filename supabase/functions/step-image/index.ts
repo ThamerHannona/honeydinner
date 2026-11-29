@@ -4,7 +4,7 @@
 // Secrets: OPENAI_API_KEY (required), OPENAI_IMAGE_MODEL (optional).
 // SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 
-import { consumeUsage, gateUsage } from "../_shared/plus.ts";
+import { appUserIdFrom, consumeUsage, gateCover, gateUsage } from "../_shared/plus.ts";
 
 const cors: Record<string, string> = {
   "access-control-allow-origin": "*",
@@ -34,7 +34,6 @@ async function generate(prompt: string, key: string): Promise<{ bytes: Uint8Arra
     ...(preferred ? [{ model: preferred }] : []),
     { model: "gpt-image-1-mini", quality: "low", size: "1536x1024", output_format: "jpeg", output_compression: 75 },
     { model: "gpt-image-1", quality: "low", size: "1536x1024", output_format: "jpeg", output_compression: 75 },
-    { model: "dall-e-3", size: "1792x1024", response_format: "b64_json" },
   ];
   for (const a of attempts) {
     const res = await fetch("https://api.openai.com/v1/images/generations", {
@@ -79,6 +78,16 @@ Deno.serve(async (req) => {
     const publicUrl = `${base}/storage/v1/object/public/${BUCKET}/${path}`;
     const head = await fetch(publicUrl, { method: "HEAD" }).catch(() => null);
     if (head?.ok) { if (!isCover) await consumeUsage(req, "cook", { recipeId }); return json({ url: publicUrl, cached: true }); }
+
+    if (isCover) {
+      // New dish photo: our own server jobs (service key) are fine; app users are capped per week + daily ceiling.
+      const isServer = (req.headers.get("authorization") ?? "") === `Bearer ${service}`;
+      if (!isServer) {
+        if (!appUserIdFrom(req)) return json({ error: "Please update Honey, Dinner? to keep using this.", code: "update_required" }, 426);
+        const blocked = await gateCover(req, cors);
+        if (blocked) return blocked;
+      }
+    }
 
     const prompt =
       `Warm, natural-light cookbook photograph of a home cook doing this step of "${title}": ${step}. ` +

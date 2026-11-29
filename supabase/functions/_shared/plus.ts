@@ -1,7 +1,12 @@
 // Shared Plus entitlement + usage gates for Honey, Dinner? edge functions.
 //
-// - Missing x-hd-app-user-id: treat as a pre-Plus TestFlight client and allow
-//   the request (legacy unlimited). Older builds keep working.
+// Spending guardrails (free users):
+// - Every AI request must carry the app's x-hd-app-user-id; requests without it are refused
+//   (no more "legacy unlimited" — the anon key is public, so that was an open door).
+// - Weekly limits per user (imports / scans / FridgeGenie rounds), one free cook, and a cap on
+//   FridgeGenie dish photos.
+// - A daily ceiling across ALL free users (HD_DAILY_FREE_CAP, default 500 AI actions/day). If a
+//   flood of users or an abuser hits it, free AI pauses until tomorrow; Plus keeps working.
 // - REVENUECAT_SECRET_KEY absent: cannot verify Plus, so enforce free limits.
 // - Entitlement id is "plus".
 //
@@ -13,6 +18,10 @@ export const APP_USER_HEADER = "x-hd-app-user-id";
 export type Feature = "import" | "scan" | "cook" | "genie";
 
 const LIMITS = { import: 3, scan: 2, genie: 3 } as const;
+const COVERS_PER_WEEK = 40;
+const GLOBAL = "__all_free__";
+const dailyCap = () => Math.max(100, Number(Deno.env.get("HD_DAILY_FREE_CAP") ?? 500) || 500);
+const today = () => new Date().toISOString().slice(0, 10);
 const COL = { import: "imports", scan: "scans", genie: "genies" } as const;
 
 export function weekPeriod(now = new Date()): string {
@@ -95,6 +104,55 @@ async function upsert(appUserId: string, period: string, patch: Record<string, u
   });
 }
 
+async function bump(appUserId: string, period: string, col: "imports" | "scans" | "genies" | "covers" | "total", by = 1): Promise<number> {
+  const h = serviceHeaders();
+  const base = Deno.env.get("SUPABASE_URL");
+  if (!h || !base) return 0;
+  const res = await fetch(`${base}/rest/v1/rpc/hd_usage_bump`, {
+    method: "POST",
+    headers: h,
+    body: JSON.stringify({ p_user: appUserId, p_period: period, p_col: col, p_by: by }),
+  }).catch(() => null);
+  if (!res?.ok) return 0;
+  return Number(await res.json().catch(() => 0)) || 0;
+}
+
+async function globalUsedToday(): Promise<number> {
+  const h = serviceHeaders();
+  const base = Deno.env.get("SUPABASE_URL");
+  if (!h || !base) return 0;
+  const res = await fetch(`${base}/rest/v1/hd_usage?select=total&app_user_id=eq.${GLOBAL}&period=eq.${today()}&limit=1`, { headers: h }).catch(() => null);
+  if (!res?.ok) return 0;
+  const rows = await res.json().catch(() => []) as { total?: number }[];
+  return Number(rows[0]?.total) || 0;
+}
+
+function json402(cors: Record<string, string>, body: unknown, status = 402): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", ...cors } });
+}
+
+/**
+ * FridgeGenie dish photos (recipe covers) are free, but capped per user per week and counted toward
+ * the daily ceiling. Returns a Response to send when blocked, or null.
+ */
+export async function gateCover(req: Request, cors: Record<string, string> = {}): Promise<Response | null> {
+  const appUserId = appUserIdFrom(req);
+  if (!appUserId) return null;
+  if (await hasPlus(appUserId)) return null;
+  if ((await globalUsedToday()) >= dailyCap()) return json402(cors, { error: "Photos are taking a break, back soon.", code: "busy" }, 429);
+  const used = await bump(appUserId, weekPeriod(), "covers");
+  if (used > COVERS_PER_WEEK) return json402(cors, { error: "Photo limit reached for this week.", code: "cover_limit" }, 429);
+  await bump(GLOBAL, today(), "total");
+  return null;
+}
+
+/** The onboarding FridgeGenie demo is free once per user; after that it counts like any other round. */
+export async function claimOnboardingDemo(req: Request): Promise<boolean> {
+  const appUserId = appUserIdFrom(req);
+  if (!appUserId) return false;
+  return (await bump(appUserId, "lifetime", "genies")) <= 1;
+}
+
 export function plusRequiredPayload(feature: Feature, used?: number, limit?: number) {
   return {
     error: feature === "cook"
@@ -120,15 +178,17 @@ function blocked(cors: Record<string, string>, feature: Feature, used?: number, 
 
 /**
  * Returns a Response to send immediately when the request should be blocked,
- * or null when the call may proceed. Missing app user id = legacy allow.
+ * or null when the call may proceed. Requests without the app user id are refused.
  */
 export async function gateUsage(req: Request, feature: Feature, opts?: { recipeId?: string | null; cors?: Record<string, string> }): Promise<Response | null> {
   const cors = opts?.cors ?? {};
   const recipeId = opts?.recipeId;
   const appUserId = appUserIdFrom(req);
-  if (!appUserId) return null;
+  if (!appUserId) return json402(cors, { error: "Please update Honey, Dinner? to keep using this.", code: "update_required" }, 426);
   if (await hasPlus(appUserId)) return null;
-
+  if ((await globalUsedToday()) >= dailyCap()) {
+    return json402(cors, { error: "FridgeGenie is extra busy today. Try again tomorrow, or go Plus for no limits.", code: "plus_required", feature }, 402);
+  }
 
   if (feature === "cook") {
     const period = "lifetime";
@@ -147,7 +207,7 @@ export async function gateUsage(req: Request, feature: Feature, opts?: { recipeI
   return null;
 }
 
-/** Record a successful use. No-op for legacy clients (no header) and Plus subscribers. */
+/** Record a successful use. No-op for Plus subscribers. */
 export async function consumeUsage(req: Request, feature: Feature, opts?: { recipeId?: string | null }): Promise<void> {
   const recipeId = opts?.recipeId;
   const appUserId = appUserIdFrom(req);
@@ -160,8 +220,10 @@ export async function consumeUsage(req: Request, feature: Feature, opts?: { reci
     const row = await loadRow(appUserId, period) ?? { ...EMPTY };
     if (row.free_cook_recipe_id) return;
     await upsert(appUserId, period, { free_cook_recipe_id: id, imports: row.imports, scans: row.scans });
+    await bump(GLOBAL, today(), "total", 10); // a full cook ≈ 10 AI actions (voice + step pictures)
     return;
   }
+  await bump(GLOBAL, today(), "total");
   const period = weekPeriod();
   const row = await loadRow(appUserId, period) ?? { ...EMPTY };
   const used = row[COL[feature]];
