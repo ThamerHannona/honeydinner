@@ -3,7 +3,10 @@ import { useTheme } from '@/lib/theme-context';
 import React, { useMemo, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, Share, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { Check, MessageCircle, Plus, ShoppingBasket } from 'lucide-react-native';
+import { CalendarDays, Check, MessageCircle, Plus, ShoppingBasket } from 'lucide-react-native';
+import { addPlanToGroceries } from '@/lib/plan';
+import { namesMatch, pantryHas, todayKey } from '@/lib/kitchen';
+import { findRecipe } from '@/lib/catalog';
 import { ScreenHeader } from '@/components/app';
 import { PressableScale, Txt, HardShadow } from '@/components/ui';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
@@ -30,6 +33,16 @@ export default function GroceriesScreen() {
   const { C } = useTheme();
   const { refreshing, onRefresh } = useKitchenRefresh();
   const groceries = useApp((s) => s.groceries);
+  const planAll = useApp((s) => s.plan);
+  const pantryNow = useApp((s) => s.pantry);
+  const upcomingPlan = useMemo(() => {
+    const end = todayKey(new Date(Date.now() + 7 * 86400000));
+    return planAll.filter((e) => e.date >= todayKey() && e.date <= end);
+  }, [planAll]);
+  const planNeeds = useMemo(() => upcomingPlan.some((e) => {
+    const r = findRecipe(e.recipeId);
+    return !!r && r.ingredients.some((i) => i.name.trim() && !pantryHas(pantryNow, i.name) && !groceries.some((g) => !g.checked && namesMatch(g.name, i.name)));
+  }), [upcomingPlan, pantryNow, groceries]);
   const recipes = useApp((s) => s.recipes);
   const members = useApp((s) => s.members);
   const toggleGrocery = useApp((s) => s.toggleGrocery);
@@ -109,6 +122,15 @@ export default function GroceriesScreen() {
         </PressableScale>
         <TextInput testID="groceries-add-input" accessibilityLabel="New grocery item" value={newItem} onChangeText={setNewItem} onSubmitEditing={addItem} placeholder="Add an item…" placeholderTextColor={C.inkSoft} returnKeyType="done" style={{ flex: 1, height: 54, paddingRight: 15, fontFamily: fonts.semibold, fontSize: 16, color: C.ink }} />
       </View>
+      {planNeeds ? (
+        <PressableScale testID="groceries-add-plan" accessibilityRole="button" accessibilityLabel="Add what this week's planned meals need" onPress={() => { const { added, meals } = addPlanToGroceries(upcomingPlan); haptic.success(); toast(added ? `Added ${added} item${added === 1 ? '' : 's'} for ${meals} planned meal${meals === 1 ? '' : 's'}.` : 'You already have everything for your plan.'); }}>
+          <View className="mx-5 mb-3 flex-row items-center rounded-2xl px-4 py-3" style={{ backgroundColor: C.honey, borderWidth: 1.5, borderColor: C.ink, gap: 10 }}>
+            <CalendarDays size={19} color={C.onHoney} />
+            <Txt weight="extrabold" className="flex-1 text-[14px]" style={{ color: C.onHoney }}>Add what your {upcomingPlan.length} planned meal{upcomingPlan.length === 1 ? '' : 's'} need</Txt>
+            <Plus size={18} color={C.onHoney} />
+          </View>
+        </PressableScale>
+      ) : null}
       <ScrollView testID="groceries-data" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.inkSoft} colors={[C.forest]} />} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 5, paddingBottom: 20 }}>
         {AISLES.map((aisle) => {
           const items = groceries.filter((item) => item.aisle === aisle).sort((a, b) => Number(a.checked) - Number(b.checked));

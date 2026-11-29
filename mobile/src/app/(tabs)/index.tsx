@@ -9,6 +9,7 @@ import { RecipeImage as Image } from '@/components/recipe-image';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowUpRight, Heart, Sparkles } from 'lucide-react-native';
+import { WeekStrip } from '@/components/week-strip';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
 import { DIETS } from '@/lib/services/genie-recipes';
 import { Logo } from '@/components/brand';
@@ -125,6 +126,7 @@ export default function TonightScreen() {
               <Sparkles size={20} color={C.honey} fill={C.honey} />
             </View>
           </PressableScale>
+          <WeekStrip />
           <DayOneChecklist />
           {hero ? (
             <TonightCard hero={hero} plan={plan} partner={partner} />

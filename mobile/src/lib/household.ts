@@ -16,7 +16,7 @@ import { useEffect } from 'react';
 import { toast, useApp } from '@/lib/store';
 import type { Household, HouseholdMember, SentRecipe } from '@/lib/types';
 
-const SHARED_KINDS = ['recipe', 'pantry', 'grocery', 'vote'] as const;
+const SHARED_KINDS = ['recipe', 'pantry', 'grocery', 'vote', 'plan', 'cookbook'] as const;
 
 type Change = { kind: string; id: string; data?: unknown; deleted?: boolean };
 type RemoteRecord = { kind: string; id: string; data: unknown; deleted: boolean; updated_by: string | null; seq: number };
@@ -114,6 +114,8 @@ function localRecords(): Map<string, { kind: string; id: string; data: unknown; 
   for (const p of s.pantry) add('pantry', p.id, p);
   for (const g of s.groceries) add('grocery', g.id, g);
   if (s.vote) add('vote', 'current', s.vote);
+  for (const e of s.plan) add('plan', e.id, e);
+  for (const c of s.cookbooks) add('cookbook', c.id, c);
   return out;
 }
 
@@ -230,7 +232,7 @@ export function useHouseholdSync() {
     };
     const unsub = useApp.subscribe((s, prev) => {
       if (!s.household) return;
-      if (s.recipes !== prev.recipes || s.pantry !== prev.pantry || s.groceries !== prev.groceries || s.vote !== prev.vote || s.household.outbox !== prev.household?.outbox) {
+      if (s.recipes !== prev.recipes || s.pantry !== prev.pantry || s.groceries !== prev.groceries || s.vote !== prev.vote || s.plan !== prev.plan || s.cookbooks !== prev.cookbooks || s.household.outbox !== prev.household?.outbox) {
         schedule(1200);
       }
     });

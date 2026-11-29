@@ -106,7 +106,7 @@ export function catalogToRecipe(c: CatalogItem): Recipe {
   return r;
 }
 
-export const isCatalogId = (id: string) => id.startsWith('c-');
+export const isCatalogId = (id: string) => /^c2?-/.test(id);
 
 /** A recipe by id: the user's own first, then the cookbook. */
 export function useRecipe(id: string | undefined): Recipe | undefined {

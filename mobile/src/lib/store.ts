@@ -16,8 +16,7 @@ import type {
   RecipeDraft,
   VoteSession,
   TonightPlan,
-  SentRecipe,
-} from './types';
+  SentRecipe, Cookbook, MealSlot, PlanEntry } from './types';
 
 const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -53,6 +52,8 @@ interface AppState {
   /** Day-1 checklist: user has asked the genie for ideas at least once. */
   genieUsed: boolean;
   checklistDismissed: boolean;
+  plan: PlanEntry[];
+  cookbooks: Cookbook[];
 
   // ephemeral drafts (not persisted)
   importDraft: RecipeDraft | null;
@@ -112,6 +113,14 @@ interface AppState {
   markCooked: (recipeId: string) => void;
   setGenieUsed: () => void;
   dismissChecklist: () => void;
+
+  addToPlan: (recipeId: string, title: string, date: string, slot: MealSlot) => string;
+  removeFromPlan: (id: string) => void;
+  movePlanEntry: (id: string, date: string, slot: MealSlot) => void;
+  createCookbook: (name: string, emoji?: string) => string;
+  renameCookbook: (id: string, name: string, emoji?: string) => void;
+  deleteCookbook: (id: string) => void;
+  toggleInCookbook: (cookbookId: string, recipeId: string) => boolean;
 }
 
 /** Drop duplicate recipes (same id, same source link, or same title + steps), keeping the newest. */
@@ -158,6 +167,8 @@ export const useApp = create<AppState>()(
       expiryNudges: true,
       recipeLanguage: 'en',
       tonight: null,
+      plan: [],
+      cookbooks: [],
       cookLog: {},
       genieUsed: false,
       checklistDismissed: false,
@@ -271,7 +282,11 @@ export const useApp = create<AppState>()(
       },
       toggleSaved: (id) =>
         set((s) => ({ recipes: s.recipes.map((r) => (r.id === id ? { ...r, saved: !r.saved } : r)) })),
-      deleteRecipe: (id) => set((s) => ({ recipes: s.recipes.filter((r) => r.id !== id) })),
+      deleteRecipe: (id) => set((s) => ({
+        recipes: s.recipes.filter((r) => r.id !== id),
+        plan: s.plan.filter((e) => e.recipeId !== id || e.date < todayKey()),
+        cookbooks: s.cookbooks.some((c) => c.recipeIds.includes(id)) ? s.cookbooks.map((c) => (c.recipeIds.includes(id) ? { ...c, recipeIds: c.recipeIds.filter((x) => x !== id) } : c)) : s.cookbooks,
+      })),
       updateRecipe: (id, patch) => set((s) => ({ recipes: s.recipes.map((r) => (r.id === id ? { ...r, ...patch, id } : r)) })),
       setStepImage: (id, index, url) =>
         set((s) => {
@@ -364,9 +379,37 @@ export const useApp = create<AppState>()(
       setRecipeLanguage: (l) => set({ recipeLanguage: l }),
       setHousehold: (h) => set({ household: h }),
       patchHousehold: (p) => set((s) => (s.household ? { household: { ...s.household, ...p } } : {})),
+      addToPlan: (recipeId, title, date, slot) => {
+        const me = get().members.find((m) => m.isMe);
+        const id = uid('pl');
+        set((s) => ({ plan: [...s.plan, { id, date, slot, recipeId, title, addedBy: me?.name ?? 'You', createdAt: new Date().toISOString() }] }));
+        return id;
+      },
+      removeFromPlan: (id) => set((s) => ({ plan: s.plan.filter((e) => e.id !== id) })),
+      movePlanEntry: (id, date, slot) => set((s) => ({ plan: s.plan.map((e) => (e.id === id ? { ...e, date, slot } : e)) })),
+      createCookbook: (name, emoji) => {
+        const id = uid('cb');
+        set((s) => ({ cookbooks: [...s.cookbooks, { id, name: name.trim() || 'My cookbook', emoji: emoji || '📒', recipeIds: [], createdAt: new Date().toISOString() }] }));
+        return id;
+      },
+      renameCookbook: (id, name, emoji) => set((s) => ({ cookbooks: s.cookbooks.map((c) => (c.id === id ? { ...c, name: name.trim() || c.name, emoji: emoji ?? c.emoji } : c)) })),
+      deleteCookbook: (id) => set((s) => ({ cookbooks: s.cookbooks.filter((c) => c.id !== id) })),
+      toggleInCookbook: (cookbookId, recipeId) => {
+        let added = false;
+        set((s) => ({
+          cookbooks: s.cookbooks.map((c) => {
+            if (c.id !== cookbookId) return c;
+            added = !c.recipeIds.includes(recipeId);
+            return { ...c, recipeIds: added ? [recipeId, ...c.recipeIds] : c.recipeIds.filter((x) => x !== recipeId) };
+          }),
+        }));
+        return added;
+      },
       applyRemote: (records) =>
         set((s) => {
           let recipes = s.recipes;
+          let plan = s.plan;
+          let cookbooks = s.cookbooks;
           let pantry = s.pantry;
           let groceries = s.groceries;
           let vote = s.vote;
@@ -385,8 +428,10 @@ export const useApp = create<AppState>()(
             else if (r.kind === 'pantry') pantry = upsert(pantry, r.id, r.data, r.deleted);
             else if (r.kind === 'grocery') groceries = upsert(groceries, r.id, r.data, r.deleted);
             else if (r.kind === 'vote') vote = r.deleted ? null : ((r.data as VoteSession) ?? null);
+            else if (r.kind === 'plan') plan = upsert(plan, r.id, r.data, r.deleted);
+            else if (r.kind === 'cookbook') cookbooks = upsert(cookbooks, r.id, r.data, r.deleted);
           }
-          return { recipes, pantry, groceries, vote };
+          return { recipes, pantry, groceries, vote, plan, cookbooks };
         }),
       passTonight: (recipeId) =>
         set((s) => {
@@ -530,6 +575,8 @@ export const useApp = create<AppState>()(
         cookLog: s.cookLog,
         genieUsed: s.genieUsed,
         checklistDismissed: s.checklistDismissed,
+        plan: s.plan,
+        cookbooks: s.cookbooks,
       }),
       onRehydrateStorage: () => () => {
         useApp.setState((s) => ({

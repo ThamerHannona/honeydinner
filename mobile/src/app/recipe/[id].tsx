@@ -8,10 +8,11 @@ import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, ChevronLeft, ExternalLink, Heart, Minus, Plus, Send, Trash2 } from 'lucide-react-native';
+import { BookMarked, CalendarPlus, Check, ChevronLeft, ExternalLink, Heart, Minus, Plus, Send, Trash2 } from 'lucide-react-native';
 import { ConfirmDelete } from '@/components/confirm-delete';
 import { Button, PressableScale, Txt } from '@/components/ui';
-import { formatIngredientAmount, isBasic, isStaple, matchRecipe, namesMatch, pantryHas } from '@/lib/kitchen';
+import { formatIngredientAmount, isBasic, isStaple, matchRecipe, namesMatch, pantryHas, todayKey } from '@/lib/kitchen';
+import { dayLabel } from '@/lib/plan';
 import { PLATFORM_LABEL } from '@/lib/services/kitchen-ai';
 import { toast, useApp } from '@/lib/store';
 import { haptic } from '@/lib/theme';
@@ -39,6 +40,10 @@ export default function RecipeDetail() {
   const [servings, setServings] = useState<number>(recipe?.servings ?? 2);
   const [section, setSection] = useState<'ingredients' | 'steps'>('ingredients');
   const match = useMemo(() => (recipe ? matchRecipe(recipe, pantry) : null), [recipe, pantry]);
+  const planEntry = useApp((st) => st.plan.filter((e) => e.recipeId === id && e.date >= todayKey()).sort((x, y) => x.date.localeCompare(y.date))[0]);
+  const plannedOn = planEntry ? dayLabel(planEntry.date).long : null;
+  const bookNames = useApp((st) => st.cookbooks.filter((c) => id && c.recipeIds.includes(id)).map((c) => c.name).join(', '));
+  const inBooks = bookNames || null;
   const diameter = Math.min(width * 0.64, 270);
 
   if (!recipe || !match) {
@@ -98,7 +103,21 @@ export default function RecipeDetail() {
               {recipe.source.url ? <ExternalLink size={11} color={C.ink} /> : null}
             </View>
           </PressableScale>
-          <Txt display weight="extrabold" accessibilityRole="header" className="mb-4 mt-4 text-[32px] leading-[35px]" testID="recipe-title">{recipe.title}</Txt>
+          <Txt display weight="extrabold" accessibilityRole="header" className="mb-3 mt-4 text-[32px] leading-[35px]" testID="recipe-title">{recipe.title}</Txt>
+          <View className="mb-4 flex-row" style={{ gap: 8 }}>
+            <PressableScale testID="recipe-plan-it" accessibilityRole="button" accessibilityLabel="Add to meal plan" style={{ flex: 1 }} onPress={() => { haptic.tap(); router.push({ pathname: '/plan-add', params: { recipeId: recipe.id } }); }}>
+              <View className="h-11 flex-row items-center justify-center rounded-full" style={{ gap: 7, borderWidth: 1.5, borderColor: C.ink, backgroundColor: plannedOn ? C.honey : 'transparent' }}>
+                <CalendarPlus size={16} color={plannedOn ? C.onHoney : C.ink} />
+                <Txt weight="extrabold" className="text-[14px]" style={{ color: plannedOn ? C.onHoney : C.ink }}>{plannedOn ? `Planned · ${plannedOn}` : 'Plan it'}</Txt>
+              </View>
+            </PressableScale>
+            <PressableScale testID="recipe-cookbook" accessibilityRole="button" accessibilityLabel="Save to a cookbook" style={{ flex: 1 }} onPress={() => { haptic.tap(); router.push({ pathname: '/cookbook-pick', params: { recipeId: recipe.id } }); }}>
+              <View className="h-11 flex-row items-center justify-center rounded-full" style={{ gap: 7, borderWidth: 1.5, borderColor: C.ink, backgroundColor: inBooks ? C.honey : 'transparent' }}>
+                <BookMarked size={16} color={inBooks ? C.onHoney : C.ink} />
+                <Txt weight="extrabold" className="text-[14px]" numberOfLines={1} style={{ color: inBooks ? C.onHoney : C.ink }}>{inBooks ? `In ${inBooks}` : 'Cookbook'}</Txt>
+              </View>
+            </PressableScale>
+          </View>
 
           <View className="flex-row border-y border-cream-line py-3" testID="recipe-stats">
             <View className="flex-1 justify-center">

@@ -135,3 +135,27 @@ export interface TonightPlan {
   /** Recipes passed on today ("Not tonight"). */
   passes: string[];
 }
+
+export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+
+/** One recipe placed on a day of the weekly meal plan (shared with the kitchen). */
+export interface PlanEntry {
+  id: string;
+  /** Local day key, YYYY-MM-DD. */
+  date: string;
+  slot: MealSlot;
+  recipeId: string;
+  /** Snapshot so the plan still reads well if the recipe is removed. */
+  title: string;
+  addedBy: string;
+  createdAt: string;
+}
+
+/** A user-made collection of recipes ("Weekend dinners", "Mom's recipes"). */
+export interface Cookbook {
+  id: string;
+  name: string;
+  emoji: string;
+  recipeIds: string[];
+  createdAt: string;
+}

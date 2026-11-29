@@ -20,7 +20,7 @@ const cors: Record<string, string> = {
 const json = (d: unknown, status = 200) =>
   new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json", ...cors } });
 
-const KINDS = new Set(["recipe", "pantry", "grocery", "vote", "sent"]);
+const KINDS = new Set(["recipe", "pantry", "grocery", "vote", "sent", "plan", "cookbook"]);
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
 
 const BASE = Deno.env.get("SUPABASE_URL")!;
@@ -49,10 +49,19 @@ const cleanId = (n: unknown) => String(n ?? "").trim().slice(0, 80);
 
 async function members(householdId: string) {
   const rows = await rest(`hd_devices?select=member_id,name,last_seen&household_id=eq.${householdId}&order=last_seen.desc.nullslast`);
-  // one entry per member (a person may re-join from a reinstall)
-  const seen = new Map<string, { memberId: string; name: string }>();
-  for (const r of rows as { member_id: string; name: string }[]) if (!seen.has(r.member_id)) seen.set(r.member_id, { memberId: r.member_id, name: r.name });
-  return [...seen.values()];
+  // One entry per person. A reinstall creates a new member with the same name;
+  // keep only the most recently active one so old installs don't show up as "partner".
+  const byId = new Set<string>();
+  const byName = new Set<string>();
+  const out: { memberId: string; name: string }[] = [];
+  for (const r of rows as { member_id: string; name: string }[]) {
+    const nk = (r.name ?? "").trim().toLowerCase();
+    if (byId.has(r.member_id) || (nk && byName.has(nk))) continue;
+    byId.add(r.member_id);
+    if (nk) byName.add(nk);
+    out.push({ memberId: r.member_id, name: r.name });
+  }
+  return out;
 }
 
 async function device(token: string) {
@@ -66,7 +75,7 @@ async function addDevice(householdId: string, memberId: string, name: string) {
   await rest("hd_devices", {
     method: "POST",
     headers: { Prefer: "return=minimal" },
-    body: JSON.stringify({ token, household_id: householdId, member_id: memberId, name }),
+    body: JSON.stringify({ token, household_id: householdId, member_id: memberId, name, last_seen: new Date().toISOString() }),
   });
   return token;
 }

@@ -71,6 +71,10 @@ function RootLayoutNav() {
         <Stack.Screen name="partner-vote" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="profile" options={{ presentation: 'modal' }} />
         <Stack.Screen name="plus" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="plan" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="plan-add" options={{ ...sheet, sheetAllowedDetents: [0.6, 0.92] }} />
+        <Stack.Screen name="cookbook-pick" options={{ ...sheet, sheetAllowedDetents: [0.6, 0.9] }} />
+        <Stack.Screen name="cookbook-edit" options={{ ...sheet, sheetAllowedDetents: [0.45] }} />
       </Stack>
     </NavigationThemeProvider>
   );

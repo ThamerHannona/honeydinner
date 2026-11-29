@@ -5,7 +5,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { RecipeImage as Image } from '@/components/recipe-image';
 import { router } from 'expo-router';
-import { Search, X } from 'lucide-react-native';
+import { CalendarDays, Plus as PlusIcon, Search, X } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/app';
 import { IconButton, PressableScale, Txt } from '@/components/ui';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
@@ -46,6 +46,9 @@ export default function RecipesScreen() {
   const [query, setQuery] = useState<string>('');
   const searchRef = useRef<TextInput>(null);
   const [mode, setMode] = useState<'mine' | 'discover'>('mine');
+  const cookbooks = useApp((s) => s.cookbooks);
+  const [bookId, setBookId] = useState<string | null>(null);
+  const book = cookbooks.find((c) => c.id === bookId) ?? null;
   const diets = useApp((s) => s.diets);
   const catalogItems = useCatalog((s) => s.items);
   const [category, setCategory] = useState<CatalogCategory | 'forYou'>('forYou');
@@ -61,6 +64,7 @@ export default function RecipesScreen() {
   const readyCount = ownMatches.filter(({ match }) => match.missing.length === 0).length;
   const visibleAll = matches.filter(({ recipe, match }) => {
     if (mode === 'mine' && source && recipe.source.platform !== source) return false;
+    if (mode === 'mine' && book && !book.recipeIds.includes(recipe.id)) return false;
     if (matchFilter === 'ready' && match.missing.length !== 0) return false;
     if (matchFilter === 'missing' && (match.missing.length < 1 || match.missing.length > 2)) return false;
     if (quickOnly && recipe.cookTime >= 30) return false;
@@ -73,8 +77,8 @@ export default function RecipesScreen() {
     { id: 'dessert', label: '🍰 Desserts' },
     ...DIETS.map((d) => ({ id: d.id as CatalogCategory, label: `${d.emoji} ${d.label}` })),
   ];
-  const filtersActive = !!source || !!matchFilter || quickOnly || !!query.trim();
-  const clearFilters = () => { setSource(null); setMatchFilter(null); setQuickOnly(false); setQuery(''); };
+  const filtersActive = !!source || !!matchFilter || quickOnly || !!query.trim() || !!book;
+  const clearFilters = () => { setSource(null); setMatchFilter(null); setQuickOnly(false); setQuery(''); setBookId(null); };
   const filterChip = (label: string, active: boolean, id: string, onPress: () => void) => (
     <PressableScale testID={id} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }} onPress={onPress}>
       <View className="h-11 items-center justify-center rounded-full px-4" style={{ backgroundColor: active ? C.ink : 'transparent', borderWidth: 1, borderColor: C.ink }}>
@@ -86,9 +90,14 @@ export default function RecipesScreen() {
   return (
     <KeyboardAvoidingView className="flex-1 bg-cream" testID="recipes-screen" behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScreenHeader title="Recipes" eyebrow={`${recipes.filter((recipe) => recipe.saved).length} saved · ${readyCount} ready tonight`} right={
-        <IconButton testID="recipes-search-toggle" label={searchOpen ? 'Close recipe search' : 'Search recipes'} onPress={() => { setSearchOpen(!searchOpen); if (searchOpen) setQuery(''); }}>
-          {searchOpen ? <X size={21} color={C.ink} /> : <Search size={21} color={C.ink} />}
-        </IconButton>
+        <View className="flex-row" style={{ gap: 8 }}>
+          <IconButton testID="recipes-open-plan" label="Meal plan" onPress={() => { haptic.tap(); router.push('/plan'); }}>
+            <CalendarDays size={21} color={C.ink} />
+          </IconButton>
+          <IconButton testID="recipes-search-toggle" label={searchOpen ? 'Close recipe search' : 'Search recipes'} onPress={() => { setSearchOpen(!searchOpen); if (searchOpen) setQuery(''); }}>
+            {searchOpen ? <X size={21} color={C.ink} /> : <Search size={21} color={C.ink} />}
+          </IconButton>
+        </View>
       } />
       <ScrollView testID="recipes-data" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { onRefresh(); void refreshCatalog(true); }} tintColor={C.inkSoft} colors={[C.forest]} />} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 8, paddingBottom: 28 }}>
         {searchOpen ? (
@@ -114,6 +123,31 @@ export default function RecipesScreen() {
                 <PressableScale key={c.id} testID={`recipes-cat-${c.id}`} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { haptic.select(); setCategory(c.id); setLimit(40); }}>
                   <View className="h-10 items-center justify-center rounded-full px-4" style={{ backgroundColor: on ? C.honey : C.white, borderWidth: on ? 2 : 1, borderColor: on ? C.ink : C.hairline }}>
                     <Txt weight="extrabold" style={{ fontSize: 14, color: on ? C.onHoney : C.ink }}>{c.label}</Txt>
+                  </View>
+                </PressableScale>
+              );
+            })}
+          </ScrollView>
+        ) : null}
+        {mode === 'mine' ? (
+          <ScrollView horizontal testID="recipes-cookbooks" showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 10, paddingBottom: 16 }}>
+            <PressableScale testID="recipes-cookbook-new" accessibilityRole="button" accessibilityLabel="New cookbook" onPress={() => { haptic.tap(); router.push('/cookbook-edit'); }}>
+              <View className="h-[74px] w-[92px] items-center justify-center rounded-2xl" style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.checkboxBorder, gap: 4 }}>
+                <PlusIcon size={20} color={C.inkSoft} />
+                <Txt weight="extrabold" style={{ fontSize: 12, color: C.inkSoft }}>New cookbook</Txt>
+              </View>
+            </PressableScale>
+            {cookbooks.map((cb) => {
+              const on = bookId === cb.id;
+              return (
+                <PressableScale key={cb.id} testID={`recipes-cookbook-${cb.id}`} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${cb.name}, ${cb.recipeIds.length} recipes`} accessibilityHint="Long press to rename or delete"
+                  onPress={() => { haptic.select(); setBookId(on ? null : cb.id); }} onLongPress={() => router.push({ pathname: '/cookbook-edit', params: { id: cb.id } })}>
+                  <View className="h-[74px] justify-between rounded-2xl px-3 py-2.5" style={{ minWidth: 112, backgroundColor: on ? C.honey : C.white, borderWidth: on ? 2 : 1, borderColor: on ? C.ink : C.hairline }}>
+                    <Txt className="text-[22px]">{cb.emoji}</Txt>
+                    <View>
+                      <Txt weight="extrabold" numberOfLines={1} style={{ fontSize: 13, color: on ? C.onHoney : C.ink, maxWidth: 130 }}>{cb.name}</Txt>
+                      <Txt weight="semibold" style={{ fontSize: 11, color: on ? C.onHoney : C.inkSoft }}>{cb.recipeIds.length} recipe{cb.recipeIds.length === 1 ? '' : 's'}</Txt>
+                    </View>
                   </View>
                 </PressableScale>
               );
