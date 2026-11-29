@@ -17,6 +17,7 @@ import { loadPlusPlans, purchasePlan, restorePurchases, type PlusPlan } from '@/
 import { toast, useApp } from '@/lib/store';
 import { goBack } from '@/lib/nav';
 import { haptic } from '@/lib/theme';
+import { scheduleTrialReminder } from '@/lib/trial-reminder';
 import { useTheme } from '@/lib/theme-context';
 
 const SCRIPT = { fontFamily: 'CaveatBrush_400Regular', fontSize: 40, lineHeight: 44, letterSpacing: 0.2 } as const;
@@ -35,6 +36,7 @@ const INTRO: Record<PaywallReason, string> = {
   genie: "You've used this week's 3 free FridgeGenie rounds. Plus lets the genie cook up as many as you want.",
   cook: "You've had one free cook with voice and step pictures. Plus keeps that going.",
   profile: 'Unlimited imports, scans, FridgeGenie ideas, and hands-free cooking.',
+  onboarding: 'Try everything free for a week. Unlimited imports, scans, FridgeGenie ideas, and hands-free cooking.',
 };
 
 export default function PlusPaywall() {
@@ -42,7 +44,7 @@ export default function PlusPaywall() {
   const insets = useSafeAreaInsets();
   const raw = useLocalSearchParams<{ reason?: string }>().reason;
   const reason: PaywallReason =
-    raw === 'import' || raw === 'scan' || raw === 'cook' || raw === 'genie' || raw === 'gentle' ? raw : 'profile';
+    raw === 'import' || raw === 'scan' || raw === 'cook' || raw === 'genie' || raw === 'gentle' || raw === 'onboarding' ? raw : 'profile';
   const isPlus = useApp((s) => s.isPlus);
   const [plans, setPlans] = useState<{ monthly: PlusPlan | null; yearly: PlusPlan | null }>({ monthly: null, yearly: null });
   const [picked, setPicked] = useState<'yearly' | 'monthly'>('yearly');
@@ -64,7 +66,8 @@ export default function PlusPaywall() {
     setBusy(null);
     if (res.ok) {
       haptic.success();
-      toast('Welcome to Honey, Dinner? Plus.');
+      void scheduleTrialReminder();
+      toast('Welcome to Honey, Dinner? Plus. We’ll remind you 2 days before your free week ends.');
       goBack();
       return;
     }
@@ -150,6 +153,9 @@ export default function PlusPaywall() {
                 onPress={buy}
                 disabled={!plan || !!busy}
               />
+              <Txt weight="bold" className="mt-3 text-center text-[13px]" style={{ color: C.inkSoft }} testID="plus-reminder-promise">
+                🔔 We’ll remind you 2 days before your free week ends. Cancel anytime.
+              </Txt>
             </View>
             <PressableScale testID="plus-restore" accessibilityRole="button" onPress={restore} disabled={!!busy}>
               <Txt weight="extrabold" className="py-4 text-center text-[15px]" style={{ color: C.ink }}>

@@ -1,16 +1,19 @@
 import { useTheme } from '@/lib/theme-context';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Linking, Share, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import Animated, { FadeIn, FadeInDown, FadeInRight, FadeOutLeft, useAnimatedStyle, useReducedMotion, withSpring } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeInDown, FadeInRight, FadeOutLeft, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import * as Notifications from 'expo-notifications';
-import { ArrowLeft, Camera, Check, KeyRound, Link2, Receipt, Share2, Sparkles, User, Users } from 'lucide-react-native';
+import { ArrowLeft, BookOpen, Camera, Check, Globe, Heart, KeyRound, Leaf, Link2, Minus, Plus as PlusIcon, Receipt, Share2, ShoppingBasket, Sparkles, User, Users, Utensils } from 'lucide-react-native';
 import { useMutation } from '@tanstack/react-query';
 import { askGenieForRecipes, ideaToDraft, type GenieIdea } from '@/lib/services/genie-recipes';
 import { starterRecipes } from '@/lib/mock-data';
 import { Logo } from '@/components/brand';
+import { Confetti } from '@/components/confetti';
+import { RecipeImage } from '@/components/recipe-image';
+import { askForReviewOnce } from '@/lib/review';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
 import { SHARE_STEPS } from '@/components/onboarding-demos';
 import { ShareVideo } from '@/components/share-video';
@@ -21,8 +24,30 @@ import { toast, useApp } from '@/lib/store';
 import { haptic } from '@/lib/theme';
 import type { Diet, RecipeLanguage } from '@/lib/types';
 
-type Step = 'welcome' | 'name' | 'taste' | 'save' | 'scan' | 'genie' | 'household' | 'nudges' | 'ready';
-const STEPS: Step[] = ['welcome', 'name', 'taste', 'save', 'scan', 'genie', 'household', 'nudges', 'ready'];
+type Step = 'welcome' | 'name' | 'goal' | 'sources' | 'taste' | 'save' | 'scan' | 'genie' | 'household' | 'nudges' | 'plus' | 'ready';
+const ALL_STEPS: Step[] = ['welcome', 'name', 'goal', 'sources', 'taste', 'save', 'scan', 'genie', 'household', 'nudges', 'plus', 'ready'];
+
+type Goal = 'save' | 'fridge' | 'decide' | 'healthy' | 'waste' | 'shop';
+const GOALS: { id: Goal; title: string; sub: string }[] = [
+  { id: 'save', title: 'Save recipes I find online', sub: 'TikTok, Instagram, blogs, all in one place' },
+  { id: 'fridge', title: 'Cook with what I already have', sub: 'Dinner ideas from my fridge and pantry' },
+  { id: 'decide', title: 'Stop the “what’s for dinner?” debate', sub: 'Decide together, fast' },
+  { id: 'healthy', title: 'Eat healthier or hit my macros', sub: 'Protein, carbs, my eating style' },
+  { id: 'waste', title: 'Waste less food', sub: 'Use things up before they go off' },
+  { id: 'shop', title: 'Make grocery runs easier', sub: 'One shared list, sorted by aisle' },
+];
+
+type Source = 'tiktok' | 'instagram' | 'web' | 'cookbook' | 'family' | 'screens';
+const SOURCES: { id: Source; title: string; emoji: string }[] = [
+  { id: 'tiktok', title: 'TikTok', emoji: '🎵' },
+  { id: 'instagram', title: 'Instagram', emoji: '📸' },
+  { id: 'web', title: 'Recipe websites', emoji: '🌐' },
+  { id: 'cookbook', title: 'Cookbooks', emoji: '📚' },
+  { id: 'family', title: 'Family recipes', emoji: '👵' },
+  { id: 'screens', title: 'Screenshots', emoji: '📱' },
+];
+
+const DEMO_STAGES = ['Watching the video…', 'Reading the caption and on-screen text…', 'Writing clean, numbered steps…', 'Done!'];
 
 type HouseMode = 'partner' | 'join' | 'solo' | null;
 
@@ -65,6 +90,41 @@ export default function Onboarding() {
   const [plat, setPlat] = useState<'tiktok' | 'instagram'>('tiktok');
   const [idea, setIdea] = useState<GenieIdea | null>(null);
   const [ideaSaved, setIdeaSaved] = useState<boolean>(false);
+  const isPlus = useApp((s) => s.isPlus);
+  const STEPS = useMemo(() => ALL_STEPS.filter((s) => s !== 'plus' || !isPlus), [isPlus]);
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [sources, setSources] = useState<Source[]>([]);
+  const [burst, setBurst] = useState<number>(0);
+  const celebrate = () => setBurst((b) => b + 1);
+  const [demo, setDemo] = useState<'idle' | 'running'>('idle');
+  const [demoStage, setDemoStage] = useState<number>(0);
+  const [servings, setServings] = useState<number>(0);
+  const demoProgress = useSharedValue(0);
+  const demoBar = useAnimatedStyle(() => ({ width: `${demoProgress.value * 100}%` }));
+
+  // Celebrate the real wins: first recipe in, kitchen stocked.
+  const newId = recipes.length > recipeBase.current ? recipes[0]?.id : undefined;
+  useEffect(() => { if (newId) { celebrate(); haptic.success(); } }, [newId]);
+  const stocked = scannedCount > 0;
+  useEffect(() => { if (stocked) celebrate(); }, [stocked]);
+
+  const runDemo = () => {
+    if (demo === 'running') return;
+    haptic.tap();
+    setDemo('running');
+    setDemoStage(0);
+    demoProgress.value = 0;
+    demoProgress.value = withTiming(1, { duration: 3600, easing: Easing.inOut(Easing.quad) });
+    DEMO_STAGES.forEach((_, i) => setTimeout(() => setDemoStage(i), i * 1100));
+    setTimeout(() => {
+      const sample = starterRecipes()[0];
+      if (sample) {
+        const copy = { ...sample, id: `${sample.id}-demo` };
+        if (!useApp.getState().recipes.some((r) => r.id === copy.id)) useApp.setState((st) => ({ recipes: [copy, ...st.recipes] }));
+      }
+      setDemo('idle');
+    }, 3700);
+  };
   const genie = useMutation({
     mutationFn: () => askGenieForRecipes({ diets, pantry, servings: 2, avoid: recipes.map((r) => r.title), mood: 'easy weeknight', lang: lang === 'original' ? 'en' : lang, onboarding: true }),
     onSuccess: (list) => { haptic.success(); setIdea(list[0] ?? null); useApp.getState().setGenieUsed(); },
@@ -85,6 +145,7 @@ export default function Onboarding() {
 
   const finish = () => {
     haptic.success();
+    if (newRecipe || ideaSaved) void askForReviewOnce(1500);
     completeOnboarding(name.trim() || undefined);
     router.replace('/');
   };
@@ -153,6 +214,9 @@ export default function Onboarding() {
     () => ({
       welcome: 'Hi! I’m FridgeGenie. I live in your fridge. I judge nothing… except that yogurt from March.',
       name: 'I’ll remember it. Unlike that half onion in the back of the drawer.',
+      goal: goals.length ? `Noted. I’ll make ${goals.length > 1 ? 'all of that' : 'that'} happen.` : 'Pick as many as you like. I’m an overachiever.',
+      sources: sources.includes('cookbook') || sources.includes('family') ? 'Cookbooks and grandma’s cards too? Snap a photo and I’ll type it up.' : 'Wherever they live, I’ll bring them home.',
+      plus: 'Free is great. Plus is “never hit a limit, cook hands-free every night” great.',
       household: 'Last step with people in it. Ending the “I dunno, what do YOU want?” debate since 2026.',
       taste: 'No judgment. Okay — a little judgment for pineapple on pizza.',
       save: newRecipe ? `“${newRecipe.title}”! Excellent taste. I’m saving that one to my brag folder.` : 'Go find a dinner on TikTok or Instagram. I’ll wait. I’m very good at waiting. I live in a fridge.',
@@ -161,7 +225,7 @@ export default function Onboarding() {
       nudges: 'Only for emergencies. Like wilting cilantro.',
       ready: `${first}, your kitchen is ready. Let’s go make something worth bragging about.`,
     }),
-    [first, newRecipe, scannedCount, idea, ideaSaved, pantry],
+    [first, newRecipe, scannedCount, idea, ideaSaved, pantry, goals, sources],
   );
 
   const primary = (label: string, onPress: () => void, opts?: { disabled?: boolean; loading?: boolean; testID?: string }) => (
@@ -240,6 +304,94 @@ export default function Onboarding() {
       </View>
     );
     footer = primary(name.trim() ? `That’s me, ${first}` : 'Next', saveName, { disabled: !name.trim() });
+  }
+
+  if (step === 'goal') {
+    body = (
+      <View style={{ gap: 10 }}>
+        <Heading eyebrow="SO I CAN HELP THE RIGHT WAY" title="What do you want" hl="help with?" />
+        {GOALS.map((g) => {
+          const on = goals.includes(g.id);
+          const Icon = { save: Heart, fridge: Sparkles, decide: Users, healthy: Leaf, waste: Utensils, shop: ShoppingBasket }[g.id];
+          return (
+            <Choice key={g.id} testID={`onboarding-goal-${g.id}`} icon={<Icon size={20} color={C.ink} />} title={g.title} sub={g.sub} on={on}
+              onPress={() => { haptic.select(); setGoals(on ? goals.filter((x) => x !== g.id) : [...goals, g.id]); }} />
+          );
+        })}
+      </View>
+    );
+    footer = primary(goals.length ? 'Continue' : 'Pick at least one', next, { disabled: !goals.length, testID: 'onboarding-goal-next' });
+  }
+
+  if (step === 'sources') {
+    body = (
+      <View>
+        <Heading eyebrow="YOUR RECIPES" title="Where do your recipes" hl="usually come from?" />
+        <View className="flex-row flex-wrap" style={{ gap: 10 }}>
+          {SOURCES.map((src) => {
+            const on = sources.includes(src.id);
+            return (
+              <PressableScale key={src.id} testID={`onboarding-source-${src.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={{ width: '48%' }}
+                onPress={() => { haptic.select(); setSources(on ? sources.filter((x) => x !== src.id) : [...sources, src.id]); }}>
+                <View className="items-center rounded-[22px] py-5" style={{ backgroundColor: on ? C.honey : C.paper, borderWidth: 1.5, borderColor: on ? C.ink : C.hairline }}>
+                  <Txt className="text-[28px]">{src.emoji}</Txt>
+                  <Txt weight="extrabold" className="mt-1.5 text-[15px]" style={{ color: on ? C.onHoney : C.ink }}>{src.title}</Txt>
+                  {on ? <View className="absolute right-3 top-3"><Check size={16} color={C.onHoney} strokeWidth={3} /></View> : null}
+                </View>
+              </PressableScale>
+            );
+          })}
+        </View>
+        <Txt weight="semibold" className="mt-4 text-[13px]" style={{ color: C.inkSoft }}>All of these work: share a post or link, or snap a photo of a page or screenshot.</Txt>
+      </View>
+    );
+    const goSave = () => {
+      if (sources.includes('instagram') && !sources.includes('tiktok')) setPlat('instagram');
+      next();
+    };
+    footer = primary(sources.length ? 'Continue' : 'Pick at least one', goSave, { disabled: !sources.length, testID: 'onboarding-sources-next' });
+  }
+
+  if (step === 'plus') {
+    body = (
+      <View className="items-center">
+        <AnimatedFridgeGenie size={104} mood="working" testID="onboarding-plus-genie" />
+        <Txt display weight="bold" className="mt-3 text-center text-[30px] leading-[34px]" style={{ letterSpacing: -1 }}>Try Plus free</Txt>
+        <View className="mt-1"><Highlight style={{ fontSize: 30, lineHeight: 34 }}>for a whole week.</Highlight></View>
+        <View className="mt-5 w-full overflow-hidden rounded-3xl" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.ink }}>
+          {[
+            goals.includes('save') || !goals.length ? 'Save every recipe you find, no weekly limit' : 'Unlimited recipe imports',
+            goals.includes('fridge') || goals.includes('waste') ? 'Scan your fridge and receipts as often as you like' : 'Unlimited fridge and receipt scans',
+            goals.includes('healthy') ? 'Unlimited FridgeGenie dinners that hit your macros' : 'Unlimited FridgeGenie dinner ideas',
+            'Hands-free cooking: voice and step pictures, every night',
+          ].map((t, i) => (
+            <View key={t} className="flex-row items-center px-4 py-3.5" style={{ gap: 10, borderTopWidth: i ? 1 : 0, borderTopColor: C.hairline }}>
+              <View className="h-6 w-6 items-center justify-center rounded-full" style={{ backgroundColor: C.honey }}><Check size={14} color={C.onHoney} strokeWidth={3} /></View>
+              <Txt weight="bold" className="flex-1 text-[15px]">{t}</Txt>
+            </View>
+          ))}
+        </View>
+        <View className="mt-4 w-full" style={{ gap: 8 }}>
+          {[['Today', 'Everything unlocked. No charge.'], ['Day 5', 'We send you a reminder.'], ['Day 7', 'Plus starts, unless you cancel. Takes 10 seconds in Settings.']].map(([d, t], i) => (
+            <View key={d} className="flex-row items-center" style={{ gap: 12 }}>
+              <View className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: i === 0 ? C.ink : C.paper, borderWidth: 1.5, borderColor: C.ink }}>
+                <Txt weight="extrabold" className="text-[11px]" style={{ color: i === 0 ? C.cream : C.ink }}>{i === 0 ? '✓' : i === 1 ? '🔔' : '★'}</Txt>
+              </View>
+              <View className="flex-1">
+                <Txt weight="extrabold" className="text-[14px]">{d}</Txt>
+                <Txt weight="semibold" className="text-[13px]" style={{ color: C.inkSoft }}>{t}</Txt>
+              </View>
+            </View>
+          ))}
+        </View>
+      </View>
+    );
+    footer = (
+      <View style={{ gap: 4 }}>
+        {primary('Start my free week', () => { haptic.tap(); router.push({ pathname: '/plus', params: { reason: 'onboarding' } }); next(); }, { testID: 'onboarding-start-trial' })}
+        {secondary('Not now, keep it free', next, 'onboarding-skip-plus')}
+      </View>
+    );
   }
 
   if (step === 'household') {
@@ -327,15 +479,47 @@ export default function Onboarding() {
     body = newRecipe ? (
       <Animated.View entering={FadeInDown.springify().damping(12)} className="items-center">
         <Heading eyebrow="YOUR FIRST RECIPE 🎉" title="Saved." hl="That was easy." />
-        <View className="w-full rounded-3xl p-4" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.ink }} testID="onboarding-saved-recipe">
-          <Txt display weight="bold" className="text-[22px] leading-[26px]">{newRecipe.title}</Txt>
-          <Txt weight="semibold" className="mt-1 text-[13px]" style={{ color: C.inkSoft }}>{newRecipe.steps.length} steps · {newRecipe.ingredients.length} ingredients · {newRecipe.cookTime} min</Txt>
+        <View className="w-full overflow-hidden rounded-3xl" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.ink }} testID="onboarding-saved-recipe">
+          <RecipeImage source={{ uri: newRecipe.image }} style={{ width: '100%', height: 150 }} contentFit="cover" />
+          <View className="p-4">
+            <Txt display weight="bold" className="text-[22px] leading-[26px]">{newRecipe.title}</Txt>
+            <Txt weight="semibold" className="mt-1 text-[13px]" style={{ color: C.inkSoft }}>{newRecipe.steps.length} steps · {newRecipe.ingredients.length} ingredients · {newRecipe.cookTime} min</Txt>
+            <View className="mt-3 flex-row items-center justify-between">
+              <Txt weight="extrabold" className="text-[14px]">Servings</Txt>
+              <View className="flex-row items-center" style={{ gap: 12 }}>
+                <PressableScale testID="onboarding-servings-minus" accessibilityLabel="Fewer servings" onPress={() => { haptic.select(); setServings(Math.max(1, (servings || newRecipe.servings) - 1)); }}>
+                  <View className="h-9 w-9 items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.ink }}><Minus size={16} color={C.ink} /></View>
+                </PressableScale>
+                <Txt display weight="bold" className="w-6 text-center text-[20px]">{servings || newRecipe.servings}</Txt>
+                <PressableScale testID="onboarding-servings-plus" accessibilityLabel="More servings" onPress={() => { haptic.select(); setServings(Math.min(12, (servings || newRecipe.servings) + 1)); }}>
+                  <View className="h-9 w-9 items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.ink }}><PlusIcon size={16} color={C.ink} /></View>
+                </PressableScale>
+              </View>
+            </View>
+            {newRecipe.ingredients.slice(0, 3).map((ing) => {
+              const k = (servings || newRecipe.servings) / Math.max(1, newRecipe.servings);
+              const q = ing.qty ? Math.round(ing.qty * k * 100) / 100 : null;
+              return <Txt key={ing.name} weight="semibold" className="mt-1.5 text-[14px]">• {q ? `${q} ${ing.unit} `.replace(/\s+/g, ' ') : ''}{ing.name}</Txt>;
+            })}
+            <Txt weight="semibold" className="mt-1.5 text-[12px]" style={{ color: C.inkSoft }}>Change servings and every amount updates.</Txt>
+          </View>
         </View>
         <Txt weight="semibold" className="mt-4 text-center text-[14px]" style={{ color: C.inkSoft }}>Do this any time you see a dinner you like. Share → Honey, Dinner?</Txt>
       </Animated.View>
     ) : (
       <View>
-        <Heading eyebrow="LET’S DO IT FOR REAL · 1 OF 3" title="Save your first" hl="recipe from TikTok." />
+        <Heading eyebrow="LET’S DO IT FOR REAL · 1 OF 3" title="Save your first" hl={plat === 'instagram' ? 'recipe from Instagram.' : 'recipe from TikTok.'} />
+        {demo === 'running' ? (
+          <Animated.View entering={FadeIn} className="mb-4 rounded-3xl p-4" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.ink }} testID="onboarding-demo-progress">
+            <View className="flex-row items-center" style={{ gap: 10 }}>
+              <AnimatedFridgeGenie size={44} mood="working" testID="onboarding-demo-genie" />
+              <Txt weight="extrabold" className="flex-1 text-[15px]">{DEMO_STAGES[demoStage]}</Txt>
+            </View>
+            <View className="mt-3 h-2.5 overflow-hidden rounded-full" style={{ backgroundColor: C.creamDeep }}>
+              <Animated.View style={[{ height: '100%', borderRadius: 999, backgroundColor: C.honey }, demoBar]} />
+            </View>
+          </Animated.View>
+        ) : null}
         <View className="mb-3 flex-row self-center rounded-full p-1" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }}>
           {(['tiktok', 'instagram'] as const).map((k) => (
             <PressableScale key={k} testID={`onboarding-plat-${k}`} accessibilityRole="tab" accessibilityState={{ selected: plat === k }} onPress={() => { haptic.select(); setPlat(k); }}>
@@ -371,7 +555,7 @@ export default function Onboarding() {
       : (
         <View style={{ gap: 4 }}>
           {primary(plat === 'tiktok' ? 'Open TikTok' : 'Open Instagram', () => { haptic.tap(); const app = plat === 'tiktok' ? 'snssdk1233://' : 'instagram://'; const web = plat === 'tiktok' ? 'https://www.tiktok.com/search?q=easy%20dinner%20recipe' : 'https://www.instagram.com/explore/tags/dinnerrecipe/'; void Linking.openURL(app).catch(() => Linking.openURL(web)); }, { testID: 'onboarding-open-app' })}
-          {secondary('Skip — give me a sample recipe', () => { const sample = starterRecipes()[0]; if (sample && !recipes.some((r) => r.id === sample.id)) useApp.setState((s) => ({ recipes: [sample, ...s.recipes] })); next(); }, 'onboarding-skip-save')}
+          {secondary('Not now — show me a quick demo', runDemo, 'onboarding-demo-import')}
         </View>
       );
   }
@@ -431,7 +615,7 @@ export default function Onboarding() {
         ? primary('Next', next, { testID: 'onboarding-genie-next' })
         : (
           <View style={{ gap: 4 }}>
-            {primary('Make it tonight 🍽️', () => { const id = useApp.getState().saveRecipe(ideaToDraft(idea), false); useApp.getState().lockTonight(id); haptic.success(); setIdeaSaved(true); }, { testID: 'onboarding-lock-idea' })}
+            {primary('Make it tonight 🍽️', () => { const id = useApp.getState().saveRecipe(ideaToDraft(idea), false); useApp.getState().lockTonight(id); haptic.success(); setIdeaSaved(true); celebrate(); void askForReviewOnce(1800); }, { testID: 'onboarding-lock-idea' })}
             {secondary('Another idea', () => { setIdea(null); genie.mutate(); }, 'onboarding-another-idea')}
           </View>
         );
@@ -469,6 +653,7 @@ export default function Onboarding() {
             newRecipe ? `✅ First recipe saved: ${newRecipe.title}` : '✅ Share from TikTok & Instagram ready',
             scannedCount ? `✅ ${scannedCount} things in your kitchen` : '✅ Scan anytime: + → Scan',
             ideaSaved && idea ? `✅ Tonight: ${idea.title}` : '✅ Genie on standby',
+            ...(goals.includes('waste') ? ['✅ I’ll warn you before food goes off'] : []),
           ].map((t) => (
             <Txt key={t} weight="bold" className="text-center text-[15px]">{t}</Txt>
           ))}
@@ -490,7 +675,7 @@ export default function Onboarding() {
         <View className="flex-1 flex-row" style={{ gap: 4 }} accessible accessibilityLabel={`Step ${idx + 1} of ${STEPS.length}`} testID="onboarding-progress">
           {STEPS.map((s, i) => <Seg key={s} filled={i <= idx} />)}
         </View>
-        {idx >= 3 && step !== 'ready' && step !== 'household' && step !== 'nudges' ? (
+        {idx >= STEPS.indexOf('save') && step !== 'ready' && step !== 'household' && step !== 'nudges' && step !== 'plus' ? (
           <PressableScale testID="onboarding-skip" accessibilityLabel="Skip the tour" onPress={() => go('household')}>
             <Txt weight="bold" className="px-1 text-[14px]" style={{ color: C.inkSoft }}>Skip</Txt>
           </PressableScale>
@@ -509,6 +694,7 @@ export default function Onboarding() {
       <View style={{ paddingHorizontal: 22, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 18) + 6, gap: 12, borderTopWidth: 0.5, borderTopColor: C.hairline }}>
         {footer}
       </View>
+      <Confetti burst={burst} />
     </View>
   );
 }

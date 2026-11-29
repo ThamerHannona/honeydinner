@@ -12,7 +12,7 @@ export const PRIVACY_URL = 'https://shakeandbakelabs.com/honeydinner/privacy';
 export const TERMS_URL = 'https://shakeandbakelabs.com/honeydinner/terms';
 export const APP_USER_HEADER = 'x-hd-app-user-id';
 
-export type PaywallReason = 'import' | 'scan' | 'cook' | 'genie' | 'gentle' | 'profile';
+export type PaywallReason = 'import' | 'scan' | 'cook' | 'genie' | 'gentle' | 'profile' | 'onboarding';
 
 export type PlusFeature = 'import' | 'scan' | 'cook' | 'genie';
 

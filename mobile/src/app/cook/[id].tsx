@@ -1,3 +1,4 @@
+import { Confetti } from '@/components/confetti';
 import { adoptCatalogRecipe, isCatalogId, useRecipe } from '@/lib/catalog';
 import { useTheme } from '@/lib/theme-context';
 import { goBack } from '@/lib/nav';
@@ -318,6 +319,7 @@ export default function CookMode() {
           </View>
         )}
       </View>
+      <Confetti burst={done && total > 0 ? 1 : 0} />
     </View>
   );
 }
