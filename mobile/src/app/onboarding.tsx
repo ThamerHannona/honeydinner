@@ -6,11 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, { Easing, FadeIn, FadeInDown, FadeInRight, FadeOutLeft, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import * as Notifications from 'expo-notifications';
-import { ArrowLeft, BookOpen, Camera, Check, Globe, Heart, KeyRound, Leaf, Link2, Minus, Plus as PlusIcon, Receipt, Share2, ShoppingBasket, Sparkles, User, Users, Utensils } from 'lucide-react-native';
+import { ArrowLeft, BookOpen, Camera, Check, Globe, Heart, Image as ImageIcon, KeyRound, Leaf, Link2, Minus, Plus as PlusIcon, Receipt, Share2, ShoppingBasket, Sparkles, User, Users, Utensils } from 'lucide-react-native';
 import { useMutation } from '@tanstack/react-query';
 import { askGenieForRecipes, ideaToDraft, type GenieIdea } from '@/lib/services/genie-recipes';
 import { starterRecipes } from '@/lib/mock-data';
 import { Logo } from '@/components/brand';
+import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Confetti } from '@/components/confetti';
 import { RecipeImage } from '@/components/recipe-image';
 import { askForReviewOnce } from '@/lib/review';
@@ -38,14 +39,54 @@ const GOALS: { id: Goal; title: string; sub: string }[] = [
 ];
 
 type Source = 'tiktok' | 'instagram' | 'web' | 'cookbook' | 'family' | 'screens';
-const SOURCES: { id: Source; title: string; emoji: string }[] = [
-  { id: 'tiktok', title: 'TikTok', emoji: '🎵' },
-  { id: 'instagram', title: 'Instagram', emoji: '📸' },
-  { id: 'web', title: 'Recipe websites', emoji: '🌐' },
-  { id: 'cookbook', title: 'Cookbooks', emoji: '📚' },
-  { id: 'family', title: 'Family recipes', emoji: '👵' },
-  { id: 'screens', title: 'Screenshots', emoji: '📱' },
+const SOURCES: { id: Source; title: string }[] = [
+  { id: 'tiktok', title: 'TikTok' },
+  { id: 'instagram', title: 'Instagram' },
+  { id: 'web', title: 'Recipe websites' },
+  { id: 'cookbook', title: 'Cookbooks' },
+  { id: 'family', title: 'Family recipes' },
+  { id: 'screens', title: 'Screenshots' },
 ];
+
+/** Same path as PlatformGlyph in brand.tsx — the official TikTok note mark. */
+const TIKTOK_NOTE =
+  'M14.6 3h-3.1v12.2a2.7 2.7 0 1 1-2.7-2.7c.3 0 .6 0 .8.1V9.4a5.9 5.9 0 1 0 5 5.8V9.3a7.4 7.4 0 0 0 4.4 1.4V7.6a4.4 4.4 0 0 1-4.4-4.6z';
+
+const SOURCE_ICON = 34;
+
+function SourceIcon({ id, color }: { id: Source; color: string }) {
+  if (id === 'tiktok') {
+    return (
+      <Svg width={SOURCE_ICON} height={SOURCE_ICON} viewBox="0 0 24 24">
+        <Path d={TIKTOK_NOTE} fill="#25F4EE" transform="translate(-1.05, 0.6)" />
+        <Path d={TIKTOK_NOTE} fill="#FE2C55" transform="translate(1.05, -0.6)" />
+        <Path d={TIKTOK_NOTE} fill={color} />
+      </Svg>
+    );
+  }
+  if (id === 'instagram') {
+    return (
+      <Svg width={SOURCE_ICON} height={SOURCE_ICON} viewBox="0 0 24 24">
+        <Defs>
+          <LinearGradient id="onboarding-ig-grad" x1="0" y1="1" x2="1" y2="0">
+            <Stop offset="0" stopColor="#F58529" />
+            <Stop offset="0.45" stopColor="#DD2A7B" />
+            <Stop offset="1" stopColor="#515BD4" />
+          </LinearGradient>
+        </Defs>
+        <Rect x="1" y="1" width="22" height="22" rx="6" fill="url(#onboarding-ig-grad)" />
+        <Rect x="5" y="5" width="14" height="14" rx="4" stroke="#FFFFFF" strokeWidth="1.7" fill="none" />
+        <Circle cx="12" cy="12" r="3.2" stroke="#FFFFFF" strokeWidth="1.7" fill="none" />
+        <Circle cx="16.2" cy="7.8" r="1" fill="#FFFFFF" />
+      </Svg>
+    );
+  }
+  const icon = { size: SOURCE_ICON, color, strokeWidth: 2 } as const;
+  if (id === 'web') return <Globe {...icon} />;
+  if (id === 'cookbook') return <BookOpen {...icon} />;
+  if (id === 'family') return <Heart {...icon} />;
+  return <ImageIcon {...icon} />;
+}
 
 const DEMO_STAGES = ['Watching the video…', 'Reading the caption and on-screen text…', 'Writing clean, numbered steps…', 'Done!'];
 
@@ -334,7 +375,7 @@ export default function Onboarding() {
               <PressableScale key={src.id} testID={`onboarding-source-${src.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={{ width: '48%' }}
                 onPress={() => { haptic.select(); setSources(on ? sources.filter((x) => x !== src.id) : [...sources, src.id]); }}>
                 <View className="items-center rounded-[22px] py-5" style={{ backgroundColor: on ? C.honey : C.paper, borderWidth: 1.5, borderColor: on ? C.ink : C.hairline }}>
-                  <Txt className="text-[28px]">{src.emoji}</Txt>
+                  <View style={{ width: SOURCE_ICON, height: SOURCE_ICON, alignItems: 'center', justifyContent: 'center' }}><SourceIcon id={src.id} color={C.ink} /></View>
                   <Txt weight="extrabold" className="mt-1.5 text-[15px]" style={{ color: on ? C.onHoney : C.ink }}>{src.title}</Txt>
                   {on ? <View className="absolute right-3 top-3"><Check size={16} color={C.onHoney} strokeWidth={3} /></View> : null}
                 </View>
