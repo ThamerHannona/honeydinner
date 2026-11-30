@@ -79,6 +79,8 @@ interface AppState {
   addDetectedItems: (items: DetectedItem[]) => void;
   markUsed: (id: string) => PantryItem | undefined;
   restorePantryItem: (item: PantryItem) => void;
+  updatePantryItem: (id: string, patch: Partial<Omit<PantryItem, 'id'>>) => void;
+  deletePantryItem: (id: string) => void;
 
   setImportDraft: (d: RecipeDraft | null) => void;
   setScanDraft: (d: DetectedItem[]) => void;
@@ -91,6 +93,9 @@ interface AppState {
   addToGroceries: (ingredients: Ingredient[], recipeId: string | null) => number;
   addGrocery: (name: string) => void;
   toggleGrocery: (id: string) => GroceryItem | undefined;
+  updateGrocery: (id: string, patch: Partial<Omit<GroceryItem, 'id'>>) => void;
+  deleteGrocery: (id: string) => void;
+  clearCheckedGroceries: () => number;
   clearGotIt: () => void;
 
   sendVote: (optionIds: string[]) => void;
@@ -259,6 +264,15 @@ export const useApp = create<AppState>()(
         return item;
       },
       restorePantryItem: (item) => set((s) => ({ pantry: [item, ...s.pantry] })),
+      updatePantryItem: (id, patch) => set((s) => ({ pantry: s.pantry.map((p) => (p.id === id ? { ...p, ...patch, id } : p)) })),
+      deletePantryItem: (id) => set((s) => ({ pantry: s.pantry.filter((p) => p.id !== id) })),
+      updateGrocery: (id, patch) => set((s) => ({ groceries: s.groceries.map((g) => (g.id === id ? { ...g, ...patch, id } : g)) })),
+      deleteGrocery: (id) => set((s) => ({ groceries: s.groceries.filter((g) => g.id !== id) })),
+      clearCheckedGroceries: () => {
+        const n = get().groceries.filter((g) => g.checked).length;
+        set((s) => ({ groceries: s.groceries.filter((g) => !g.checked) }));
+        return n;
+      },
 
       setImportDraft: (d) => set({ importDraft: d }),
       setScanDraft: (d) => set({ scanDraft: d }),

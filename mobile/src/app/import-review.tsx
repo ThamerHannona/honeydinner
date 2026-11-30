@@ -7,7 +7,7 @@ import { matchRecipe } from '@/lib/kitchen';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn, FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import { Camera, ExternalLink, Minus, Plus, Trash2 } from 'lucide-react-native';
 import { SheetHeader } from '@/components/app';
@@ -26,14 +26,20 @@ const label = 'mb-2 mt-6 text-[15px] uppercase tracking-widest';
 export default function ImportReview() {
   const { C, inputStyle } = useTheme();
   const reduceMotion = useReducedMotion();
-  const initial = useApp((s) => s.importDraft);
+  const { editId } = useLocalSearchParams<{ editId?: string }>();
+  const editing = useApp((s) => (editId ? s.recipes.find((r) => r.id === editId) : undefined));
+  const updateRecipe = useApp((s) => s.updateRecipe);
+  const draftFromStore = useApp((s) => s.importDraft);
+  const initial: RecipeDraft | null = editing
+    ? { title: editing.title, image: editing.image, servings: editing.servings, cookTime: editing.cookTime, ingredients: editing.ingredients, steps: editing.steps, source: editing.source }
+    : draftFromStore;
   const saveRecipe = useApp((s) => s.saveRecipe);
   const addToGroceries = useApp((s) => s.addToGroceries);
   const pantry = useApp((s) => s.pantry);
   const insets = useSafeAreaInsets();
   const [d, setD] = useState<RecipeDraft>(() => initial ?? blankDraft());
-  const [addMissing, setAddMissing] = useState<boolean>(true);
-  const isManual = !initial?.title;
+  const [addMissing, setAddMissing] = useState<boolean>(!editing);
+  const isManual = !editing && !initial?.title;
   const missing = matchRecipe({ ...d, id: 'draft', saved: false, importedAt: null, createdAt: '' }, pantry).missing;
 
   const patch = (p: Partial<RecipeDraft>) => setD((cur) => ({ ...cur, ...p }));
@@ -54,6 +60,18 @@ export default function ImportReview() {
     if (!canSave) return;
     Keyboard.dismiss();
     haptic.success();
+    if (editing) {
+      const ingredients = d.ingredients.filter((i) => i.name.trim());
+      const changedFood = JSON.stringify(ingredients) !== JSON.stringify(editing.ingredients) || d.servings !== editing.servings;
+      updateRecipe(editing.id, {
+        title: d.title.trim(), image: d.image, servings: d.servings, cookTime: d.cookTime, ingredients, steps: d.steps.filter((x) => x.trim()),
+        ...(changedFood ? { nutrition: null } : {}),
+      });
+      if (addMissing && missing.length) addToGroceries(missing, editing.id);
+      toast('Recipe updated');
+      goBack();
+      return;
+    }
     const id = saveRecipe(d, !isManual);
     if (addMissing && missing.length) addToGroceries(missing, id);
     toast(genieSaved(d.title.trim()));
@@ -65,9 +83,9 @@ export default function ImportReview() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1" testID="import-review-screen" style={{ backgroundColor: C.cream }}>
-      <SheetHeader title={isManual ? 'Type it in' : 'Save to Honey, Dinner?'} subtitle={isManual ? 'Make it one of your keepers.' : 'Preview recipe · review and edit before saving.'} />
+      <SheetHeader title={editing ? 'Edit recipe' : isManual ? 'Type it in' : 'Save to Honey, Dinner?'} subtitle={editing ? 'Change anything, then save.' : isManual ? 'Make it one of your keepers.' : 'Preview recipe · review and edit before saving.'} />
       <KeyboardAwareScrollView bottomOffset={16} testID="import-review-form" style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}>
-        <GenieBubble testID="review-ready-banner"><Txt weight="bold" style={{ color: C.honeyOnForest }}>A recipe worth keeping.</Txt>{'\n'}{isManual ? 'Add your ingredients and steps below.' : d.note ?? 'Pulled from the post. Everything below is editable.'}</GenieBubble>
+{!editing ? (        <GenieBubble testID="review-ready-banner"><Txt weight="bold" style={{ color: C.honeyOnForest }}>A recipe worth keeping.</Txt>{'\n'}{isManual ? 'Add your ingredients and steps below.' : d.note ?? 'Pulled from the post. Everything below is editable.'}</GenieBubble>) : null}
 
         {/* Photo */}
         <View className="mt-5 items-center rounded-[24px] border py-4" style={{ borderColor: C.ink, backgroundColor: C.leafSoft }}>
@@ -226,7 +244,7 @@ export default function ImportReview() {
           </View>
         </PressableScale>
       </KeyboardAwareScrollView>
-      <View className="border-t px-5 pt-3" style={[{ borderColor: C.line, backgroundColor: C.cream }, { paddingBottom: insets.bottom + 16 }]}><Button testID="review-save" label="Save recipe" onPress={save} disabled={!canSave} /></View>
+      <View className="border-t px-5 pt-3" style={[{ borderColor: C.line, backgroundColor: C.cream }, { paddingBottom: insets.bottom + 16 }]}><Button testID="review-save" label={editing ? "Save changes" : "Save recipe"} onPress={save} disabled={!canSave} /></View>
     </KeyboardAvoidingView>
   );
 }

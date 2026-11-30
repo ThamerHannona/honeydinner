@@ -8,13 +8,15 @@ import { useApp } from '@/lib/store';
 
 const LANG: Record<string, string> = { en: 'en-US', ar: 'ar-SA', es: 'es-US', original: 'en-US' };
 
-export function useDictation(onFinal: (text: string) => void) {
+export function useDictation(onFinal: (text: string) => void, onProblem?: (message: string) => void) {
   const [listening, setListening] = useState(false);
   const [partial, setPartial] = useState('');
   const finalRef = useRef('');
   const activeRef = useRef(false);
   const onFinalRef = useRef(onFinal);
   onFinalRef.current = onFinal;
+  const onProblemRef = useRef(onProblem);
+  onProblemRef.current = onProblem;
 
   const finish = useCallback(() => {
     if (!activeRef.current) return;
@@ -22,6 +24,7 @@ export function useDictation(onFinal: (text: string) => void) {
     setListening(false);
     const text = finalRef.current.trim();
     if (text) onFinalRef.current(text);
+    else onProblemRef.current?.('I didn’t catch that. Tap the mic and try again, a little closer to the phone.');
   }, []);
 
   useSpeechRecognitionEvent('result', (e) => {
@@ -35,9 +38,16 @@ export function useDictation(onFinal: (text: string) => void) {
     }
   });
   useSpeechRecognitionEvent('end', () => finish());
-  useSpeechRecognitionEvent('error', () => {
+  useSpeechRecognitionEvent('error', (e) => {
+    const wasActive = activeRef.current;
     activeRef.current = false;
     setListening(false);
+    if (!wasActive) return;
+    const code = String((e as { error?: string })?.error ?? '');
+    if (code === 'no-speech' || code === 'speech-timeout') onProblemRef.current?.('I didn’t hear anything. Tap the mic and talk after the beep.');
+    else if (code === 'not-allowed') onProblemRef.current?.('Turn on the microphone and speech recognition for Honey, Dinner? in Settings.');
+    else if (code === 'network') onProblemRef.current?.('Voice needs an internet connection right now. Try again in a moment.');
+    else if (code !== 'aborted') onProblemRef.current?.('Voice didn’t work that time. Tap the mic to try again.');
   });
 
   const start = useCallback(async () => {
@@ -66,8 +76,10 @@ export function useDictation(onFinal: (text: string) => void) {
 
   /** Stop listening and use what was heard so far. */
   const stop = useCallback(() => {
+    // Ask the recognizer for its final words, then use them (or whatever was heard) within ~1.5s.
     try { ExpoSpeechRecognitionModule.stop(); } catch { /* ignore */ }
-    finish();
+    setListening(false);
+    setTimeout(finish, 1500);
   }, [finish]);
 
   useEffect(() => () => {

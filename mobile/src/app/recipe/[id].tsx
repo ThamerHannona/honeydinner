@@ -8,7 +8,7 @@ import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BookMarked, CalendarPlus, Check, ChevronLeft, ExternalLink, Heart, Minus, Plus, Send, Trash2 } from 'lucide-react-native';
+import { BookMarked, CalendarPlus, Check, ChevronLeft, ExternalLink, Heart, Minus, Pencil, Plus, Send, Trash2 } from 'lucide-react-native';
 import { ConfirmDelete } from '@/components/confirm-delete';
 import { Button, PressableScale, Txt } from '@/components/ui';
 import { formatIngredientAmount, isBasic, isStaple, matchRecipe, namesMatch, pantryHas, todayKey } from '@/lib/kitchen';
@@ -85,6 +85,9 @@ export default function RecipeDetail() {
             <View className="flex-row" style={{ gap: 10 }}>
             <PressableScale testID="recipe-send" accessibilityRole="button" accessibilityLabel={partnerName ? `Send recipe to ${partnerName}` : 'Share recipe'} onPress={onSend}>
               <View className="h-11 flex-row items-center justify-center rounded-full px-4" style={{ backgroundColor: C.paperOverlay, gap: 6 }}><Send size={18} color={C.ink} /><Txt weight="extrabold" className="text-[13px]">{partnerName ? `Send to ${partnerName}` : 'Share'}</Txt></View>
+            </PressableScale>
+            <PressableScale testID="recipe-edit" accessibilityRole="button" accessibilityLabel="Edit recipe" onPress={() => { haptic.tap(); const own = isOwn ? recipe : adoptCatalogRecipe(recipe.id); if (own) router.push({ pathname: '/import-review', params: { editId: own.id } }); }}>
+              <View className="h-11 w-11 items-center justify-center rounded-full" style={{ backgroundColor: C.paperOverlay }}><Pencil size={18} color={C.ink} /></View>
             </PressableScale>
             {isOwn ? (
             <PressableScale testID="recipe-delete" accessibilityRole="button" accessibilityLabel="Delete recipe" onPress={() => setConfirmDelete(true)}>

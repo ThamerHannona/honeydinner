@@ -75,6 +75,7 @@ function RootLayoutNav() {
         <Stack.Screen name="plan-add" options={{ ...sheet, sheetAllowedDetents: [0.6, 0.92] }} />
         <Stack.Screen name="cookbook-pick" options={{ ...sheet, sheetAllowedDetents: [0.6, 0.9] }} />
         <Stack.Screen name="cookbook-edit" options={{ ...sheet, sheetAllowedDetents: [0.45] }} />
+        <Stack.Screen name="item-edit" options={{ ...sheet, sheetAllowedDetents: [0.75, 0.95] }} />
       </Stack>
     </NavigationThemeProvider>
   );

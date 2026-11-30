@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -50,10 +50,17 @@ export default function GenieChef() {
   const [saved, setSaved] = useState<Record<string, string>>({});
   const [thinking, setThinking] = useState<number>(0);
   const catalogItems = useCatalog((s) => s.items);
+  const useParam = useLocalSearchParams<{ use?: string }>().use;
   const fromCookbook = useMemo(() => {
-    const list = catalogForDiets(catalogItems, diets).map((r) => ({ r, m: matchRecipe(r, pantry) }));
-    return list.filter((x) => x.m.have > 0).sort((a, b) => b.m.score - a.m.score).slice(0, 5);
-  }, [catalogItems, diets, pantry]);
+    // Opened from a "use these up" reminder: recipes that use those items come first.
+    const soon = useParam ? String(useParam).split('|').map((x) => x.trim()).filter(Boolean) : [];
+    const usesSoon = (r: { ingredients: { name: string }[] }) => soon.filter((n) => r.ingredients.some((i) => namesMatch(i.name, n))).length;
+    const list = catalogForDiets(catalogItems, diets).map((r) => ({ r, m: matchRecipe(r, pantry), u: usesSoon(r) }));
+    return list.filter((x) => x.m.have > 0 || x.u > 0).sort((a, b) => b.u - a.u || b.m.score - a.m.score).slice(0, 5);
+  }, [catalogItems, diets, pantry, useParam]);
+  const scrollRef = useRef<ScrollView>(null);
+  const ideasY = useRef(0);
+  const scrollToIdeas = () => setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, ideasY.current - 16), animated: true }), 300);
   // FridgeGenie's live read of your kitchen (out of protein? one buy away from more dinners?)
   const insight = useMemo(() => {
     const own = new Set(recipes.map((r) => r.title.toLowerCase()));
@@ -95,6 +102,7 @@ export default function GenieChef() {
     onSuccess: (list, vars) => {
       haptic.success();
       setIdeas(list);
+      scrollToIdeas();
       list.forEach((idea) => { void dishPhoto(idea).then((url) => { if (url) setPhotos((p) => ({ ...p, [idea.title]: url })); }); });
       setIdeasFor(pantryKey);
       useApp.getState().setGenieUsed();
@@ -125,7 +133,7 @@ export default function GenieChef() {
     setPicked(nextPicked);
     setMacros(nextMacros);
     ask.mutate({ request: text, picked: nextPicked, macros: nextMacros, voice: true });
-  });
+  }, (msg) => toast(msg));
   useEffect(() => () => stopSpeaking(), []);
 
   useEffect(() => {
@@ -166,7 +174,7 @@ export default function GenieChef() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: C.cream }} testID="genie-chef-screen">
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
         <View className="flex-row justify-end px-5">
           <PressableScale testID="genie-chef-close" accessibilityLabel="Close" onPress={goBack}>
             <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: C.paper }}><X size={20} color={C.ink} /></View>
@@ -217,7 +225,23 @@ export default function GenieChef() {
                 </View>
               </PressableScale>
             ) : null}
-            <Txt weight="semibold" className="mt-3 text-[13px]" style={{ color: C.inkSoft }}>{ask.isPending ? 'Cooking up ideas that use them…' : 'New ideas that use them are below.'}</Txt>
+            {ask.isPending ? (
+              <Txt weight="semibold" className="mt-3 text-[13px]" style={{ color: C.inkSoft }} testID="genie-use-up-pending">FridgeGenie is cooking up dinners that use them…</Txt>
+            ) : ideas.length ? (
+              <PressableScale testID="genie-use-up-see-ideas" accessibilityRole="button" onPress={() => { haptic.tap(); scrollToIdeas(); }} className="mt-3 self-start">
+                <View className="h-10 flex-row items-center rounded-full px-4" style={{ backgroundColor: C.ink, gap: 6 }}>
+                  <Sparkles size={15} color={C.honey} />
+                  <Txt weight="extrabold" className="text-[14px]" style={{ color: C.cream }}>See {ideas.length} dinners that use them</Txt>
+                </View>
+              </PressableScale>
+            ) : (
+              <PressableScale testID="genie-use-up-make" accessibilityRole="button" onPress={() => { haptic.tap(); ask.mutate(undefined); }} className="mt-3 self-start">
+                <View className="h-10 flex-row items-center rounded-full px-4" style={{ backgroundColor: C.ink, gap: 6 }}>
+                  <Sparkles size={15} color={C.honey} />
+                  <Txt weight="extrabold" className="text-[14px]" style={{ color: C.cream }}>Make dinners that use them</Txt>
+                </View>
+              </PressableScale>
+            )}
           </View>
         ) : null}
 
@@ -337,7 +361,7 @@ export default function GenieChef() {
           </Animated.View>
         ) : null}
 
-        <View className="mt-8 px-5" style={{ gap: 16 }} testID="genie-ideas">
+        <View className="mt-8 px-5" style={{ gap: 16 }} testID="genie-ideas" onLayout={(e) => { ideasY.current = e.nativeEvent.layout.y; }}>
           {ideas.map((idea, i) => {
             // Same rules as the recipe screen: basics and staples (oil, butter, spices) count as had.
             const missing = idea.ingredients.filter((x) => !x.have && !pantryHas(pantry, x.name));

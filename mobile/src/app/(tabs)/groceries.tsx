@@ -3,7 +3,7 @@ import { useTheme } from '@/lib/theme-context';
 import React, { useMemo, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Linking, Platform, RefreshControl, ScrollView, Share, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { CalendarDays, Check, MessageCircle, Plus, ShoppingBasket } from 'lucide-react-native';
+import { CalendarDays, Check, MessageCircle, Pencil, Plus, ShoppingBasket } from 'lucide-react-native';
 import { addPlanToGroceries } from '@/lib/plan';
 import { namesMatch, pantryHas, todayKey } from '@/lib/kitchen';
 import { findRecipe } from '@/lib/catalog';
@@ -155,7 +155,7 @@ export default function GroceriesScreen() {
                 const context = recipeNames.length ? `For ${recipeNames.join(' & ')}` : 'For the household';
                 const attribution = member && !member.isMe ? ` · added by ${member.name}` : '';
                 return (
-                  <PressableScale key={item.id} revealIndex={index} testID={`grocery-item-${item.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: item.checked }} accessibilityLabel={`${item.name}${quantity ? `, ${quantity}` : ''}, ${context}`} onPress={() => toggleGrocery(item.id)} scaleTo={0.99}>
+                  <PressableScale key={item.id} revealIndex={index} testID={`grocery-item-${item.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: item.checked }} accessibilityLabel={`${item.name}${quantity ? `, ${quantity}` : ''}, ${context}`} onPress={() => toggleGrocery(item.id)} onLongPress={() => { haptic.medium(); router.push({ pathname: '/item-edit', params: { kind: 'grocery', id: item.id } }); }} accessibilityHint="Long press to edit or delete" scaleTo={0.99}>
                     <View className="flex-row items-center py-3" style={{ gap: 13, minHeight: storeMode ? 79 : 68, borderBottomWidth: 1, borderBottomColor: C.hairline }}>
                       <View testID={`grocery-checkbox-${item.id}`} className="items-center justify-center rounded-full" style={{ width: storeMode ? 32 : shape.checkbox, height: storeMode ? 32 : shape.checkbox, borderWidth: shape.checkboxBorder, borderColor: C.checkboxBorder, backgroundColor: item.checked ? C.cream : C.transparent }}>
                         {item.checked ? <Check size={18} color={C.ink} strokeWidth={3} /> : null}
@@ -165,6 +165,11 @@ export default function GroceriesScreen() {
                         <Txt testID={`grocery-context-${item.id}`} style={{ marginTop: 1, fontSize: 12, lineHeight: 17, color: C.inkSoft }}>{context}{attribution}</Txt>
                       </View>
                       <MemberInitial member={member} testID={`grocery-member-${item.id}`} />
+                      {!storeMode ? (
+                        <PressableScale testID={`grocery-edit-${item.id}`} accessibilityRole="button" accessibilityLabel={`Edit or delete ${item.name}`} onPress={() => { haptic.tap(); router.push({ pathname: '/item-edit', params: { kind: 'grocery', id: item.id } }); }} hitSlop={8}>
+                          <View className="h-9 w-9 items-center justify-center rounded-full"><Pencil size={16} color={C.inkSoft} /></View>
+                        </PressableScale>
+                      ) : null}
                     </View>
                   </PressableScale>
                 );

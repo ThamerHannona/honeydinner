@@ -22,7 +22,7 @@ export default function PlanScreen() {
   const plan = useApp((s) => s.plan);
   const pantry = useApp((s) => s.pantry);
   const removeFromPlan = useApp((s) => s.removeFromPlan);
-  const [offset, setOffset] = useState<number>(0);
+  const [offset, setOffset] = useState<number>(() => (new Date().getDay() === 0 || new Date().getDay() === 6 ? 1 : 0)); // on weekends, plan the coming week
   const [burst, setBurst] = useState<number>(0);
   const [extraSlots, setExtraSlots] = useState<boolean>(false);
   const days = useMemo(() => weekDays(offset), [offset]);
