@@ -158,7 +158,7 @@ export const SHARE_STEPS: Record<'tiktok' | 'instagram', string[]> = {
   ],
   instagram: [
     'On the Reel or post, tap the paper plane ✈',
-    'In the bottom row, tap Share to… (or More •••)',
+    'Swipe the bottom row a little → tap Share to…',
     'Tap Honey, Dinner? in the iPhone share sheet',
     'First time? Scroll the app row → More → Edit → turn on Honey, Dinner? (and ⭐ it)',
   ],
