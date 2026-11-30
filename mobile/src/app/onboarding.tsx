@@ -15,7 +15,7 @@ import { Confetti } from '@/components/confetti';
 import { RecipeImage } from '@/components/recipe-image';
 import { askForReviewOnce } from '@/lib/review';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
-import { SHARE_STEPS } from '@/components/onboarding-demos';
+import { ADD_TO_SHARE_STEPS, SHARE_STEPS } from '@/components/onboarding-demos';
 import { ShareVideo } from '@/components/share-video';
 import { GenieBubble, HardShadow, Highlight, PressableScale, Txt } from '@/components/ui';
 import { createKitchen, joinKitchen } from '@/lib/household';
@@ -25,8 +25,8 @@ import { haptic } from '@/lib/theme';
 import type { Diet, RecipeLanguage } from '@/lib/types';
 import { NudgePreview } from '@/components/nudge-preview';
 
-type Step = 'welcome' | 'name' | 'goal' | 'sources' | 'taste' | 'save' | 'scan' | 'genie' | 'household' | 'nudges' | 'plus' | 'ready';
-const ALL_STEPS: Step[] = ['welcome', 'name', 'goal', 'sources', 'taste', 'save', 'scan', 'genie', 'household', 'nudges', 'plus', 'ready'];
+type Step = 'welcome' | 'name' | 'goal' | 'sources' | 'taste' | 'save' | 'addapp' | 'scan' | 'genie' | 'household' | 'nudges' | 'plus' | 'ready';
+const ALL_STEPS: Step[] = ['welcome', 'name', 'goal', 'sources', 'taste', 'save', 'addapp', 'scan', 'genie', 'household', 'nudges', 'plus', 'ready'];
 
 type Goal = 'save' | 'fridge' | 'decide' | 'healthy' | 'waste' | 'shop';
 const GOALS: { id: Goal; title: string; sub: string }[] = [
@@ -240,6 +240,7 @@ export default function Onboarding() {
       household: 'Last step with people in it. Ending the “I dunno, what do YOU want?” debate since 2026.',
       taste: 'No judgment. Okay — a little judgment for pineapple on pizza.',
       save: newRecipe ? `“${newRecipe.title}”! Excellent taste. I’m saving that one to my brag folder.` : 'Go find a dinner on TikTok or Instagram. I’ll wait. I’m very good at waiting. I live in a fridge.',
+      addapp: 'Do this once and I’m always one tap away. Like the snack shelf in the door.',
       scan: scannedCount ? `${scannedCount} things! ${pantry.slice(0, 2).map((p) => p.name).join(' and ')}… and hope. Workable.` : 'Show me the fridge. I promise not to comment on the mystery container. Much.',
       genie: idea ? (ideaSaved ? 'Locked in. Look at us, deciding dinner like adults.' : 'Fresh from my brain. Want it tonight?') : 'Watch this. I’ll make dinner out of what you’ve got.',
       nudges: 'Only for emergencies. Like wilting cilantro.',
@@ -558,7 +559,7 @@ export default function Onboarding() {
             </View>
           ))}
         </View>
-        <PressableScale testID="onboarding-how-add" accessibilityRole="button" accessibilityLabel="How to add Honey, Dinner? to the share menu" onPress={() => router.push('/how-to-share')}>
+        <PressableScale testID="onboarding-how-add" accessibilityRole="button" accessibilityLabel="How to add Honey, Dinner? to the share menu" onPress={() => go('addapp')}>
           <Txt weight="extrabold" className="mt-4 text-[14px]" style={{ color: C.leafDark, textDecorationLine: 'underline' }}>Don’t see Honey, Dinner? in the share menu? Watch how ›</Txt>
         </PressableScale>
         <Txt label weight="extrabold" className="mb-2 mt-5 text-[12px]" style={{ color: C.leafDark, letterSpacing: 1.2 }}>OR PASTE A LINK</Txt>
@@ -571,13 +572,37 @@ export default function Onboarding() {
       </View>
     );
     footer = newRecipe
-      ? primary('Next: your fridge', next, { testID: 'onboarding-save-next' })
+      ? primary('Next', next, { testID: 'onboarding-save-next' })
       : (
         <View style={{ gap: 4 }}>
           {primary(plat === 'tiktok' ? 'Open TikTok' : 'Open Instagram', () => { haptic.tap(); const app = plat === 'tiktok' ? 'snssdk1233://' : 'instagram://'; const web = plat === 'tiktok' ? 'https://www.tiktok.com/search?q=easy%20dinner%20recipe' : 'https://www.instagram.com/explore/tags/dinnerrecipe/'; void Linking.openURL(app).catch(() => Linking.openURL(web)); }, { testID: 'onboarding-open-app' })}
           {secondary('Not now — show me a quick demo', runDemo, 'onboarding-demo-import')}
         </View>
       );
+  }
+
+  if (step === 'addapp') {
+    body = (
+      <View>
+        <Heading eyebrow="ONE-TIME SETUP" title="Add Honey, Dinner?" hl="to your share sheet." />
+        <ShareVideo platform="add" />
+        <View className="mt-4 w-full" style={{ gap: 10 }} testID="onboarding-addapp-steps">
+          {ADD_TO_SHARE_STEPS.map((t, i) => (
+            <View key={t} className="flex-row items-start" style={{ gap: 10 }}>
+              <View className="mt-0.5 h-6 w-6 items-center justify-center rounded-full" style={{ backgroundColor: C.ink }}><Txt weight="extrabold" style={{ color: C.cream, fontSize: 12 }}>{i + 1}</Txt></View>
+              <Txt weight="semibold" className="flex-1 text-[14px] leading-[20px]">{t}</Txt>
+            </View>
+          ))}
+        </View>
+        <Txt weight="semibold" className="mt-4 text-[13px]" style={{ color: C.inkSoft }}>You only do this once. iPhone remembers it for every app.</Txt>
+      </View>
+    );
+    footer = (
+      <View style={{ gap: 4 }}>
+        {primary('Done, it’s in my share sheet', next, { testID: 'onboarding-addapp-done' })}
+        {secondary('Skip, I already see it', next, 'onboarding-addapp-skip')}
+      </View>
+    );
   }
 
   if (step === 'scan') {

@@ -4,18 +4,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft } from 'lucide-react-native';
 import { PressableScale, Txt } from '@/components/ui';
 import { ShareVideo } from '@/components/share-video';
-import { SHARE_STEPS } from '@/components/onboarding-demos';
+import { ADD_TO_SHARE_STEPS, SHARE_STEPS } from '@/components/onboarding-demos';
 import { goBack } from '@/lib/nav';
 import { haptic } from '@/lib/theme';
 import { useTheme } from '@/lib/theme-context';
-
-const ADD_STEPS = [
-  'In TikTok or Instagram, tap Share, then More ••• (iPhone share sheet)',
-  'Swipe the row of apps all the way to the end → tap More •••',
-  'Tap Edit (top right)',
-  'Tap the green + next to Honey, Dinner?',
-  'Drag it to the top with ≡, then tap Done. Now it’s always first.',
-];
 
 function Steps({ items }: { items: string[] }) {
   const { C } = useTheme();
@@ -62,7 +54,7 @@ export default function HowToShare() {
         <Txt label weight="extrabold" className="text-[13px]" style={{ color: C.leafDark, letterSpacing: 1.2 }}>DON’T SEE HONEY, DINNER?</Txt>
         <Txt display weight="bold" className="mb-4 text-[28px] leading-[32px]" style={{ letterSpacing: -0.8 }}>Add it to your share menu</Txt>
         <ShareVideo platform="add" />
-        <View className="mt-5"><Steps items={ADD_STEPS} /></View>
+        <View className="mt-5"><Steps items={ADD_TO_SHARE_STEPS} /></View>
         <Txt weight="semibold" className="mt-5 text-[14px] leading-[20px]" style={{ color: C.inkSoft }}>You only do this once. iPhone remembers it for every app.</Txt>
       </ScrollView>
     </View>
