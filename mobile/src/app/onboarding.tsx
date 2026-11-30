@@ -47,7 +47,7 @@ const SOURCES: { id: Source; title: string }[] = [
   { id: 'screens', title: 'Screenshots' },
 ];
 
-const SOURCE_ICON = 34;
+const SOURCE_ICON = 54;
 
 /**
  * Recipe-source icons: the real TikTok and Instagram app logos, and for the rest
@@ -58,12 +58,12 @@ function SourceIcon({ id }: { id: Source }) {
   const { C } = useTheme();
   if (id === 'tiktok' || id === 'instagram') return <OfficialLogo platform={id} size={SOURCE_ICON} />;
   const tile = (bg: string, child: React.ReactNode) => (
-    <View style={{ width: SOURCE_ICON, height: SOURCE_ICON, borderRadius: 9, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>{child}</View>
+    <View style={{ width: SOURCE_ICON, height: SOURCE_ICON, borderRadius: 14, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>{child}</View>
   );
-  if (id === 'web') return tile(PLATFORM_COLOR.web, <PlatformGlyph platform="web" size={20} />);
-  if (id === 'screens') return tile(PLATFORM_COLOR.photo, <PlatformGlyph platform="photo" size={20} />);
-  if (id === 'cookbook') return tile(C.creamDeep, <BookMarked size={20} color={C.ink} />);
-  return tile(C.creamDeep, <Users size={20} color={C.ink} />);
+  if (id === 'web') return tile(PLATFORM_COLOR.web, <PlatformGlyph platform="web" size={30} />);
+  if (id === 'screens') return tile(PLATFORM_COLOR.photo, <PlatformGlyph platform="photo" size={30} />);
+  if (id === 'cookbook') return tile(C.creamDeep, <BookMarked size={30} color={C.ink} />);
+  return tile(C.creamDeep, <Users size={30} color={C.ink} />);
 }
 
 const DEMO_STAGES = ['Watching the video…', 'Reading the caption and on-screen text…', 'Writing clean, numbered steps…', 'Done!'];
@@ -346,15 +346,15 @@ export default function Onboarding() {
     body = (
       <View>
         <Heading eyebrow="YOUR RECIPES" title="Where do your recipes" hl="usually come from?" />
-        <View className="flex-row flex-wrap" style={{ gap: 10 }}>
+        <View className="flex-row flex-wrap" style={{ gap: 8 }}>
           {SOURCES.map((src) => {
             const on = sources.includes(src.id);
             return (
               <PressableScale key={src.id} testID={`onboarding-source-${src.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={{ width: '48%' }}
                 onPress={() => { haptic.select(); setSources(on ? sources.filter((x) => x !== src.id) : [...sources, src.id]); }}>
-                <View className="items-center rounded-[22px] py-5" style={{ backgroundColor: on ? C.honey : C.paper, borderWidth: 1.5, borderColor: on ? C.ink : C.hairline }}>
+                <View className="items-center rounded-[22px] py-2.5" style={{ backgroundColor: on ? C.honey : C.paper, borderWidth: 1.5, borderColor: on ? C.ink : C.hairline }}>
                   <View style={{ width: SOURCE_ICON, height: SOURCE_ICON, alignItems: 'center', justifyContent: 'center' }}><SourceIcon id={src.id} /></View>
-                  <Txt weight="extrabold" className="mt-1.5 text-[15px]" style={{ color: on ? C.onHoney : C.ink }}>{src.title}</Txt>
+                  <Txt weight="extrabold" className="mt-1 text-[15px]" style={{ color: on ? C.onHoney : C.ink }}>{src.title}</Txt>
                   {on ? <View className="absolute right-3 top-3"><Check size={16} color={C.onHoney} strokeWidth={3} /></View> : null}
                 </View>
               </PressableScale>
