@@ -24,6 +24,7 @@ import { DIETS } from '@/lib/services/genie-recipes';
 import { toast, useApp } from '@/lib/store';
 import { haptic } from '@/lib/theme';
 import type { Diet, RecipeLanguage } from '@/lib/types';
+import { NudgePreview } from '@/components/nudge-preview';
 
 type Step = 'welcome' | 'name' | 'goal' | 'sources' | 'taste' | 'save' | 'scan' | 'genie' | 'household' | 'nudges' | 'plus' | 'ready';
 const ALL_STEPS: Step[] = ['welcome', 'name', 'goal', 'sources', 'taste', 'save', 'scan', 'genie', 'household', 'nudges', 'plus', 'ready'];
@@ -666,11 +667,7 @@ export default function Onboarding() {
     body = (
       <View className="items-center">
         <Heading eyebrow="ONE LAST THING" title="Can I give you" hl="a little nudge?" />
-        <View className="mt-2 w-full rounded-3xl p-4" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }}>
-          <Txt weight="extrabold" className="text-[15px]">🥬 Use your spinach today</Txt>
-          <Txt weight="semibold" className="mt-1 text-[13px]" style={{ color: C.inkSoft }}>FridgeGenie: “Spinach Omelette” uses it up. Tap for ideas.</Txt>
-        </View>
-        <Txt weight="semibold" className="mt-4 text-center text-[14px]" style={{ color: C.inkSoft }}>One gentle note at 4:30 pm when food is about to go off. No spam. Pinky promise.</Txt>
+        <NudgePreview quip={genieSays.nudges} />
       </View>
     );
     footer = (
@@ -726,9 +723,11 @@ export default function Onboarding() {
       <KeyboardAwareScrollView bottomOffset={130} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingTop: 14, paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
         <Animated.View key={step} entering={reduced ? undefined : FadeInRight.springify().damping(18)} exiting={reduced ? undefined : FadeOutLeft.duration(140)} style={{ flexGrow: 1 }}>
           {body}
+          {step === 'nudges' ? null /* NudgePreview shows its own smaller note */ : (
           <Animated.View key={`g-${step}-${genieSays[step].length}`} entering={reduced ? undefined : FadeIn.delay(200).duration(300)} style={{ marginTop: 18 }}>
             <GenieBubble testID="onboarding-genie-says" text={genieSays[step]} />
           </Animated.View>
+          )}
         </Animated.View>
       </KeyboardAwareScrollView>
 
