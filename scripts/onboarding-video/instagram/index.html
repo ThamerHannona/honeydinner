@@ -1,0 +1,314 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: 'UI'; src: url(fonts/Inter.ttf); font-weight: 100 900; }
+@font-face { font-family: 'Serif'; src: url(fonts/Gelasio.ttf); font-weight: 400 700; }
+html,body { margin:0; padding:0; background:#000; }
+* { box-sizing: border-box; }
+#stage { position:relative; width:360px; height:783px; overflow:hidden; background:#000; font-family:'UI', sans-serif; color:#fff; -webkit-font-smoothing: antialiased; }
+.abs { position:absolute; }
+svg { display:block; }
+/* reel */
+#reelWrap { position:absolute; left:0; top:0; right:0; bottom:66px; overflow:hidden; }
+#reel { position:absolute; left:-6%; top:-4%; width:112%; height:108%; background:url(reel.jpg) center/cover no-repeat; }
+#reelShade { position:absolute; left:0; right:0; bottom:0; height:300px; background:linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,0)); }
+#reelTopShade { position:absolute; left:0; right:0; top:0; height:120px; background:linear-gradient(to bottom, rgba(0,0,0,.45), rgba(0,0,0,0)); }
+.rcol { position:absolute; right:10px; bottom:96px; display:flex; flex-direction:column; align-items:center; gap:17px; }
+.ract { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; font-weight:600; text-shadow:0 1px 2px rgba(0,0,0,.4); }
+.ract svg { filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.35)); }
+#tabbar { position:absolute; left:0; right:0; bottom:0; height:66px; background:#000; display:flex; justify-content:space-around; padding-top:10px; }
+#prog { position:absolute; left:0; bottom:66px; height:2px; background:#fff; }
+#progBg { position:absolute; left:0; right:0; bottom:66px; height:2px; background:rgba(255,255,255,.3); }
+/* status bar */
+#status { position:absolute; left:0; right:0; top:0; height:48px; z-index:50; display:flex; align-items:center; justify-content:space-between; padding:6px 28px 0 36px; font-weight:600; font-size:15px; }
+#island { position:absolute; top:11px; left:50%; width:104px; height:30px; margin-left:-52px; border-radius:18px; background:#000; z-index:51; }
+/* caption */
+#cap { position:absolute; left:14px; right:14px; top:52px; height:38px; z-index:60; background:#1E6B35; border:2px solid #14110D; border-radius:10px; box-shadow:3px 3px 0 #14110D; display:flex; align-items:center; gap:9px; padding:0 10px; }
+#capN { width:22px; height:22px; border-radius:11px; background:#F4AA22; border:1.5px solid #14110D; color:#14110D; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; }
+#capT { font-weight:700; font-size:15px; color:#fff; letter-spacing:-.1px; }
+/* dim */
+#dim { position:absolute; inset:0; background:#000; opacity:0; z-index:20; }
+/* IG share sheet */
+#igSheet { position:absolute; left:0; right:0; bottom:0; height:470px; z-index:25; background:#262626; border-radius:18px 18px 0 0; padding-top:8px; }
+.grab { width:38px; height:4px; border-radius:2px; background:#5c5c5c; margin:0 auto; }
+#igSearch { margin:12px 16px 0; height:36px; border-radius:10px; background:#3a3a3a; display:flex; align-items:center; padding:0 10px; gap:8px; color:#a8a8a8; font-size:15px; }
+.cgrid { display:grid; grid-template-columns:repeat(3,1fr); row-gap:16px; margin:18px 10px 0; }
+.ct { display:flex; flex-direction:column; align-items:center; gap:7px; }
+.cav { width:68px; height:68px; border-radius:34px; filter:blur(5px); }
+.cnm { width:56px; height:9px; border-radius:5px; background:#4a4a4a; filter:blur(2.5px); }
+#igRowWrap { position:absolute; left:0; right:0; bottom:22px; height:96px; overflow:hidden; border-top:1px solid #363636; padding-top:14px; }
+#igRow { position:absolute; left:10px; top:14px; display:flex; gap:6px; }
+.ri { width:66px; display:flex; flex-direction:column; align-items:center; gap:6px; font-size:11px; color:#f5f5f5; text-align:center; line-height:13px; }
+.rc { width:52px; height:52px; border-radius:26px; display:flex; align-items:center; justify-content:center; }
+/* iOS share sheet */
+#iosSheet { position:absolute; left:6px; right:6px; bottom:6px; height:520px; z-index:30; background:rgba(242,242,247,.98); border-radius:34px; color:#000; overflow:hidden; }
+#iosHead { display:flex; align-items:center; gap:10px; padding:18px 16px 12px; }
+.igapp { width:44px; height:44px; border-radius:11px; background:linear-gradient(45deg,#FEDA75 0%,#FA7E1E 25%,#D62976 50%,#962FBF 75%,#4F5BD5 100%); display:flex; align-items:center; justify-content:center; }
+#iosClose { margin-left:auto; width:30px; height:30px; border-radius:15px; background:#e3e3e8; display:flex; align-items:center; justify-content:center; color:#6b6b70; font-size:14px; font-weight:700; }
+.sep { height:1px; background:#d8d8dc; margin:0 16px; }
+.prow { display:flex; gap:18px; padding:16px 18px; }
+.pp { display:flex; flex-direction:column; align-items:center; gap:6px; }
+.ppav { width:62px; height:62px; border-radius:31px; filter:blur(6px); }
+.ppn { width:46px; height:8px; border-radius:4px; background:#bdbdc2; filter:blur(2px); }
+.arow { display:flex; gap:12px; padding:14px 16px 16px; }
+.app { width:66px; display:flex; flex-direction:column; align-items:center; gap:6px; font-size:11px; color:#1c1c1e; text-align:center; line-height:13px; }
+.aic { width:60px; height:60px; border-radius:14px; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.alist { margin:0 16px; background:#fff; border-radius:12px; }
+.ali { display:flex; justify-content:space-between; align-items:center; height:46px; padding:0 16px; font-size:16px; border-bottom:1px solid #e5e5ea; }
+.ali:last-child { border-bottom:none; }
+/* HD extension sheet */
+#hdSheet { position:absolute; left:0; right:0; bottom:0; height:448px; z-index:40; background:#F4EDE0; border:1.5px solid #14110D; border-bottom:none; border-radius:28px 28px 0 0; color:#14110D; padding:0 20px; }
+#hdSheet .grab { background:#E4D8C8; width:40px; height:5px; margin-top:8px; }
+.hdkick { text-align:center; font-weight:800; font-size:11px; letter-spacing:1px; color:#2E9E5B; margin-top:12px; }
+#hdX { position:absolute; right:16px; top:20px; width:30px; height:30px; border-radius:15px; background:#EFE8DC; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; }
+.hdtitle { font-family:'Serif', Georgia, serif; font-weight:700; font-size:25px; letter-spacing:-.5px; margin-top:12px; line-height:29px; }
+.chk { display:flex; align-items:center; gap:10px; font-size:15px; font-weight:600; height:27px; }
+.ck { width:16px; text-align:center; color:#2E9E5B; font-weight:900; font-size:15px; }
+.co { width:14px; height:14px; border-radius:7px; border:1.6px solid #9b9286; margin:0 1px; }
+.btnD { position:absolute; left:20px; right:20px; height:50px; border-radius:25px; background:#14110D; color:#FBF6EA; font-weight:800; font-size:16px; display:flex; align-items:center; justify-content:center; }
+.btnL { position:absolute; left:20px; right:20px; height:46px; border-radius:23px; background:#FFFAF3; border:1.5px solid #E4D8C8; color:#14110D; font-weight:800; font-size:16px; display:flex; align-items:center; justify-content:center; }
+.note { margin-top:12px; background:#1F6B3A; color:#FBF6EA; border-radius:14px; border-bottom-left-radius:4px; padding:11px 13px; font-size:14px; line-height:19px; font-weight:500; }
+/* tap ring */
+#tap { position:absolute; z-index:80; width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:23px; border:3px solid #F4AA22; background:rgba(244,170,34,.22); box-shadow:0 0 0 1.5px rgba(20,17,13,.55); opacity:0; }
+#ripple { position:absolute; z-index:79; width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:23px; border:2.5px solid #F4AA22; opacity:0; }
+</style></head>
+<body>
+<div id="stage">
+  <div id="reelWrap"><div id="reel"></div><div id="reelTopShade"></div><div id="reelShade"></div></div>
+  <div id="progBg"></div><div id="prog"></div>
+
+  <!-- right action column -->
+  <div class="rcol">
+    <div class="ract" id="aHeart"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M16.792 3.904A4.989 4.989 0 0 1 21.5 9.122c0 3.072-2.652 4.959-5.197 7.222-2.512 2.243-3.865 3.469-4.303 3.752-.477-.309-2.143-1.823-4.303-3.752C5.141 14.072 2.5 12.167 2.5 9.122a4.989 4.989 0 0 1 4.708-5.218 4.21 4.21 0 0 1 3.675 1.941c.84 1.175.98 1.763 1.12 1.763s.278-.588 1.11-1.766a4.17 4.17 0 0 1 3.679-1.938Z" fill="none" stroke="#fff" stroke-width="1.9"/></svg>48.2K</div>
+    <div class="ract"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M20.656 17.008a9.993 9.993 0 1 0-3.59 3.615L22 22Z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/></svg>1,204</div>
+    <div class="ract"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11V9a3.5 3.5 0 0 1 3.5-3.5h11"/><path d="M16 2.5l3 3-3 3"/><path d="M19.5 13v2a3.5 3.5 0 0 1-3.5 3.5H5"/><path d="M8 21.5l-3-3 3-3"/></svg>3,118</div>
+    <div class="ract" id="aSend"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"><line x1="22" y1="3" x2="9.218" y2="10.083"/><polygon points="11.698 20.334 22 3.001 2 3.001 9.218 10.084 11.698 20.334"/></svg>9,870</div>
+    <div class="ract"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></div>
+    <div style="width:28px;height:28px;border-radius:7px;border:2px solid #fff;background:url(reel.jpg) center/cover;"></div>
+  </div>
+
+  <!-- bottom-left meta -->
+  <div class="abs" style="left:14px; right:70px; bottom:84px;">
+    <div style="display:flex; align-items:center; gap:9px;">
+      <div style="width:32px;height:32px;border-radius:16px;background:url(reel.jpg) 30% 40%/240% no-repeat;border:1.5px solid #fff;"></div>
+      <div style="font-weight:700;font-size:14px;">grandma.cooks</div>
+      <div style="border:1px solid rgba(255,255,255,.8);border-radius:8px;padding:4px 10px;font-weight:700;font-size:13px;">Follow</div>
+    </div>
+    <div style="margin-top:10px;font-size:14px;line-height:19px;">Crispy honey garlic chicken 🍯 ready in 25 min <span style="color:rgba(255,255,255,.7)">… more</span></div>
+    <div style="margin-top:9px;display:flex;align-items:center;gap:6px;font-size:13px;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="#fff"><path d="M9 18V5l12-2v13" stroke="#fff" stroke-width="2" fill="none"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <span>grandma.cooks · Original audio</span>
+    </div>
+  </div>
+
+  <!-- IG tab bar -->
+  <div id="tabbar">
+    <svg width="26" height="26" viewBox="0 0 24 24"><path d="M22 23h-6.001a1 1 0 0 1-1-1v-5.455a2.997 2.997 0 1 0-5.993 0V22a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V11.543a1.002 1.002 0 0 1 .31-.724l10-9.543a1.001 1.001 0 0 1 1.38 0l10 9.543a1.002 1.002 0 0 1 .31.724V22a1 1 0 0 1-1 1Z" fill="none" stroke="#fff" stroke-width="1.9"/></svg>
+    <svg width="26" height="26" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5.5" fill="#fff"/><path d="M2.5 7.8h19M8.8 2.3l3.2 5.5M14.6 2.3l3.2 5.5" stroke="#000" stroke-width="1.8"/><path d="M9.8 11.3v6.4l5.6-3.2Z" fill="#000"/></svg>
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"><line x1="22" y1="3" x2="9.218" y2="10.083"/><polygon points="11.698 20.334 22 3.001 2 3.001 9.218 10.084 11.698 20.334"/></svg>
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7.5"/><line x1="16.5" y1="16.5" x2="22" y2="22"/></svg>
+    <div style="width:27px;height:27px;border-radius:14px;background:linear-gradient(135deg,#c8a27a,#7a5236);border:1.5px solid #fff;"></div>
+  </div>
+
+  <div id="dim"></div>
+
+  <!-- Instagram share sheet -->
+  <div id="igSheet">
+    <div class="grab"></div>
+    <div id="igSearch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a8a8a8" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7.5"/><line x1="16.5" y1="16.5" x2="22" y2="22"/></svg>Search
+      <svg style="margin-left:auto" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f5f5f5" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M19 8v6M16 11h6"/></svg></div>
+    <div class="cgrid">
+      <div class="ct"><div class="cav" style="background:#b98a6a"></div><div class="cnm"></div></div>
+      <div class="ct"><div class="cav" style="background:#6a8fb9"></div><div class="cnm"></div></div>
+      <div class="ct"><div class="cav" style="background:#c46f8a"></div><div class="cnm"></div></div>
+      <div class="ct"><div class="cav" style="background:#7fae7a"></div><div class="cnm"></div></div>
+      <div class="ct"><div class="cav" style="background:#d9b25c"></div><div class="cnm"></div></div>
+      <div class="ct"><div class="cav" style="background:#8a76c4"></div><div class="cnm"></div></div>
+    </div>
+    <div id="igRowWrap"><div id="igRow">
+      <div class="ri"><div class="rc" style="background:#3a3a3a"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9" /><path d="M12 8v8M8 12h8"/><path d="M16 3.6a9 9 0 0 1 4.4 4.4" stroke-dasharray="2 2.6"/></svg></div>Add to<br>story</div>
+      <div class="ri"><div class="rc" style="background:#25D366"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 20.5l1.3-4.3A8.5 8.5 0 1 1 8 19.3Z"/><path d="M9 8.5c0 3 2.6 6 6 6.5l1.2-1.5-2-1-1 1c-1-.5-2.2-1.7-2.7-2.7l1-1-1-2Z" fill="#fff" stroke="none"/></svg></div>WhatsApp</div>
+      <div class="ri"><div class="rc" style="background:#34C759"><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff"><path d="M12 3C6.5 3 2 6.8 2 11.4c0 2.6 1.4 4.9 3.7 6.4-.2 1.3-.9 2.6-1.9 3.4 2.1.1 4-.7 5.3-1.8 1 .3 1.9.4 2.9.4 5.5 0 10-3.8 10-8.4S17.5 3 12 3Z"/></svg></div>Messages</div>
+      <div class="ri"><div class="rc" style="background:#3a3a3a"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg></div>Copy link</div>
+      <div class="ri"><div class="rc" style="background:#0866FF"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.8v3h2.6V21Z"/></svg></div>Facebook</div>
+      <div class="ri"><div class="rc" style="background:#000;border:1px solid #444"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M16.5 11.2c-.3-2.7-2-4.2-4.6-4.2-2 0-3.4 1-4.1 2.4"/><path d="M8.5 15c.2 1.6 1.6 2.5 3.4 2.4 2.4-.1 3.6-1.8 3.6-4.3 0-2.6-3.6-3.2-5.3-2-.9.6-1 2-.3 2.7"/><path d="M17.5 7.5C16.3 4.9 14.3 3.5 12 3.5c-4.5 0-7.5 3.3-7.5 8.5s3 8.5 7.5 8.5c3.4 0 6.5-1.8 6.5-5.1 0-1.9-1.2-3.4-3-4"/></svg></div>Threads</div>
+      <div class="ri" id="shareTo"><div class="rc" style="background:#3a3a3a"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9.5H6.5a1.5 1.5 0 0 0-1.5 1.5v8.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V11a1.5 1.5 0 0 0-1.5-1.5H16"/><path d="M12 14V2.8M8.5 6 12 2.5 15.5 6"/></svg></div>Share to…</div>
+    </div></div>
+  </div>
+
+  <!-- iOS share sheet -->
+  <div id="iosSheet">
+    <div id="iosHead">
+      <div class="igapp"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1.1" fill="#fff" stroke="none"/></svg></div>
+      <div><div style="font-weight:600;font-size:15px;">Crispy honey garlic chicken…</div><div style="font-size:13px;color:#8a8a8e;margin-top:2px;">instagram.com</div></div>
+      <div id="iosClose">✕</div>
+    </div>
+    <div class="sep"></div>
+    <div class="prow">
+      <div class="pp"><div class="ppav" style="background:#9fb7d8"></div><div class="ppn"></div></div>
+      <div class="pp"><div class="ppav" style="background:#e0a98f"></div><div class="ppn"></div></div>
+      <div class="pp"><div class="ppav" style="background:#a6cf9e"></div><div class="ppn"></div></div>
+      <div class="pp"><div class="ppav" style="background:#d6b3e0"></div><div class="ppn"></div></div>
+    </div>
+    <div class="sep"></div>
+    <div class="arow">
+      <div class="app"><div class="aic" style="background:linear-gradient(#5AC8FA,#0A84FF)"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M6.3 17.7a8 8 0 1 1 11.4 0"/><path d="M8.8 15.2a4.5 4.5 0 1 1 6.4 0"/><path d="M12 13.5 8.5 20h7Z" fill="#fff"/></svg></div>AirDrop</div>
+      <div class="app"><div class="aic" style="background:linear-gradient(#6EE07A,#2FBF48)"><svg width="38" height="38" viewBox="0 0 24 24" fill="#fff"><path d="M12 3.5c-5 0-9 3.4-9 7.6 0 2.4 1.3 4.5 3.3 5.9-.2 1.2-.8 2.3-1.7 3 1.9.1 3.6-.6 4.8-1.6.8.2 1.7.3 2.6.3 5 0 9-3.4 9-7.6s-4-7.6-9-7.6Z"/></svg></div>Messages</div>
+      <div class="app" id="hdApp"><div class="aic"><img src="../../../mobile/assets/icon.png" style="width:60px;height:60px;"></div>Honey,<br>Dinner?</div>
+      <div class="app"><div class="aic" style="background:linear-gradient(#3EA6FF,#1A6DF0)"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7"><rect x="3" y="6" width="18" height="12.5" rx="1.5" fill="#fff" stroke="none"/><path d="M3.5 6.8 12 13l8.5-6.2" stroke="#1A6DF0"/></svg></div>Mail</div>
+      <div class="app"><div class="aic" style="background:#fff"><svg width="60" height="60" viewBox="0 0 60 60"><rect width="60" height="16" fill="#FFD60A"/><g stroke="#d1d1d6" stroke-width="1.5"><line x1="8" y1="28" x2="52" y2="28"/><line x1="8" y1="38" x2="52" y2="38"/><line x1="8" y1="48" x2="40" y2="48"/></g></svg></div>Notes</div>
+    </div>
+    <div class="alist">
+      <div class="ali">Copy<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.7"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/></svg></div>
+      <div class="ali">Add to Reading List<svg width="22" height="20" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.7"><circle cx="7" cy="12" r="5"/><circle cx="17" cy="12" r="5"/><path d="M12 12h0"/></svg></div>
+      <div class="ali">Add Bookmark<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.7"><path d="M3 5.5C5.5 4 9 4 12 6c3-2 6.5-2 9-.5V19c-2.5-1.5-6-1.5-9 .5-3-2-6.5-2-9-.5Z"/><path d="M12 6v13.5"/></svg></div>
+    </div>
+  </div>
+
+  <!-- Honey, Dinner? share extension (matches ShareExtensionViewController.swift) -->
+  <div id="hdSheet">
+    <div class="grab"></div>
+    <div class="hdkick">HONEY, DINNER?</div>
+    <div id="hdX">✕</div>
+    <div id="hdReading" class="abs" style="left:20px;right:20px;top:34px;bottom:0;">
+      <div class="hdtitle">Reading your post…</div>
+      <div style="margin-top:10px;" id="chkList"></div>
+      <svg id="genie" class="abs" style="left:50%;top:186px;margin-left:-44px;" width="88" height="114" viewBox="0 0 200 260">
+        <defs>
+          <linearGradient id="gBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#62D57F"/><stop offset=".55" stop-color="#1DAF3A"/><stop offset="1" stop-color="#14702A"/></linearGradient>
+          <linearGradient id="gShine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          <linearGradient id="gHandle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7A3"/><stop offset="1" stop-color="#F4AA22"/></linearGradient>
+          <linearGradient id="gLeaf" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3E8A52"/><stop offset="1" stop-color="#9BD7A8"/></linearGradient>
+        </defs>
+        <ellipse cx="100" cy="236" rx="58" ry="7" fill="#EFE8DC"/>
+        <g stroke="#1B1A17" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M79 190L77 207M122 190L121 207" fill="none"/>
+          <ellipse cx="70" cy="212" rx="12.5" ry="5.8" fill="#1B1A17"/><ellipse cx="130" cy="212" rx="12.5" ry="5.8" fill="#1B1A17"/>
+          <path d="M57 136C40 134 35 121 39 106" fill="none"/><circle cx="39" cy="104" r="4.5" fill="#fff"/>
+          <g id="arm"><path d="M143 134Q162 132 170 114" fill="none"/><circle cx="171" cy="111" r="5" fill="#fff"/></g>
+          <path d="M103 47V33" fill="none"/>
+          <path d="M103 35Q101 14 131 16Q128 37 103 35Z" fill="url(#gLeaf)"/><path d="M103 39Q93 24 77 28Q83 42 103 39Z" fill="url(#gLeaf)"/>
+          <rect x="55" y="45" width="90" height="151" rx="22" fill="url(#gBody)"/>
+          <path d="M56 99H144" fill="none"/>
+          <rect x="63" y="54" width="12" height="134" rx="6" fill="url(#gShine)" stroke="none"/>
+          <rect x="133" y="63" width="6" height="27" rx="3" fill="url(#gHandle)" stroke-width="2"/><rect x="133" y="110" width="6" height="36" rx="3" fill="url(#gHandle)" stroke-width="2"/>
+        </g>
+        <ellipse cx="84" cy="128" rx="7.5" ry="8.5" fill="#1B1A17"/><ellipse cx="114" cy="128" rx="7.5" ry="8.5" fill="#1B1A17"/>
+        <circle cx="86.5" cy="124.5" r="2.4" fill="#fff"/><circle cx="116.5" cy="124.5" r="2.4" fill="#fff"/>
+        <ellipse cx="75" cy="144" rx="6" ry="4" fill="#F49A7A" opacity=".75"/><ellipse cx="124" cy="144" rx="6" ry="4" fill="#F49A7A" opacity=".75"/>
+        <path d="M86 147Q100 163 114 147Z" fill="#1B1A17" stroke="#1B1A17" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M93 154Q100 158 107 154" fill="none" stroke="#F49A7A" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div class="abs" id="spark1" style="left:92px;top:200px;width:7px;height:7px;border-radius:4px;background:#F4AA22;"></div>
+      <div class="abs" id="spark2" style="left:222px;top:230px;width:6px;height:6px;border-radius:3px;background:#1DAF3A;"></div>
+      <div class="btnD" style="bottom:34px;">Done</div>
+    </div>
+    <div id="hdSaved" class="abs" style="left:20px;right:20px;top:34px;bottom:0;opacity:0;">
+      <div class="hdtitle">Saved: Crispy Honey Garlic Chicken</div>
+      <div style="margin-top:8px;">
+        <div class="chk"><span class="ck">✓</span>Reading caption</div>
+        <div class="chk"><span class="ck">✓</span>Listening to audio</div>
+        <div class="chk"><span class="ck">✓</span>Reading on-screen text</div>
+        <div class="chk"><span class="ck">✓</span>Writing recipe</div>
+      </div>
+      <div class="note">It's in your kitchen. Open the app when you're ready to cook.</div>
+      <div class="btnL" style="left:0;right:0;bottom:96px;">Done</div>
+      <div class="btnD" id="cookBtn" style="left:0;right:0;bottom:34px;">Cook it now</div>
+    </div>
+  </div>
+
+  <div id="status"><span>12:51</span><span style="display:flex;gap:6px;align-items:center;">
+    <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.2-1.3A10.2 10.2 0 0 0 8 .4 10.2 10.2 0 0 0 .8 3.3L2 4.6a8.4 8.4 0 0 1 6-2.4Zm0 3.6c1.3 0 2.5.5 3.4 1.3l1.2-1.3A6.8 6.8 0 0 0 8 4a6.8 6.8 0 0 0-4.6 1.8l1.2 1.3c.9-.8 2.1-1.3 3.4-1.3Zm0 3.5c-.6 0-1.1.2-1.5.6L8 11.6l1.5-1.7c-.4-.4-.9-.6-1.5-.6Z"/></svg>
+    <span style="display:inline-flex;align-items:center;justify-content:center;width:27px;height:13px;border-radius:4px;background:currentColor;font-size:10px;font-weight:800;"><span id="batt" style="color:#000">82</span></span></span></div>
+  <div id="island"></div>
+  <div id="cap"><div id="capN">1</div><div id="capT">Find a dinner on Instagram</div></div>
+  <div id="ripple"></div><div id="tap"></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eo = (x) => 1 - Math.pow(1 - x, 3);
+const eio = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const DUR = 15;
+const CAPS = [
+  [0, '1', 'Find a dinner on Instagram'],
+  [2.2, '2', 'Tap the paper plane'],
+  [3.9, '3', 'Swipe the row, tap Share to…'],
+  [6.6, '4', 'Tap Honey, Dinner?'],
+  [8.6, '5', 'I read the whole post for you'],
+  [11.4, '6', 'Saved! Tap Cook it now'],
+];
+const CHECKS = ['Reading caption', 'Listening to audio', 'Reading on-screen text', 'Writing recipe'];
+const CHECK_T = [9.2, 9.9, 10.6, 11.3];
+// tap targets (stage coords) are measured from the DOM so the ring lands exactly on the button.
+function center(el) { const r = el.getBoundingClientRect(), s = $('stage').getBoundingClientRect(); return [r.left - s.left + r.width / 2, r.top - s.top + r.height / 2]; }
+const TAPS = [
+  { t: 3.05, el: () => $('aSend').querySelector('svg') },
+  { t: 5.75, el: () => $('shareTo').querySelector('.rc') },
+  { t: 7.85, el: () => $('hdApp').querySelector('.aic') },
+  { t: 13.3, el: () => $('cookBtn') },
+];
+function render(t) {
+  t = ((t % DUR) + DUR) % DUR;
+  // reel "playing": slow push-in + drift, progress bar
+  const k = t / DUR;
+  $('reel').style.transform = `scale(${1 + 0.07 * k}) translate(${Math.sin(t * 0.6) * 4}px, ${-10 * k}px)`;
+  $('prog').style.width = (((t + 3) % 12) / 12 * 100) + '%';
+  // caption
+  let ci = 0; CAPS.forEach((c, i) => { if (t >= c[0]) ci = i; });
+  const c = CAPS[ci]; $('capN').textContent = c[1]; $('capT').textContent = c[2];
+  const pop = seg(t, c[0], c[0] + 0.25); $('cap').style.transform = `scale(${0.94 + 0.06 * eo(pop)})`;
+  // final fade-out (sheets slide away) so the loop restarts cleanly on the reel
+  const out = eio(seg(t, 14.45, 14.95));
+  // IG share sheet: up 3.5→3.85, away 6.35→6.6
+  const ig = eo(seg(t, 3.5, 3.85)) * (1 - eio(seg(t, 6.35, 6.6)));
+  $('igSheet').style.transform = `translateY(${(1 - ig) * 480}px)`;
+  const swipe = eio(seg(t, 4.5, 5.15));
+  const wrapW = 360, rowW = $('igRow').scrollWidth + 20;
+  $('igRow').style.transform = `translateX(${-swipe * Math.max(0, rowW - wrapW)}px)`;
+  // iOS sheet: up 6.4→6.8, stays under the extension, out at end
+  const ios = eo(seg(t, 6.4, 6.8)) * (1 - out);
+  const iosPush = eo(seg(t, 8.3, 8.7));
+  $('iosSheet').style.transform = `translateY(${(1 - ios) * 540 - iosPush * 6}px) scale(${1 - iosPush * 0.04})`;
+  $('iosSheet').style.filter = `brightness(${1 - iosPush * 0.25})`;
+  // HD extension
+  const hd = eo(seg(t, 8.3, 8.7)) * (1 - out);
+  $('hdSheet').style.transform = `translateY(${(1 - hd) * 460}px)`;
+  const saved = eo(seg(t, 11.45, 11.75));
+  $('hdReading').style.opacity = 1 - saved; $('hdSaved').style.opacity = saved;
+  $('chkList').innerHTML = CHECKS.map((s, i) => {
+    const done = t >= CHECK_T[i];
+    return `<div class="chk" style="color:${done ? '#14110D' : '#8a8176'}">${done ? '<span class="ck">✓</span>' : '<span class="co"></span>'}${s}</div>`;
+  }).join('');
+  $('genie').style.transform = `translateY(${Math.sin(t * 5) * 3}px) rotate(${Math.sin(t * 2.5) * 3}deg)`;
+  $('arm').style.transform = `rotate(${Math.sin(t * 9) * 10}deg)`; $('arm').style.transformOrigin = '143px 134px';
+  $('spark1').style.opacity = 0.5 + 0.5 * Math.sin(t * 6); $('spark2').style.opacity = 0.5 + 0.5 * Math.sin(t * 6 + 2);
+  // dim behind sheets
+  $('dim').style.opacity = 0.42 * Math.max(ig, ios);
+  // tap ring
+  let tapOp = 0, tapS = 1, rip = -1, tx = 0, ty = 0;
+  TAPS.forEach((p) => {
+    if (t > p.t - 0.7 && t < p.t + 0.55) {
+      [tx, ty] = center(p.el());
+      const inP = seg(t, p.t - 0.7, p.t - 0.35);
+      tapOp = eo(inP) * (1 - seg(t, p.t + 0.3, p.t + 0.55));
+      tapS = 1.35 - 0.35 * eo(inP);
+      if (t > p.t - 0.12 && t < p.t + 0.12) tapS *= 0.82;
+      if (t >= p.t) rip = seg(t, p.t, p.t + 0.5);
+    }
+  });
+  const tap = $('tap'); tap.style.left = tx + 'px'; tap.style.top = ty + 'px'; tap.style.opacity = tapOp; tap.style.transform = `scale(${tapS})`;
+  const r = $('ripple'); r.style.left = tx + 'px'; r.style.top = ty + 'px';
+  r.style.opacity = rip < 0 ? 0 : 0.9 * (1 - rip); r.style.transform = `scale(${1 + rip * 1.1})`;
+  // pressed targets
+  const press = (el, pt) => { const d = Math.abs(t - pt); el.style.transform = d < 0.12 ? 'scale(0.9)' : ''; };
+  press($('aSend'), TAPS[0].t); press($('shareTo'), TAPS[1].t); press($('hdApp'), TAPS[2].t); press($('cookBtn'), TAPS[3].t);
+  $('aSend').style.transform += ` scale(${t > 2.3 && t < 3.0 ? 1 + 0.12 * Math.sin(seg(t, 2.3, 3.0) * Math.PI * 2) ** 2 : 1})`;
+}
+window.render = render;
+window.DUR = DUR;
+document.fonts.ready.then(() => { window.ready = true; render(0); });
+</script>
+</body></html>
