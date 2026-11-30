@@ -1,25 +1,22 @@
 # Instagram share walkthrough video
 
-Source for `mobile/assets/onboarding/share-instagram.mp4` (the looping Instagram how-to on the
-onboarding "Save your first recipe" step and Profile → How to save).
+`mobile/assets/onboarding/share-instagram.mp4` is Thamer's real iPhone screen recording of saving an
+Instagram Reel to Honey, Dinner? (1206x2622, 26.2 s), edited the same way as `share-tiktok.mp4`:
 
-There is no real Instagram screen recording (unlike `share-tiktok.mp4`), so this is an HTML mock of
-Instagram's Reel UI → paper-plane share sheet → "Share to…" → iOS share sheet → Honey, Dinner?
-share extension (copy and colors match `plugins/native-share/ShareExtensionViewController.swift`),
-with the same green numbered captions and honey tap rings as the TikTok video. `index.html`
-exposes `render(t)` for any time `t` (0–15 s), so frames are deterministic.
+- muted, scaled to 720x1566, H.264 with faststart
+- the Explore grid is cut; waiting is sped up (the Reel at 1.6x, row swipe and iOS sheet at 2x,
+  "Reading your post…" at 4x); all frames are real footage
+- contacts in the Instagram share sheet and the iOS share-sheet people row are blurred
+- green numbered caption bar at the top and honey tap rings on each real tap
 
-Re-render (Chrome + ffmpeg):
+Re-render (the source .mov is not committed):
 
 ```sh
 cd scripts/onboarding-video/instagram
-mkdir -p fonts frames
-curl -sL -o fonts/Inter.ttf   "https://github.com/google/fonts/raw/main/ofl/inter/Inter%5Bopsz,wght%5D.ttf"
-curl -sL -o fonts/Gelasio.ttf "https://github.com/google/fonts/raw/main/ofl/gelasio/Gelasio%5Bwght%5D.ttf"
+mkdir -p fonts && curl -sL -o fonts/Inter.ttf "https://github.com/google/fonts/raw/main/ofl/inter/Inter%5Bopsz,wght%5D.ttf"
 npm i --no-save playwright-core
-node render.mjs frames 30          # 450 PNGs at 720×1566
-ffmpeg -y -framerate 30 -i frames/f%04d.png -c:v libx264 -preset slow -crf 26 -pix_fmt yuv420p \
-  -profile:v high -movflags +faststart -an ../../../mobile/assets/onboarding/share-instagram.mp4
+python3 edit.py /path/to/ig-recording.mov ../../../mobile/assets/onboarding/share-instagram.mp4
 ```
 
-`reel.jpg` is a generated food still (no third-party creator content).
+Cut list, blur boxes, tap times/positions and caption text are at the top of `edit.py`.
+The earlier HTML mock (rejected) is in git history at 78a14c7.
