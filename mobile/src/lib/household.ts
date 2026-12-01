@@ -15,6 +15,8 @@ import { AppState as RNAppState } from 'react-native';
 import { useEffect } from 'react';
 import { toast, useApp } from '@/lib/store';
 import type { Household, HouseholdMember, SentRecipe } from '@/lib/types';
+import { findRecipe } from '@/lib/catalog';
+import { voteEvent } from '@/lib/vote-events';
 
 const SHARED_KINDS = ['recipe', 'pantry', 'grocery', 'vote', 'plan', 'cookbook'] as const;
 
@@ -179,7 +181,11 @@ export async function syncNow(): Promise<void> {
       const after = now.get(key)?.json;
       return before === after;
     });
+    const voteBefore = useApp.getState().vote;
     if (safe.length) useApp.getState().applyRemote(safe);
+    const ev = voteEvent(voteBefore, useApp.getState().vote, h0.memberId);
+    if (ev?.type === 'request') toast(`🗳️ ${ev.from} wants your vote for dinner`);
+    else if (ev?.type === 'picked') toast(`❤️ ${ev.by} picked ${findRecipe(ev.recipeId)?.title ?? 'dinner'}`);
 
     const h1 = useApp.getState().household;
     if (h1) {

@@ -50,12 +50,12 @@ export default function PlanScreen() {
     return (
       <Animated.View key={e.id} entering={FadeIn} layout={LinearTransition} testID={`plan-entry-${e.id}`}>
         <PressableScale accessibilityRole="button" accessibilityLabel={`Open ${e.title}`} onPress={() => r && router.push({ pathname: '/recipe/[id]', params: { id: r.id } })}>
-          <View className="flex-row items-center rounded-2xl p-2.5" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline, gap: 12 }}>
+          <View className="flex-row items-center rounded-[20px] p-2.5" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline, gap: 12 }}>
             <RecipeImage source={{ uri: r?.image }} style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 1, borderColor: C.ink }} contentFit="cover" />
             <View className="flex-1">
               <Txt weight="extrabold" className="text-[15px]" numberOfLines={2}>{e.title}</Txt>
-              <Txt weight="semibold" className="mt-0.5 text-[12px]" style={{ color: m && m.missing.length ? C.inkSoft : C.leafDark }}>
-                {!r ? 'Recipe removed' : m && m.missing.length ? `${r.cookTime} min · need ${m.missing.length}` : `${r.cookTime} min · you have everything ✓`}
+              <Txt weight="semibold" className="mt-0.5 text-[13px]" style={{ color: C.inkSoft }}>
+                {!r ? 'Recipe removed' : m && m.missing.length ? `${r.cookTime} min · need ${m.missing.length}` : `${r.cookTime} min · ready`}
               </Txt>
             </View>
             <PressableScale testID={`plan-remove-${e.id}`} accessibilityLabel={`Remove ${e.title} from the plan`} onPress={() => { haptic.tap(); removeFromPlan(e.id); }}>
@@ -69,7 +69,7 @@ export default function PlanScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: C.cream }} testID="plan-screen">
-      <SheetHeader title="Meal plan" subtitle="Plan the week, shop once" />
+      <SheetHeader title="Meal plan" />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 130 }} showsVerticalScrollIndicator={false}>
         {/* week switcher */}
         <View className="mb-3 flex-row items-center justify-between">
@@ -78,7 +78,7 @@ export default function PlanScreen() {
           </PressableScale>
           <View className="items-center">
             <Txt display weight="bold" className="text-[22px]">{weekTitle(offset)}</Txt>
-            <Txt weight="semibold" className="text-[12px]" style={{ color: C.inkSoft }}>{dayLabel(days[0]!).date} – {dayLabel(days[6]!).date} · {weekEntries.length} planned</Txt>
+            <Txt className="text-[13px]" style={{ color: C.inkSoft }}>{dayLabel(days[0]!).date} – {dayLabel(days[6]!).date}</Txt>
           </View>
           <PressableScale testID="plan-next-week" accessibilityLabel="Next week" onPress={() => { haptic.select(); setOffset(offset + 1); }}>
             <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: C.paper }}><ChevronRight size={20} color={C.ink} /></View>
@@ -87,11 +87,11 @@ export default function PlanScreen() {
 
         {emptyDinners > 0 ? (
           <PressableScale testID="plan-autofill" accessibilityRole="button" accessibilityLabel="Let FridgeGenie plan the empty dinners" onPress={fill}>
-            <View className="mb-4 flex-row items-center rounded-3xl p-4" style={{ backgroundColor: C.honey, borderWidth: 1.5, borderColor: C.ink, gap: 12 }}>
+            <View className="mb-5 flex-row items-center rounded-[20px] p-4" style={{ backgroundColor: C.honey, borderWidth: 1.5, borderColor: C.ink, gap: 12 }}>
               <Sparkles size={22} color={C.onHoney} />
               <View className="flex-1">
-                <Txt weight="extrabold" className="text-[15px]" style={{ color: C.onHoney }}>Plan my week</Txt>
-                <Txt weight="semibold" className="text-[13px]" style={{ color: C.onHoney }}>FridgeGenie fills {emptyDinners} empty dinner{emptyDinners === 1 ? '' : 's'} with what you can make, no repeats.</Txt>
+                <Txt weight="extrabold" className="text-[16px]" style={{ color: C.onHoney }}>Plan my week</Txt>
+                <Txt className="text-[13px]" style={{ color: C.onHoney }}>Fill {emptyDinners} empty dinner{emptyDinners === 1 ? '' : 's'}</Txt>
               </View>
             </View>
           </PressableScale>
@@ -101,37 +101,40 @@ export default function PlanScreen() {
           const lbl = dayLabel(d);
           const entries = weekEntries.filter((e) => e.date === d);
           return (
-            <Animated.View key={d} entering={FadeInDown.delay(i * 30).duration(220)} className="mb-3 rounded-3xl p-3" style={{ backgroundColor: lbl.isToday ? C.white : 'transparent', borderWidth: lbl.isToday ? 1.5 : 1, borderColor: lbl.isToday ? C.ink : C.hairline, opacity: lbl.isPast ? 0.55 : 1 }} testID={`plan-day-${d}`}>
-              <View className="mb-2 flex-row items-baseline" style={{ gap: 8 }}>
-                <Txt display weight="bold" className="text-[18px]">{lbl.long}</Txt>
-                <Txt weight="semibold" className="text-[12px]" style={{ color: C.inkSoft }}>{lbl.date}</Txt>
-              </View>
-              <View style={{ gap: 8 }}>
-                {showSlots.map((slot) => {
-                  const inSlot = entries.filter((e) => e.slot === slot);
-                  const meta = SLOTS.find((x) => x.id === slot)!;
-                  return (
-                    <View key={slot} style={{ gap: 6 }}>
-                      {showSlots.length > 1 ? <Txt label weight="extrabold" className="text-[11px]" style={{ color: C.leafDark, letterSpacing: 1 }}>{meta.emoji} {meta.label.toUpperCase()}</Txt> : null}
-                      {inSlot.map(card)}
+            <Animated.View key={d} entering={FadeInDown.delay(i * 30).duration(220)} className="py-3" style={{ borderTopWidth: i ? 1 : 0, borderTopColor: C.hairline, opacity: lbl.isPast ? 0.5 : 1 }} testID={`plan-day-${d}`}>
+              {showSlots.map((slot, si) => {
+                const inSlot = entries.filter((e) => e.slot === slot);
+                const meta = SLOTS.find((x) => x.id === slot)!;
+                return (
+                  <View key={slot} style={{ gap: 8, marginTop: si ? 8 : 0 }}>
+                    <View className="flex-row items-center" style={{ gap: 8, minHeight: 36 }}>
+                      {si === 0 ? (
+                        <>
+                          <Txt display weight="bold" className="text-[18px]">{lbl.long}</Txt>
+                          <Txt className="text-[13px]" style={{ color: C.inkSoft }}>{lbl.date}</Txt>
+                        </>
+                      ) : null}
+                      {showSlots.length > 1 ? <Txt label weight="extrabold" className="text-[12px]" style={{ color: C.inkSoft, letterSpacing: 1, marginLeft: si === 0 ? 4 : 0 }}>{meta.label.toUpperCase()}</Txt> : null}
+                      <View className="flex-1" />
                       {!lbl.isPast ? (
                         <PressableScale testID={`plan-add-${d}-${slot}`} accessibilityRole="button" accessibilityLabel={`Add ${meta.label.toLowerCase()} for ${lbl.long}`} onPress={() => router.push({ pathname: '/plan-add', params: { date: d, slot } })}>
-                          <View className="h-11 flex-row items-center justify-center rounded-2xl" style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.checkboxBorder, gap: 6 }}>
-                            <Plus size={16} color={C.inkSoft} />
-                            <Txt weight="extrabold" className="text-[13px]" style={{ color: C.inkSoft }}>{inSlot.length ? 'Add another' : `Add ${meta.label.toLowerCase()}`}</Txt>
+                          <View className="h-9 flex-row items-center rounded-full px-3" style={{ gap: 4, borderWidth: 1, borderColor: C.hairline }}>
+                            <Plus size={14} color={C.ink} />
+                            <Txt weight="extrabold" className="text-[13px]">Add</Txt>
                           </View>
                         </PressableScale>
                       ) : null}
                     </View>
-                  );
-                })}
-              </View>
+                    {inSlot.map(card)}
+                  </View>
+                );
+              })}
             </Animated.View>
           );
         })}
         {!extraSlots && showSlots.length === 1 ? (
           <PressableScale testID="plan-show-all-meals" accessibilityRole="button" onPress={() => { haptic.select(); setExtraSlots(true); }} style={{ alignSelf: 'center' }}>
-            <Txt weight="extrabold" className="py-3 text-[14px]" style={{ color: C.leafDark }}>Plan breakfast, lunch and snacks too</Txt>
+            <Txt weight="extrabold" className="py-3 text-[14px]" style={{ color: C.inkSoft, textDecorationLine: 'underline' }}>Add breakfast, lunch and snacks</Txt>
           </PressableScale>
         ) : null}
       </ScrollView>

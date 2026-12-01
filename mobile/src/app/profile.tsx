@@ -5,16 +5,20 @@ import React, { useState } from 'react';
 import { Alert, Keyboard, Modal, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bell, Crown, Share2, ChevronRight, LogOut, RotateCcw, Sparkles, UserPlus } from 'lucide-react-native';
+import { Bell, Crown, Share2, ChevronRight, LogOut, RotateCcw, Sparkles, Trash2, UserPlus } from 'lucide-react-native';
+import Constants from 'expo-constants';
 import { SheetHeader } from '@/components/app';
 import { Logo } from '@/components/brand';
-import { Avatar, PressableScale, Txt, HardShadow } from '@/components/ui';
+import { Avatar, Card, PressableScale, SectionHeader, Txt } from '@/components/ui';
 import { toast, useApp } from '@/lib/store';
 import { leaveKitchen } from '@/lib/household';
 import { openPaywall } from '@/lib/plus';
+import { confirmAlertsAllowed } from '@/lib/vote-alerts';
 import { restorePurchases } from '@/lib/purchases';
 import { readShareExtensionLog } from '@/lib/share-inbox';
 import { haptic } from '@/lib/theme';
+
+const APP_VERSION = Constants.expoConfig?.version ?? '1.0.1';
 
 export default function Profile() {
   const { C, inputStyle } = useTheme();
@@ -22,15 +26,14 @@ export default function Profile() {
   const members = useApp((s) => s.members);
   const household = useApp((s) => s.household);
   const diets = useApp((s) => s.diets);
-  const pantryCount = useApp((s) => s.pantry.length);
-  const recipeCount = useApp((s) => s.recipes.length);
   const renameMember = useApp((s) => s.renameMember);
   const clearKitchen = useApp((s) => s.clearKitchen);
   const signOut = useApp((s) => s.signOut);
   const isPlus = useApp((s) => s.isPlus);
   const expiryAlerts = useApp((s) => s.expiryNudges);
   const setExpiryAlerts = useApp((s) => s.setExpiryNudges);
-  const [voteAlerts, setVoteAlerts] = useState<boolean>(true);
+  const voteAlerts = useApp((s) => s.voteNudges);
+  const setVoteAlerts = useApp((s) => s.setVoteNudges);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<string>('');
   const [logOpen, setLogOpen] = useState<boolean>(false);
@@ -55,35 +58,14 @@ export default function Profile() {
     <View className="flex-1 bg-cream" testID="profile-screen">
       <SheetHeader title="Household" />
       <ScrollView testID="profile-data" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: Math.max(40, insets.bottom + 24) }} keyboardShouldPersistTaps="handled">
-        <HardShadow radius={24}><View className="rounded-3xl bg-white p-5" >
-          <View className="flex-row items-center" style={{ gap: 14 }}>
-            <View className="flex-row">
-              {members.map((m, i) => (
-                <View key={m.id} style={{ marginLeft: i ? -14 : 0 }}>
-                  <Avatar member={m} size={56} ring />
-                </View>
-              ))}
-            </View>
-            <View className="flex-1">
-              <Txt display weight="bold" className="text-[20px]">
-                {members.map((m) => m.name).join(' & ')}
-              </Txt>
-              <Txt weight="semibold" className="text-[14px] text-ink-faint">
-                {pantryCount} items · {recipeCount} recipes
-              </Txt>
-            </View>
-          </View>
-        </View></HardShadow>
-
-        <Txt label weight="extrabold" className="mb-2 mt-7 text-[15px] uppercase tracking-widest text-ink-faint">
-          Members
-        </Txt>
-        <View className="overflow-hidden rounded-2xl bg-white">
+        <Section first>Members</Section>
+        <Card padded={false}>
           {members.map((m, i) => (
             <PressableScale
               key={m.id}
               testID={`profile-member-${m.id}`}
               haptics={false}
+              accessibilityLabel={`${m.name}. Tap to rename.`}
               onPress={() => (editingId === m.id ? commitEdit() : startEdit(m.id, m.name))}
             >
               <View className="min-h-[60px] flex-row items-center px-4" style={{ gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
@@ -103,51 +85,41 @@ export default function Profile() {
                     accessibilityLabel={`Edit ${m.isMe ? 'your' : m.name + "'s"} name`}
                   />
                 ) : (
-                  <Txt weight="extrabold" className="flex-1 text-[16px]">
-                    {m.name}
-                    {m.isMe ? <Txt className="text-[14px] text-ink-faint"> (you)</Txt> : null}
-                  </Txt>
+                  <Txt weight="extrabold" className="flex-1 text-[16px]">{m.name}</Txt>
                 )}
-                <Txt weight="bold" className="text-[13px] text-ink-faint">
-                  {m.isMe ? 'Owner' : 'Partner'}
-                </Txt>
+                <Txt className="text-[14px]" style={{ color: C.inkSoft }}>{m.isMe ? 'You' : 'Partner'}</Txt>
               </View>
             </PressableScale>
           ))}
-          <Row testID="profile-invite" icon={<UserPlus size={19} color={C.leafDark} />} label={household ? `Our kitchen · ${household.code}` : 'Our kitchen — share with your partner'} tint={C.leafDark} onPress={() => router.push('/invite')} />
-          <Row testID="profile-diet" icon={<Sparkles size={19} color={C.leafDark} />} label={diets.length ? `Eating style · ${diets.map((d) => DIETS.find((x) => x.id === d)?.label ?? d).join(', ')}` : 'Eating style — keto, paleo, plant-based…'} tint={C.leafDark} onPress={() => router.push('/genie-chef')} />
-          <Row testID="profile-how-to-share" icon={<Share2 size={19} color={C.leafDark} />} label="How to save from TikTok & Instagram" tint={C.leafDark} onPress={() => router.push('/how-to-share')} />
-          <Row testID="profile-tour" icon={<Sparkles size={19} color={C.leafDark} />} label="Replay the tour (FridgeGenie insists)" tint={C.leafDark} onPress={() => router.push('/onboarding')} />
+          <Row testID="profile-invite" icon={<UserPlus size={19} color={C.ink} />} label={household ? 'Kitchen code' : 'Invite your partner'} value={household?.code} onPress={() => router.push('/invite')} />
+        </Card>
 
-        </View>
+        <Section>Recipes</Section>
+        <Card padded={false}>
+          <Row testID="profile-diet" icon={<Sparkles size={19} color={C.ink} />} label="Eating style" value={diets.length ? diets.map((d) => DIETS.find((x) => x.id === d)?.label ?? d).join(', ') : 'Any'} onPress={() => router.push('/genie-chef')} first />
+          <Row testID="profile-how-to-share" icon={<Share2 size={19} color={C.ink} />} label="Save from TikTok & Instagram" onPress={() => router.push('/how-to-share')} />
+          <Row testID="profile-tour" icon={<RotateCcw size={19} color={C.ink} />} label="Replay the tour" onPress={() => router.push('/onboarding')} />
+        </Card>
 
-        <Txt label weight="extrabold" className="mb-2 mt-7 text-[15px] uppercase tracking-widest text-ink-faint">
-          Nudges from FridgeGenie
-        </Txt>
-        <View className="overflow-hidden rounded-2xl bg-white">
-          <ToggleRow label="Food about to expire" value={expiryAlerts} onChange={setExpiryAlerts} testID="toggle-expiry" />
-          <ToggleRow label="When my partner votes" value={voteAlerts} onChange={setVoteAlerts} testID="toggle-votes" first={false} />
-        </View>
+        <Section>Notifications</Section>
+        <Card padded={false}>
+          <ToggleRow label="Food about to expire" value={expiryAlerts} onChange={(on) => { setExpiryAlerts(on); if (on) void confirmAlertsAllowed(); }} testID="toggle-expiry" />
+          <ToggleRow label="When my partner votes" value={voteAlerts} onChange={(on) => { setVoteAlerts(on); if (on) void confirmAlertsAllowed(); }} testID="toggle-votes" first={false} />
+        </Card>
 
-        <Txt label weight="extrabold" className="mb-2 mt-7 text-[15px] uppercase tracking-widest text-ink-faint">
-          Recipe language
-        </Txt>
+        <Section>Recipe language</Section>
         <LanguagePicker />
 
-        <Txt label weight="extrabold" className="mb-2 mt-7 text-[15px] uppercase tracking-widest text-ink-faint">
-          Appearance
-        </Txt>
+        <Section>Appearance</Section>
         <AppearancePicker />
 
-        <Txt label weight="extrabold" className="mb-2 mt-7 text-[15px] uppercase tracking-widest text-ink-faint">
-          Honey, Dinner? Plus
-        </Txt>
-        <View className="overflow-hidden rounded-2xl bg-white">
+        <Section>Subscription</Section>
+        <Card padded={false}>
           <Row
             testID="profile-plus"
             icon={<Crown size={19} color={C.honeyDark} />}
-            label={isPlus ? 'Honey, Dinner? Plus · on' : 'Honey, Dinner? Plus'}
-            tint={C.honeyDark}
+            label="Honey, Dinner? Plus"
+            value={isPlus ? 'On' : undefined}
             onPress={() => openPaywall('profile')}
             first
           />
@@ -162,15 +134,13 @@ export default function Profile() {
               });
             }}
           />
-        </View>
+        </Card>
 
-        <Txt label weight="extrabold" className="mb-2 mt-7 text-[15px] uppercase tracking-widest text-ink-faint">
-          App
-        </Txt>
-        <View className="overflow-hidden rounded-2xl bg-white">
+        <Section>App</Section>
+        <Card padded={false}>
           <Row
             testID="profile-reset"
-            icon={<RotateCcw size={19} color={C.ink} />}
+            icon={<Trash2 size={19} color={C.ink} />}
             label="Clear kitchen data"
             onPress={() => {
               clearKitchen();
@@ -207,7 +177,7 @@ export default function Profile() {
               );
             }}
           />
-        </View>
+        </Card>
 
         <View className="mt-10 items-center">
           <Logo size="sm" />
@@ -220,10 +190,10 @@ export default function Profile() {
               setLogText(text.trim() || 'No share-extension log yet.');
               setLogOpen(true);
             }}
-            accessibilityLabel="Version 1.0. Long press to open the share extension log."
+            accessibilityLabel={`Version ${APP_VERSION}. Long press to open the share extension log.`}
           >
-            <Txt weight="semibold" className="mt-2 text-[12px] text-ink-faint">
-              Version 1.0 · Made for hungry households
+            <Txt className="mt-2 text-[13px]" style={{ color: C.inkSoft }}>
+              Version {APP_VERSION}
             </Txt>
           </Pressable>
         </View>
@@ -260,46 +230,48 @@ function LanguagePicker() {
   const lang = useApp((s) => s.recipeLanguage);
   const setLang = useApp((s) => s.setRecipeLanguage);
   return (
-    <View testID="language-picker" accessibilityLabel="Recipe language" style={{ backgroundColor: C.paper, borderRadius: 16, padding: 6 }}>
+    <View testID="language-picker" accessibilityLabel="Recipe language" style={{ backgroundColor: C.paper, borderRadius: 20, borderWidth: 1, borderColor: C.hairline, padding: 6 }}>
       <View accessibilityRole="radiogroup" className="flex-row" style={{ gap: 6 }}>
         {LANGS.map((o) => (
           <PressableScale haptics={false} key={o.id} testID={`language-${o.id}`} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ checked: lang === o.id }} onPress={() => { haptic.select(); setLang(o.id); }} style={{ flex: 1 }}>
-            <View style={{ minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: lang === o.id ? C.ink : C.transparent }}>
+            <View style={{ minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: lang === o.id ? C.ink : C.transparent }}>
               <Txt weight="bold" style={{ color: lang === o.id ? C.cream : C.ink, fontSize: 14 }}>{o.label}</Txt>
             </View>
           </PressableScale>
         ))}
       </View>
-      <Txt className="px-2 pb-2 pt-3 text-[12px]" style={{ color: C.inkFaint }} accessibilityLiveRegion="polite">
-        {LANGS.find((o) => o.id === lang)?.hint} Works with TikTok, Instagram and websites in Arabic, Spanish and more.
+      <Txt className="px-2 pb-1 pt-2.5 text-[13px]" style={{ color: C.inkSoft }} accessibilityLiveRegion="polite">
+        {LANGS.find((o) => o.id === lang)?.hint}
       </Txt>
     </View>
   );
 }
 
 function AppearancePicker() {
-  const { C, mode, setMode, isDark } = useTheme();
+  const { C, mode, setMode } = useTheme();
   return (
-    <View testID="appearance-picker" accessibilityLabel="Appearance" style={{ backgroundColor: C.paper, borderRadius: 16, padding: 6 }}>
+    <View testID="appearance-picker" accessibilityLabel="Appearance" style={{ backgroundColor: C.paper, borderRadius: 20, borderWidth: 1, borderColor: C.hairline, padding: 6 }}>
       <View accessibilityRole="radiogroup" className="flex-row" style={{ gap: 6 }}>
         {(['system', 'light', 'dark'] as const).map((option) => (
           <PressableScale haptics={false} key={option} testID={`appearance-${option}`} accessibilityRole="radio" accessibilityLabel={option === 'system' ? 'Use device appearance' : `${option} appearance`} accessibilityState={{ checked: mode === option }} onPress={() => { haptic.select(); setMode(option); }} style={{ flex: 1 }}>
-            <View style={{ minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: mode === option ? C.ink : C.transparent }}>
+            <View style={{ minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: mode === option ? C.ink : C.transparent }}>
               <Txt weight="bold" style={{ color: mode === option ? C.cream : C.ink, fontSize: 14 }}>{option.charAt(0).toUpperCase() + option.slice(1)}</Txt>
             </View>
           </PressableScale>
         ))}
       </View>
-      <Txt testID="appearance-current" className="px-2 pb-2 pt-3 text-[12px]" style={{ color: C.inkFaint }} accessibilityLiveRegion="polite">
-        {mode === 'system' ? `Following your device · ${isDark ? 'Dark' : 'Light'}` : `${isDark ? 'Dark' : 'Light'} appearance`}
-      </Txt>
     </View>
   );
+}
+
+function Section({ children, first = false }: { children: React.ReactNode; first?: boolean }) {
+  return <SectionHeader style={{ marginTop: first ? 4 : 28, marginBottom: 8 }}>{children}</SectionHeader>;
 }
 
 function Row({
   icon,
   label,
+  value,
   onPress,
   tint,
   first = false,
@@ -307,6 +279,7 @@ function Row({
 }: {
   icon: React.ReactNode;
   label: string;
+  value?: string;
   onPress: () => void;
   tint?: string;
   first?: boolean;
@@ -320,6 +293,7 @@ function Row({
         <Txt weight="extrabold" className="flex-1 text-[16px]" style={{ color: tint ?? C.ink }}>
           {label}
         </Txt>
+        {value ? <Txt numberOfLines={1} className="text-[14px]" style={{ color: C.inkSoft, maxWidth: 150 }}>{value}</Txt> : null}
         <ChevronRight size={18} color={C.inkFaint} />
       </View>
     </PressableScale>
