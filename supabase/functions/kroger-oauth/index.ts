@@ -5,7 +5,7 @@
 // POST { status: true }  → { linked }          (needs x-hd-app-user-id)
 // POST { start: true }   → { url }             (needs x-hd-app-user-id)
 // POST { unlink: true }  → { ok: true }        (needs x-hd-app-user-id)
-// GET  ?code=&state=     → HTML that redirects back to honeydinner://kroger
+// GET  ?code=&state=     → 302 Location: honeydinner://kroger?... (success and error)
 //
 // Secrets: KROGER_CLIENT_ID, KROGER_CLIENT_SECRET. Refresh tokens live in hd_kroger_auth,
 // keyed only by our app user id — never a Kroger profile id.
@@ -47,12 +47,12 @@ function html(body: string, status = 200): Response {
 function bounce(ok: boolean, error?: string): Response {
   const params = new URLSearchParams(ok ? { linked: "1" } : { linked: "0", error: error || "We couldn't link your Kroger account. Please try again." });
   const href = `${APP_DEEP_LINK}?${params.toString()}`;
-  return html(
-    `<h1>${ok ? "You're linked" : "Couldn't link"}</h1>
-     <p>${ok ? "Return to Honey, Dinner? to review your items and add them to your Kroger cart." : (error || "Please go back to the app and try again.")}</p>
-     <script>location.replace(${JSON.stringify(href)});</script>
-     <p style="margin-top:16px"><a href="${href}">Open Honey, Dinner?</a></p>`,
-  );
+  // 302 to the app scheme. Supabase serves function HTML as text/plain, so a
+  // <script>location.replace</script> page never runs in the in-app browser.
+  return new Response(null, {
+    status: 302,
+    headers: { Location: href, "Cache-Control": "no-store", ...cors },
+  });
 }
 
 async function start(req: Request): Promise<Response> {

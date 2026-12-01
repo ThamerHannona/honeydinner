@@ -167,9 +167,15 @@ export default function KrogerScreen() {
     setLinking(true);
     setError(null);
     try {
+      // Already linked from a previous attempt the in-app browser didn't return to the app.
+      if ((await krogerStatus()).linked) {
+        haptic.success();
+        if (store) await afterLinked(store);
+        return;
+      }
       const url = await krogerStartLink();
       const result = await WebBrowser.openAuthSessionAsync(url, 'honeydinner://kroger');
-      const href = 'url' in result ? result.url : '';
+      const href = 'url' in result && typeof result.url === 'string' ? result.url : '';
       const linked = href.includes('linked=1') || (await krogerStatus()).linked;
       if (!linked) {
         if (result.type === 'cancel' || result.type === 'dismiss') setError(null);
