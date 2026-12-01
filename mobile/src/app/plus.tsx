@@ -72,8 +72,6 @@ export default function PlusPaywall() {
   }, []);
 
   const plan = picked === 'yearly' ? plans.yearly : plans.monthly;
-  const yearlyPrice = plans.yearly?.price ?? 49.99;
-  const founding = picked === 'yearly' && yearlyPrice > 0 && yearlyPrice < 49;
 
   const buy = async () => {
     if (!plan || busy) return;
@@ -149,8 +147,8 @@ export default function PlusPaywall() {
                 selected={picked === 'yearly'}
                 title="Yearly"
                 price={plans.yearly?.priceString ?? '$49.99'}
-                detail={founding ? 'Founding Member price · 7-day free trial' : '7-day free trial · best value'}
-                badge={founding ? 'Founding Member' : 'Best value'}
+                detail="7-day free trial"
+                badge="Best value"
                 onPress={() => { setPicked('yearly'); haptic.select(); }}
               />
               <PlanCard
