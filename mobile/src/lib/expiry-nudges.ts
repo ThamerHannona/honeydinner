@@ -19,12 +19,17 @@ const HOUR = 16;
 const MINUTE = 30;
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
+  // Partner-vote pushes (tag hd-vote) arriving while the app is open become an in-app toast via
+  // household sync instead, so they aren't shown twice.
+  handleNotification: async (n) => {
+    const inApp = (n.request.content.data as { tag?: unknown } | undefined)?.tag === 'hd-vote';
+    return {
+      shouldShowBanner: !inApp,
+      shouldShowList: !inApp,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    };
+  },
 });
 
 function bestRecipeFor(items: PantryItem[], recipes: Recipe[]): Recipe | null {

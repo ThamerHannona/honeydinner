@@ -80,6 +80,12 @@ export interface VoteSession {
   status: 'pending' | 'picked';
   pickedId: string | null;
   sentAt: string;
+  /** Household member id + name of whoever asked (shared kitchens). */
+  fromMemberId?: string | null;
+  fromName?: string | null;
+  /** Household member id + name of whoever picked. */
+  pickedBy?: string | null;
+  pickedByName?: string | null;
 }
 
 /** A recipe draft that hasn't been saved yet (from import or "type it in"). */

@@ -20,6 +20,7 @@ import { useShareInbox } from '@/lib/use-share-inbox';
 import { ThemeProvider, themeVariables, useTheme } from '@/lib/theme-context';
 import { useHouseholdSync } from '@/lib/household';
 import { useExpiryNudges } from '@/lib/expiry-nudges';
+import { useVoteAlerts } from '@/lib/vote-alerts';
 import { useGeniePhotos } from '@/lib/use-genie-photos';
 import { useCatalogSync } from '@/lib/catalog';
 
@@ -31,6 +32,7 @@ function ShareInboxListener() {
   useShareInbox();
   useHouseholdSync();
   useExpiryNudges();
+  useVoteAlerts();
   useGeniePhotos();
   useCatalogSync();
   return null;

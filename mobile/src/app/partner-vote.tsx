@@ -6,10 +6,12 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSequence, withSpring, useReducedMotion } from 'react-native-reanimated';
-import { Clock, Heart, Smartphone, X } from 'lucide-react-native';
+import { Clock, Heart, X } from 'lucide-react-native';
 import { Logo } from '@/components/brand';
 import { Avatar, Button, PressableScale, Txt, HardShadow } from '@/components/ui';
 import { toast, useApp } from '@/lib/store';
+import { findRecipe } from '@/lib/catalog';
+import { notifyPartner } from '@/lib/vote-alerts';
 import { haptic } from '@/lib/theme';
 import type { Recipe } from '@/lib/types';
 
@@ -22,30 +24,26 @@ export default function PartnerVote() {
   const members = useApp((s) => s.members);
   const pickVote = useApp((s) => s.pickVote);
   const partner = members.find((m) => !m.isMe);
-  const me = members.find((m) => m.isMe);
   const insets = useSafeAreaInsets();
   const [choice, setChoice] = useState<string | null>(null);
 
-  const options = (vote?.optionIds ?? []).map((id) => recipes.find((r) => r.id === id)).filter((r): r is Recipe => !!r);
+  const options = (vote?.status === 'pending' ? vote.optionIds : []).map((id) => recipes.find((r) => r.id === id) ?? findRecipe(id)).filter((r): r is Recipe => !!r);
+  const asker = vote?.fromName || partner?.name || 'Your partner';
 
   const submit = () => {
     if (!choice) return;
     haptic.success();
     pickVote(choice);
-    const r = recipes.find((x) => x.id === choice);
-    toast(`${partner?.name} picked ${r?.title ?? 'dinner'}!`);
+    const r = recipes.find((x) => x.id === choice) ?? findRecipe(choice);
+    notifyPartner('vote-picked', r?.title);
+    toast(`Sent your pick to ${asker}: ${r?.title ?? 'dinner'}`);
     goBack();
   };
 
   return (
     <View className="flex-1 bg-cream" testID="partner-vote-screen">
       <View style={{ paddingTop: insets.top + 8 }} className="flex-row items-center justify-between px-5">
-        <View className="flex-row items-center rounded-full bg-white/80 px-3 py-1.5" style={{ gap: 6 }}>
-          <Smartphone size={14} color={C.inkSoft} />
-          <Txt weight="extrabold" className="text-[12px] text-ink-soft">
-            {partner?.name}'s phone · demo
-          </Txt>
-        </View>
+        <View />
         <PressableScale testID="partner-close" accessibilityLabel="Close" onPress={() => goBack()}>
           <View className="h-10 w-10 items-center justify-center rounded-full bg-white/80">
             <X size={20} color={C.ink} />
@@ -56,9 +54,9 @@ export default function PartnerVote() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20, paddingTop: 16 }}>
         <Logo size="md" />
         <View className="mt-3 flex-row items-center" style={{ gap: 8 }}>
-          <Avatar member={me} size={26} />
+          <Avatar member={partner} size={26} />
           <Txt weight="bold" className="text-[15px] text-ink-soft">
-            {me?.name} wants your vote for tonight
+            {asker} wants your vote for tonight
           </Txt>
         </View>
 

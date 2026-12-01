@@ -10,6 +10,7 @@ import { Avatar, Button, PressableScale, Txt, HardShadow, Highlight, GenieBubble
 import { rankSuggestions } from '@/lib/kitchen';
 import { PLATFORM_LABEL } from '@/lib/services/kitchen-ai';
 import { toast, useApp } from '@/lib/store';
+import { notifyPartner } from '@/lib/vote-alerts';
 import { haptic } from '@/lib/theme';
 import { useTheme } from '@/lib/theme-context';
 
@@ -40,7 +41,9 @@ export default function AskHoney() {
     if (!ready) return;
     haptic.success();
     sendVote(selectedIds);
-    toast(`Sent! I'll let you know what ${partnerName} picks.`);
+    const shared = !!useApp.getState().household;
+    if (shared) notifyPartner('vote-request');
+    toast(shared ? `Sent! I'll let you know what ${partnerName} picks.` : `Saved. Share your kitchen with ${partnerName} so they can vote.`);
     if (router.canGoBack()) goBack();
     else router.replace('/');
   };

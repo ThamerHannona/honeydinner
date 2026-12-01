@@ -13,6 +13,7 @@ import { Avatar, Card, PressableScale, SectionHeader, Txt } from '@/components/u
 import { toast, useApp } from '@/lib/store';
 import { leaveKitchen } from '@/lib/household';
 import { openPaywall } from '@/lib/plus';
+import { confirmAlertsAllowed } from '@/lib/vote-alerts';
 import { restorePurchases } from '@/lib/purchases';
 import { readShareExtensionLog } from '@/lib/share-inbox';
 import { haptic } from '@/lib/theme';
@@ -31,6 +32,8 @@ export default function Profile() {
   const isPlus = useApp((s) => s.isPlus);
   const expiryAlerts = useApp((s) => s.expiryNudges);
   const setExpiryAlerts = useApp((s) => s.setExpiryNudges);
+  const voteAlerts = useApp((s) => s.voteNudges);
+  const setVoteAlerts = useApp((s) => s.setVoteNudges);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<string>('');
   const [logOpen, setLogOpen] = useState<boolean>(false);
@@ -100,7 +103,8 @@ export default function Profile() {
 
         <Section>Notifications</Section>
         <Card padded={false}>
-          <ToggleRow label="Food about to expire" value={expiryAlerts} onChange={setExpiryAlerts} testID="toggle-expiry" />
+          <ToggleRow label="Food about to expire" value={expiryAlerts} onChange={(on) => { setExpiryAlerts(on); if (on) void confirmAlertsAllowed(); }} testID="toggle-expiry" />
+          <ToggleRow label="When my partner votes" value={voteAlerts} onChange={(on) => { setVoteAlerts(on); if (on) void confirmAlertsAllowed(); }} testID="toggle-votes" first={false} />
         </Card>
 
         <Section>Recipe language</Section>

@@ -8,7 +8,7 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { RecipeImage as Image } from '@/components/recipe-image';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronRight, Plus, Sparkles } from 'lucide-react-native';
+import { ChevronRight, Heart, Plus, Sparkles } from 'lucide-react-native';
 import { WeekStrip } from '@/components/week-strip';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
 import { Logo } from '@/components/brand';
@@ -18,6 +18,7 @@ import { toast } from '@/lib/store';
 import { TonightCard } from '@/components/tonight-card';
 import { DayOneChecklist } from '@/components/day-one';
 import { useApp } from '@/lib/store';
+import { pendingRequestForMe } from '@/lib/vote-events';
 
 /** Tonight heading only — Caveat Brush; other screens keep Fraunces. */
 const TONIGHT_SCRIPT = {
@@ -50,6 +51,8 @@ export default function TonightScreen() {
   }, [recipes, catalogItems, diets]);
   const ranked = useMemo(() => pickTonight(pool, pantry, { passes: plan?.passes ?? [], cookLog, today }), [pool, pantry, plan?.passes, cookLog, today, revision]);
   const insight = useMemo(() => kitchenInsight(pool, pantry, diets), [pool, pantry, diets, revision]);
+  const voteForMe = useApp((s) => pendingRequestForMe(s.vote, s.household?.memberId));
+  const voteFrom = useApp((s) => s.vote?.fromName ?? null);
   const groceries = useApp((s) => s.groceries);
   const addGrocery = useApp((s) => s.addGrocery);
   const insightOnList = !!insight?.buy && groceries.some((g) => !g.checked && g.name.toLowerCase() === insight.buy!.toLowerCase());
@@ -89,6 +92,15 @@ export default function TonightScreen() {
             />
             <Text style={[TONIGHT_SCRIPT, { color: C.onHoney, fontFamily: 'Fraunces_600SemiBold_Italic', fontSize: 40, lineHeight: 46 }]}>honey?</Text>
           </View>
+          {voteForMe ? (
+            <PressableScale testID="tonight-vote-request" accessibilityRole="button" accessibilityLabel={`${voteFrom ?? 'Your partner'} wants your vote for dinner`} onPress={() => router.push('/partner-vote')} style={{ marginBottom: 14 }}>
+              <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Heart size={20} color={C.ink} fill={C.honey} />
+                <Txt weight="extrabold" className="flex-1 text-[15px]">{voteFrom ?? 'Your partner'} wants your vote</Txt>
+                <View className="h-9 items-center justify-center rounded-full px-4" style={{ backgroundColor: C.ink }}><Txt weight="extrabold" className="text-[13px]" style={{ color: C.cream }}>Vote</Txt></View>
+              </Card>
+            </PressableScale>
+          ) : null}
           {hero ? (
             <TonightCard hero={hero} plan={plan} partner={partner} />
           ) : <Txt testID="empty-suggestions" className="mb-6 text-[15px] text-ink-soft">No recipes yet. Add one with the + button.</Txt>}
