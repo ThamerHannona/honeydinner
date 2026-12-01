@@ -7,7 +7,7 @@ import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeabl
 import { Camera, Check, ChevronRight, Plus, Search, Sparkles, X } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/app';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
-import { ListReveal, PressableScale, Txt, StatusDot } from '@/components/ui';
+import { Card, ListReveal, PressableScale, Txt, StatusDot } from '@/components/ui';
 import { expiryLabel, freshness, matchRecipe } from '@/lib/kitchen';
 import { filterPantry, PANTRY_LOCATIONS } from '@/lib/pantry';
 import { useApp } from '@/lib/store';
@@ -48,14 +48,14 @@ export default function PantryScreen() {
   const usedUp = (id: string) => { const item = markUsed(id); if (item) { haptic.success(); setRemoved(item); } };
   return (
     <KeyboardAvoidingView className="flex-1 bg-cream" testID="pantry-screen" behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScreenHeader title="Kitchen" eyebrow={`${pantry.length} ITEMS · AT HOME`} right={<PressableScale testID="kitchen-scan" accessibilityRole="button" accessibilityLabel="Scan your fridge" onPress={() => router.push({ pathname: '/scan', params: { mode: 'fridge' } })}><View className="h-11 w-11 items-center justify-center rounded-full bg-ink"><Camera size={19} color={C.cream} /></View></PressableScale>} />
+      <ScreenHeader title="Kitchen" eyebrow={`${pantry.length} items`} right={<PressableScale testID="kitchen-scan" accessibilityRole="button" accessibilityLabel="Scan your fridge" onPress={() => router.push({ pathname: '/scan', params: { mode: 'fridge' } })}><View className="h-11 w-11 items-center justify-center rounded-full bg-ink"><Camera size={19} color={C.cream} /></View></PressableScale>} />
       <View className="px-5 pt-1">
         <PressableScale testID="kitchen-expiring-recipes" accessibilityRole="button" accessibilityLabel="See recipes that use expiring items" onPress={() => router.push(expiring.length ? { pathname: '/genie-chef', params: { use: expiring.map((e) => e.name).join('|') } } : '/genie-chef')}>
-          <View className="mb-4 flex-row items-center rounded-t-[22px] rounded-br-[22px] bg-forest p-4" style={{ gap: 12 }}>
-            <View className="h-10 w-10 items-center justify-center rounded-xl bg-honey"><Sparkles size={20} color={C.onHoney} /></View>
-            <View className="flex-1"><Txt display weight="bold" className="text-[17px] text-onGreen">{expiring.length ? `${expiring.length} ${expiring.length === 1 ? 'thing needs' : 'things need'} using soon` : 'Your kitchen is looking fresh'}</Txt><Txt className="mt-0.5 text-[13px] text-onGreen">{expiring.length ? (usefulRecipes ? `${usefulRecipes} recipe${usefulRecipes === 1 ? '' : 's'} use${usefulRecipes === 1 ? 's' : ''} ${expiring.length === 1 ? 'it' : 'them'} up · tap for ideas` : 'Tap and FridgeGenie will use it up') : 'Tap for dinner ideas'}</Txt></View>
-            <ChevronRight size={19} color={C.honey} />
-          </View>
+          <Card style={{ marginBottom: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View className="h-10 w-10 items-center justify-center rounded-full bg-honey"><Sparkles size={19} color={C.onHoney} /></View>
+            <View className="flex-1"><Txt weight="extrabold" className="text-[16px]">{expiring.length ? `${expiring.length} ${expiring.length === 1 ? 'thing needs' : 'things need'} using soon` : 'Dinner ideas from your kitchen'}</Txt>{expiring.length && usefulRecipes ? <Txt className="mt-0.5 text-[13px]" style={{ color: C.inkSoft }}>{usefulRecipes} recipe{usefulRecipes === 1 ? '' : 's'} use{usefulRecipes === 1 ? 's' : ''} {expiring.length === 1 ? 'it' : 'them'} up</Txt> : null}</View>
+            <ChevronRight size={18} color={C.inkSoft} />
+          </Card>
         </PressableScale>
         <View className="flex-row rounded-full bg-cream-deep p-1" testID="pantry-segments" accessibilityRole="tablist">
           {PANTRY_LOCATIONS.map((segment) => <PressableScale key={segment.key} testID={`segment-${segment.key}`} accessibilityRole="tab" accessibilityLabel={segment.label} accessibilityState={{ selected: location === segment.key }} onPress={() => setLocation(segment.key)} style={{ flex: 1 }}><View className="h-11 items-center justify-center rounded-full" style={{ backgroundColor: location === segment.key ? C.ink : 'transparent' }}><Txt weight="extrabold" className="text-[14px]" style={{ color: location === segment.key ? C.cream : C.inkSoft }}>{segment.label}</Txt></View></PressableScale>)}
@@ -66,11 +66,10 @@ export default function PantryScreen() {
           {query ? <PressableScale testID="pantry-search-clear" accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><X size={18} color={C.inkSoft} /></PressableScale> : null}
         </View>
         <View className="mb-1 flex-row items-center justify-between">
-          <Txt testID="pantry-item-count" className="text-[11px] text-ink-soft">{items.length} item{items.length === 1 ? '' : 's'} · swipe left when used up</Txt>
+          <Txt testID="pantry-item-count" className="text-[13px] text-ink-soft">{items.length} item{items.length === 1 ? '' : 's'}{items.length ? ' · swipe left when used up' : ''}</Txt>
           <PressableScale testID="pantry-add-button" accessibilityRole="button" accessibilityLabel="Add item" onPress={() => router.push({ pathname: '/pantry-add', params: { location } })}><View className="h-11 flex-row items-center" style={{ gap: 4 }}><Plus size={15} color={C.ink} /><Txt weight="extrabold" className="text-[12px]">Add item</Txt></View></PressableScale>
         </View>
       </View>
-      {items.length && !removed ? <Txt className="mx-5 mb-1 text-[12px]" style={{ color: C.inkSoft }} testID="pantry-hint">Tap an item to edit or delete · swipe left when it’s used up</Txt> : null}
       {removed ? <View testID="pantry-used-up-banner" className="mx-5 mb-2 flex-row items-center rounded-xl bg-leaf-soft px-3" style={{ gap: 8 }} accessibilityLiveRegion="polite"><Check size={16} color={C.leafDark} /><Txt weight="bold" className="flex-1 text-[13px] text-leaf-dark">{removed.name} used up</Txt><PressableScale testID="pantry-undo" accessibilityRole="button" onPress={() => { restorePantryItem(removed); setRemoved(null); }} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}><Txt weight="extrabold" className="text-[14px] text-leaf-dark">Undo</Txt></PressableScale></View> : null}
       <FlatList testID="pantry-list" data={items} refreshing={refreshing} onRefresh={onRefresh} keyExtractor={(item) => item.id} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }} showsVerticalScrollIndicator={false} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" ListEmptyComponent={<View testID="pantry-empty" className="items-center px-6 py-12"><AnimatedFridgeGenie size={88} mood="idle" testID="pantry-empty-genie" /><Txt display weight="bold" className="mt-3 text-center text-[23px]">{query.trim() ? 'No matching ingredients' : `Your ${location} is empty`}</Txt><Txt className="mt-2 text-center text-[15px] text-ink-soft">{query.trim() ? 'Try another search or choose a different location.' : 'Add an item to get your kitchen started.'}</Txt></View>} renderItem={({ item, index }) => {
         const f = freshness(item.expiresAt);

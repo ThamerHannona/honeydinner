@@ -262,6 +262,8 @@ export interface KitchenInsight {
   text: string;
   /** Ingredient to add to the shopping list, if there's one obvious buy. */
   buy?: string;
+  /** How many more dinners that buy opens up (0 when unknown). */
+  unlocks?: number;
 }
 
 /**
@@ -297,10 +299,11 @@ export function kitchenInsight(pool: Recipe[], pantry: PantryItem[], diets: stri
         ? `You're out of protein. Grab ${pick.name} and you can make ${pick.count} more dinner${pick.count === 1 ? '' : 's'}.`
         : `You're out of protein. Add ${plant ? 'tofu, beans or lentils' : 'chicken, beef or shrimp'} and I'll have way more dinners for you.`,
       buy: pick.name,
+      unlocks: pick.count,
     };
   }
   if (best && best.count >= 2) {
-    return { text: `${ready ? `You can make ${ready} dinner${ready === 1 ? '' : 's'} right now. ` : ''}Grab ${best.name} and ${best.count} more open up.`, buy: best.name };
+    return { text: `${ready ? `You can make ${ready} dinner${ready === 1 ? '' : 's'} right now. ` : ''}Grab ${best.name} and ${best.count} more open up.`, buy: best.name, unlocks: best.count };
   }
   if (ready) return { text: `You can make ${ready} dinner${ready === 1 ? '' : 's'} with what you have right now.` };
   return null;

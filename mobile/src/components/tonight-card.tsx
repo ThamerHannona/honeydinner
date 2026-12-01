@@ -55,7 +55,7 @@ export function TonightCard({
               <View className="mb-1 flex-row items-center self-start rounded-full bg-ink px-3 py-1.5" style={{ gap: 6 }}>
                 <Lock size={12} color={C.cream} />
                 <Txt weight="extrabold" style={{ color: C.cream, fontSize: 11, letterSpacing: 0.6 }}>
-                  TONIGHT’S DINNER · {pickedByMe ? 'YOU PICKED IT' : `${(plan?.lockedBy ?? '').toUpperCase()} PICKED IT`}
+                  TONIGHT · {pickedByMe ? 'YOU PICKED IT' : `${(plan?.lockedBy ?? '').toUpperCase()} PICKED IT`}
                 </Txt>
               </View>
             ) : null}
@@ -129,7 +129,7 @@ export function TonightCard({
                 </PressableScale>
               </View>
               <PressableScale testID="tonight-ask-honey" accessibilityRole="button" accessibilityLabel="Ask your partner to vote" onPress={() => router.push('/ask-honey')}>
-                <Txt weight="bold" className="text-center text-[13px]" style={{ color: C.onHoney, textDecorationLine: 'underline' }}>Can’t decide? Let {partner ?? 'Honey'} vote</Txt>
+                <Txt weight="bold" className="text-center text-[13px]" style={{ color: C.onHoney, textDecorationLine: 'underline' }}>Let {partner ?? 'Honey'} vote</Txt>
               </PressableScale>
               </View>
             )}
@@ -137,8 +137,8 @@ export function TonightCard({
         </HardShadow>
       </Animated.View>
       {!locked && line ? (
-        <Animated.View key={line} entering={ZoomIn.springify().damping(14)} className="mt-3 flex-row items-center rounded-[18px] px-4 py-3" style={{ backgroundColor: C.forest, gap: 10 }}>
-          <Txt className="flex-1" style={{ color: C.onGreen, fontSize: 14, lineHeight: 19 }}>{line}</Txt>
+        <Animated.View key={line} entering={ZoomIn.springify().damping(14)} className="mt-3 flex-row items-center rounded-[20px] px-4 py-3" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline, gap: 10 }}>
+          <Txt className="flex-1" style={{ color: C.inkSoft, fontSize: 14, lineHeight: 19 }}>{line}</Txt>
           {passes >= 3 ? (
             <PressableScale testID="tonight-invent" accessibilityRole="button" accessibilityLabel="Ask FridgeGenie for a new idea" onPress={() => router.push('/genie-chef')}>
               <View className="flex-row items-center rounded-full bg-honey px-3 py-2" style={{ gap: 5 }}><Wand2 size={14} color={C.onHoney} /><Txt weight="extrabold" style={{ fontSize: 13, color: C.onHoney }}>Invent</Txt></View>
