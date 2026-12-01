@@ -10,6 +10,7 @@ import { findRecipe } from '@/lib/catalog';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
 import { instacartLink, instacartReady } from '@/lib/services/instacart';
+import { krogerReady } from '@/lib/services/kroger';
 import { ScreenHeader } from '@/components/app';
 import { PressableScale, Txt, HardShadow } from '@/components/ui';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
@@ -37,6 +38,7 @@ export default function GroceriesScreen() {
   const { refreshing, onRefresh } = useKitchenRefresh();
   const groceries = useApp((s) => s.groceries);
   const instacart = useQuery({ queryKey: ['instacart-ready'], queryFn: instacartReady, staleTime: 6 * 60 * 60 * 1000 });
+  const kroger = useQuery({ queryKey: ['kroger-ready'], queryFn: krogerReady, staleTime: 6 * 60 * 60 * 1000 });
   const order = useMutation({
     mutationFn: () => instacartLink(groceries.filter((g) => !g.checked), 'Honey, Dinner? list'),
     onSuccess: (url) => { haptic.success(); void Linking.openURL(url).catch(() => WebBrowser.openBrowserAsync(url)); },
@@ -228,6 +230,13 @@ export default function GroceriesScreen() {
             <View className="mb-3 h-12 flex-row items-center justify-center rounded-full" style={{ gap: 8, backgroundColor: '#0AAD0A' }}>
               <Txt style={{ fontSize: 16 }}>🥕</Txt>
               <Txt weight="extrabold" style={{ fontSize: 15, color: '#FFFFFF' }}>{order.isPending ? 'Building your cart…' : `Get ${remaining} item${remaining === 1 ? '' : 's'} delivered with Instacart`}</Txt>
+            </View>
+          </PressableScale>
+        ) : null}
+        {remaining > 0 && !storeMode && kroger.data ? (
+          <PressableScale testID="groceries-kroger" accessibilityRole="button" accessibilityLabel="Add these to your Kroger cart" onPress={() => router.push('/kroger')}>
+            <View className="mb-3 h-12 flex-row items-center justify-center rounded-full" style={{ gap: 8, backgroundColor: C.ink }}>
+              <Txt weight="extrabold" style={{ fontSize: 15, color: C.cream }}>{`Add ${remaining} item${remaining === 1 ? '' : 's'} to your Kroger cart`}</Txt>
             </View>
           </PressableScale>
         ) : null}

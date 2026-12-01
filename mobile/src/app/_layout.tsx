@@ -76,6 +76,7 @@ function RootLayoutNav() {
         <Stack.Screen name="cookbook-pick" options={{ ...sheet, sheetAllowedDetents: [0.6, 0.9] }} />
         <Stack.Screen name="cookbook-edit" options={{ ...sheet, sheetAllowedDetents: [0.45] }} />
         <Stack.Screen name="item-edit" options={{ ...sheet, sheetAllowedDetents: [0.75, 0.95] }} />
+        <Stack.Screen name="kroger" options={{ presentation: 'modal' }} />
       </Stack>
     </NavigationThemeProvider>
   );
