@@ -42,6 +42,10 @@ export default function PlanScreen() {
     const { added, meals } = addPlanToGroceries(upcoming);
     if (added) { haptic.success(); toast(`Added ${added} item${added === 1 ? '' : 's'} for ${meals} meal${meals === 1 ? '' : 's'} to your list.`); }
     else toast(upcoming.length ? 'You already have everything for these meals.' : 'Plan a few meals first.');
+    if (upcoming.length) {
+      router.dismissAll();
+      router.navigate('/groceries');
+    }
   };
 
   const card = (e: PlanEntry) => {
@@ -140,7 +144,7 @@ export default function PlanScreen() {
       </ScrollView>
 
       {/* shop the week */}
-      <View className="absolute left-0 right-0 px-5" style={{ bottom: insets.bottom + 14 }}>
+      <View className="absolute left-0 right-0 px-5" style={{ bottom: insets.bottom + 14, zIndex: 2, elevation: 4 }} pointerEvents="box-none">
         <PressableScale testID="plan-add-to-list" accessibilityRole="button" accessibilityLabel="Add this week's meals to the grocery list" onPress={shop}>
           <HardShadow color={C.honey} radius={32}>
             <View className="h-[58px] flex-row items-center justify-center rounded-full" style={{ backgroundColor: C.ink, gap: 9 }}>
