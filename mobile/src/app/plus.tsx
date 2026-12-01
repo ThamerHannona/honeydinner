@@ -146,7 +146,7 @@ export default function PlusPaywall() {
                 testID="plus-plan-yearly"
                 selected={picked === 'yearly'}
                 title="Yearly"
-                price={plans.yearly?.priceString ?? '$49.99'}
+                price={plans.yearly?.priceString ?? '$39.99'}
                 detail="7-day free trial"
                 badge="Best value"
                 onPress={() => { setPicked('yearly'); haptic.select(); }}
@@ -183,7 +183,7 @@ export default function PlusPaywall() {
         <Txt weight="semibold" className="mt-2 text-center text-[12px] leading-5" style={{ color: C.inkFaint }} testID="plus-disclosure">
           Honey, Dinner? Plus is an auto-renewing subscription
           {picked === 'yearly'
-            ? ` (${PLUS_YEARLY_ID}) billed yearly at ${plans.yearly?.priceString ?? '$49.99'}`
+            ? ` (${PLUS_YEARLY_ID}) billed yearly at ${plans.yearly?.priceString ?? '$39.99'}`
             : ` (${PLUS_MONTHLY_ID}) billed monthly at ${plans.monthly?.priceString ?? '$7.99'}`}
           . Payment is charged to your Apple ID at the end of the 7-day free trial. The subscription renews automatically unless you cancel at least 24 hours before the end of the current period. Your account will be charged for renewal within 24 hours prior to the end of the current period. You can manage or cancel in Settings after purchase. Family Sharing is supported.
         </Txt>
