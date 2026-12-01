@@ -47,7 +47,21 @@ export function plusErrorFromResponse(status: number, body: unknown, fallback: P
   return new PlusRequiredError(feature, d.error);
 }
 
+// Only one Plus sheet at a time. Two quick 402s (or a double tap) used to stack two identical
+// sheets, so "Back to the kitchen" closed the top one and the second looked like it didn't close.
+let paywallMounted = false;
+let lastPaywallOpenAt = 0;
+export function setPaywallMounted(mounted: boolean) {
+  paywallMounted = mounted;
+  if (!mounted) lastPaywallOpenAt = 0;
+}
+export function isPaywallOpen() {
+  return paywallMounted || Date.now() - lastPaywallOpenAt < 1500;
+}
+
 export function openPaywall(reason: PaywallReason) {
+  if (isPaywallOpen()) return;
+  lastPaywallOpenAt = Date.now();
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { router } = require('expo-router') as typeof import('expo-router');
   router.push({ pathname: '/plus', params: { reason } });
