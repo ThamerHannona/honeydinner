@@ -154,15 +154,24 @@ export const SHARE_STEPS: Record<'tiktok' | 'instagram', string[]> = {
     'On the video, tap the Share arrow ↪ (right side)',
     'Scroll the “Share to” row all the way right → tap More •••',
     'Tap Honey, Dinner? in the iPhone share sheet',
-    'First time? Scroll the app row → More → Edit → turn on Honey, Dinner? (and ⭐ it)',
+    'First time? Swipe the app row → More → tap + next to Honey, Dinner?',
   ],
   instagram: [
     'On the Reel or post, tap the paper plane ✈',
-    'In the bottom row, tap Share to… (or More •••)',
+    'Swipe the bottom row a little → tap Share to…',
     'Tap Honey, Dinner? in the iPhone share sheet',
-    'First time? Scroll the app row → More → Edit → turn on Honey, Dinner? (and ⭐ it)',
+    'First time? Swipe the app row → More → tap + next to Honey, Dinner?',
   ],
 };
+
+/** One-time setup: put Honey, Dinner? in the iPhone share sheet. Matches add-to-share-sheet.mp4. */
+export const ADD_TO_SHARE_STEPS: string[] = [
+  'On a Reel, tap Share ✈ → Share to… (on TikTok: Share → More •••)',
+  'Swipe the row of apps all the way to the end → tap More',
+  'Tap the green + next to Honey, Dinner?',
+  'Tap the blue ✓ to finish (drag it to the top if you like)',
+  'Now tap Honey, Dinner? in the share sheet. That’s it!',
+];
 
 /** A receipt gets scanned and turns into pantry items. */
 export function ScanDemo() {

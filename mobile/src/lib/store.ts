@@ -47,6 +47,8 @@ interface AppState {
   household: Household | null;
   diets: Diet[];
   expiryNudges: boolean;
+  /** "When my partner votes" alerts. */
+  voteNudges: boolean;
   recipeLanguage: RecipeLanguage;
   tonight: TonightPlan | null;
   /** recipeId -> last time it was cooked (ISO). */
@@ -107,6 +109,7 @@ interface AppState {
 
   setDiets: (d: Diet[]) => void;
   setExpiryNudges: (on: boolean) => void;
+  setVoteNudges: (on: boolean) => void;
   setRecipeLanguage: (l: RecipeLanguage) => void;
   setHousehold: (h: Household | null) => void;
   patchHousehold: (p: Partial<Household>) => void;
@@ -176,6 +179,7 @@ export const useApp = create<AppState>()(
       household: null,
       diets: [],
       expiryNudges: true,
+      voteNudges: true,
       recipeLanguage: 'en',
       tonight: null,
       plan: [],
@@ -394,12 +398,25 @@ export const useApp = create<AppState>()(
       clearGotIt: () => set((s) => ({ groceries: s.groceries.filter((g) => !g.checked) })),
 
       sendVote: (optionIds) =>
-        set({ vote: { optionIds, status: 'pending', pickedId: null, sentAt: new Date().toISOString() } }),
-      pickVote: (recipeId) => set((s) => (s.vote ? { vote: { ...s.vote, status: 'picked', pickedId: recipeId } } : {})),
+        set((s) => ({
+          vote: {
+            optionIds,
+            status: 'pending',
+            pickedId: null,
+            sentAt: new Date().toISOString(),
+            fromMemberId: s.household?.memberId ?? null,
+            fromName: s.members.find((m) => m.isMe)?.name ?? null,
+            pickedBy: null,
+            pickedByName: null,
+          },
+        })),
+      pickVote: (recipeId) =>
+        set((s) => (s.vote ? { vote: { ...s.vote, status: 'picked', pickedId: recipeId, pickedBy: s.household?.memberId ?? null, pickedByName: s.members.find((m) => m.isMe)?.name ?? null } } : {})),
       clearVote: () => set({ vote: null }),
 
       setDiets: (d) => set({ diets: d }),
       setExpiryNudges: (on) => set({ expiryNudges: on }),
+      setVoteNudges: (on) => set({ voteNudges: on }),
       setRecipeLanguage: (l) => set({ recipeLanguage: l }),
       setHousehold: (h) => set({ household: h }),
       patchHousehold: (p) => set((s) => (s.household ? { household: { ...s.household, ...p } } : {})),
@@ -594,6 +611,7 @@ export const useApp = create<AppState>()(
         household: s.household,
         diets: s.diets,
         expiryNudges: s.expiryNudges,
+        voteNudges: s.voteNudges,
         recipeLanguage: s.recipeLanguage,
         tonight: s.tonight,
         cookLog: s.cookLog,

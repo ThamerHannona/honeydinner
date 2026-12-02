@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import {
   PLUS_MONTHLY_ID,
   PLUS_YEARLY_ID,
   PRIVACY_URL,
+  setPaywallMounted,
   TERMS_URL,
   type PaywallReason,
 } from '@/lib/plus';
@@ -54,9 +55,23 @@ export default function PlusPaywall() {
     void loadPlusPlans().then(setPlans);
   }, []);
 
+  // Tell openPaywall a sheet is already up, so a second request can't stack another one under it.
+  useEffect(() => {
+    setPaywallMounted(true);
+    return () => setPaywallMounted(false);
+  }, []);
+
+  // "Back to the kitchen", the X, and finishing a purchase all close the sheet the same way.
+  const closing = useRef(false);
+  const close = useCallback(() => {
+    if (closing.current) return;
+    closing.current = true;
+    goBack();
+    // If the close didn't take (e.g. a transition was still running), allow another tap.
+    setTimeout(() => { closing.current = false; }, 600);
+  }, []);
+
   const plan = picked === 'yearly' ? plans.yearly : plans.monthly;
-  const yearlyPrice = plans.yearly?.price ?? 49.99;
-  const founding = picked === 'yearly' && yearlyPrice > 0 && yearlyPrice < 49;
 
   const buy = async () => {
     if (!plan || busy) return;
@@ -68,7 +83,7 @@ export default function PlusPaywall() {
       haptic.success();
       void scheduleTrialReminder();
       toast('Welcome to Honey, Dinner? Plus. We’ll remind you 2 days before your free week ends.');
-      goBack();
+      close();
       return;
     }
     if (res.message) toast(res.message);
@@ -82,7 +97,7 @@ export default function PlusPaywall() {
     if (res.ok) {
       haptic.success();
       toast('Plus is back on this phone.');
-      goBack();
+      close();
       return;
     }
     toast(res.message);
@@ -90,7 +105,7 @@ export default function PlusPaywall() {
 
   return (
     <View className="flex-1" testID="plus-paywall" style={{ backgroundColor: C.cream }}>
-      <SheetHeader title="" />
+      <SheetHeader title="" onClose={close} />
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: Math.max(36, insets.bottom + 24) }}
         showsVerticalScrollIndicator={false}
@@ -122,7 +137,7 @@ export default function PlusPaywall() {
 
         {isPlus ? (
           <View className="mt-8">
-            <Button testID="plus-close" label="Back to the kitchen" onPress={goBack} />
+            <Button testID="plus-close" label="Back to the kitchen" onPress={close} />
           </View>
         ) : (
           <>
@@ -131,9 +146,9 @@ export default function PlusPaywall() {
                 testID="plus-plan-yearly"
                 selected={picked === 'yearly'}
                 title="Yearly"
-                price={plans.yearly?.priceString ?? '$49.99'}
-                detail={founding ? 'Founding Member price · 7-day free trial' : '7-day free trial · best value'}
-                badge={founding ? 'Founding Member' : 'Best value'}
+                price={plans.yearly?.priceString ?? '$39.99'}
+                detail="7-day free trial"
+                badge="Best value"
                 onPress={() => { setPicked('yearly'); haptic.select(); }}
               />
               <PlanCard
@@ -168,7 +183,7 @@ export default function PlusPaywall() {
         <Txt weight="semibold" className="mt-2 text-center text-[12px] leading-5" style={{ color: C.inkFaint }} testID="plus-disclosure">
           Honey, Dinner? Plus is an auto-renewing subscription
           {picked === 'yearly'
-            ? ` (${PLUS_YEARLY_ID}) billed yearly at ${plans.yearly?.priceString ?? '$49.99'}`
+            ? ` (${PLUS_YEARLY_ID}) billed yearly at ${plans.yearly?.priceString ?? '$39.99'}`
             : ` (${PLUS_MONTHLY_ID}) billed monthly at ${plans.monthly?.priceString ?? '$7.99'}`}
           . Payment is charged to your Apple ID at the end of the 7-day free trial. The subscription renews automatically unless you cancel at least 24 hours before the end of the current period. Your account will be charged for renewal within 24 hours prior to the end of the current period. You can manage or cancel in Settings after purchase. Family Sharing is supported.
         </Txt>

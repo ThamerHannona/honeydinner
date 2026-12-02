@@ -3,3 +3,8 @@ project_id = "honeydinner"
 [functions.import-recipe]
 verify_jwt = true
 
+[functions.kroger-oauth]
+verify_jwt = false
+
+[functions.kroger-shop]
+verify_jwt = true

@@ -11,6 +11,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
 import * as Clipboard from 'expo-clipboard';
 import { instacartLink, instacartReady } from '@/lib/services/instacart';
+import { krogerReady } from '@/lib/services/kroger';
 import { ScreenHeader } from '@/components/app';
 import { PressableScale, Txt, HardShadow } from '@/components/ui';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
@@ -38,6 +39,7 @@ export default function GroceriesScreen() {
   const { refreshing, onRefresh } = useKitchenRefresh();
   const groceries = useApp((s) => s.groceries);
   const instacart = useQuery({ queryKey: ['instacart-ready'], queryFn: instacartReady, staleTime: 6 * 60 * 60 * 1000 });
+  const kroger = useQuery({ queryKey: ['kroger-ready'], queryFn: krogerReady, staleTime: 6 * 60 * 60 * 1000 });
   const order = useMutation({
     mutationFn: () => instacartLink(groceries.filter((g) => !g.checked), 'Honey, Dinner? list'),
     onSuccess: (url) => { haptic.success(); void Linking.openURL(url).catch(() => WebBrowser.openBrowserAsync(url)); },
@@ -122,9 +124,8 @@ export default function GroceriesScreen() {
         } />
       </View>
       {storeMode && groceries.length > 0 ? (
-        <View testID="groceries-store-mode" className="mx-5 mb-3 rounded-2xl px-4 py-3" style={{ backgroundColor: C.plateSage, borderWidth: 1, borderColor: C.leafDark }}>
-          <Txt weight="extrabold" style={{ color: C.leafDark, fontSize: 14 }}>Shopping mode · {remaining} left</Txt>
-          <Txt style={{ color: C.inkSoft, fontSize: 12, marginTop: 3 }}>Tick as you go. Checked items go into your kitchen.</Txt>
+        <View testID="groceries-store-mode" className="mx-5 mb-3 rounded-[20px] px-4 py-3" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }}>
+          <Txt weight="extrabold" style={{ fontSize: 15 }}>Shopping · {remaining} left</Txt>
         </View>
       ) : null}
       <View className="mx-5 mb-3 mt-1 flex-row items-center rounded-[21px] bg-white" style={{ borderWidth: 1, borderColor: C.hairline }} testID="groceries-add-container">
@@ -135,10 +136,10 @@ export default function GroceriesScreen() {
       </View>
       {planNeeds ? (
         <PressableScale testID="groceries-add-plan" accessibilityRole="button" accessibilityLabel="Add what this week's planned meals need" onPress={() => { const { added, meals } = addPlanToGroceries(upcomingPlan); haptic.success(); toast(added ? `Added ${added} item${added === 1 ? '' : 's'} for ${meals} planned meal${meals === 1 ? '' : 's'}.` : 'You already have everything for your plan.'); }}>
-          <View className="mx-5 mb-3 flex-row items-center rounded-2xl px-4 py-3" style={{ backgroundColor: C.honey, borderWidth: 1.5, borderColor: C.ink, gap: 10 }}>
-            <CalendarDays size={19} color={C.onHoney} />
-            <Txt weight="extrabold" className="flex-1 text-[14px]" style={{ color: C.onHoney }}>Add what your {upcomingPlan.length} planned meal{upcomingPlan.length === 1 ? '' : 's'} need</Txt>
-            <Plus size={18} color={C.onHoney} />
+          <View className="mx-5 mb-3 flex-row items-center rounded-[20px] px-4 py-3" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline, gap: 10 }}>
+            <CalendarDays size={19} color={C.ink} />
+            <Txt weight="extrabold" className="flex-1 text-[15px]">Add items for {upcomingPlan.length} planned meal{upcomingPlan.length === 1 ? '' : 's'}</Txt>
+            <Plus size={18} color={C.ink} />
           </View>
         </PressableScale>
       ) : null}
@@ -154,17 +155,17 @@ export default function GroceriesScreen() {
                 const member = members.find((person) => person.id === item.addedBy);
                 const recipeNames = item.recipeIds.map((id) => recipes.find((recipe) => recipe.id === id)?.title).filter((title): title is string => !!title);
                 const quantity = [item.qty === null ? null : formatQty(item.qty), item.unit].filter(Boolean).join(' ');
-                const context = recipeNames.length ? `For ${recipeNames.join(' & ')}` : 'For the household';
-                const attribution = member && !member.isMe ? ` · added by ${member.name}` : '';
+                const context = recipeNames.length ? `For ${recipeNames.join(' & ')}` : '';
+                const attribution = member && !member.isMe ? `${context ? ' · ' : ''}Added by ${member.name}` : '';
                 return (
-                  <PressableScale key={item.id} revealIndex={index} testID={`grocery-item-${item.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: item.checked }} accessibilityLabel={`${item.name}${quantity ? `, ${quantity}` : ''}, ${context}`} onPress={() => toggleGrocery(item.id)} onLongPress={() => { haptic.medium(); router.push({ pathname: '/item-edit', params: { kind: 'grocery', id: item.id } }); }} accessibilityHint="Long press to edit or delete" scaleTo={0.99}>
+                  <PressableScale key={item.id} revealIndex={index} testID={`grocery-item-${item.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: item.checked }} accessibilityLabel={`${item.name}${quantity ? `, ${quantity}` : ''}${context ? `, ${context}` : ''}`} onPress={() => toggleGrocery(item.id)} onLongPress={() => { haptic.medium(); router.push({ pathname: '/item-edit', params: { kind: 'grocery', id: item.id } }); }} accessibilityHint="Long press to edit or delete" scaleTo={0.99}>
                     <View className="flex-row items-center py-3" style={{ gap: 13, minHeight: storeMode ? 79 : 68, borderBottomWidth: 1, borderBottomColor: C.hairline }}>
                       <View testID={`grocery-checkbox-${item.id}`} className="items-center justify-center rounded-full" style={{ width: storeMode ? 32 : shape.checkbox, height: storeMode ? 32 : shape.checkbox, borderWidth: shape.checkboxBorder, borderColor: C.checkboxBorder, backgroundColor: item.checked ? C.cream : C.transparent }}>
                         {item.checked ? <Check size={18} color={C.ink} strokeWidth={3} /> : null}
                       </View>
                       <View className="flex-1">
                         <Txt testID={`grocery-name-${item.id}`} weight="extrabold" style={{ fontSize: storeMode ? 19 : 16, lineHeight: storeMode ? 25 : 21, color: item.checked ? C.inkSoft : C.ink, textDecorationLine: item.checked ? 'line-through' : 'none' }}>{item.name}{quantity ? ` × ${quantity}` : null}</Txt>
-                        <Txt testID={`grocery-context-${item.id}`} style={{ marginTop: 1, fontSize: 12, lineHeight: 17, color: C.inkSoft }}>{context}{attribution}</Txt>
+                        {context || attribution ? <Txt testID={`grocery-context-${item.id}`} style={{ marginTop: 1, fontSize: 13, lineHeight: 17, color: C.inkSoft }}>{context}{attribution}</Txt> : null}
                       </View>
                       <MemberInitial member={member} testID={`grocery-member-${item.id}`} />
                       {!storeMode ? (
@@ -244,6 +245,13 @@ export default function GroceriesScreen() {
             <View className="mb-3 h-12 flex-row items-center justify-center rounded-full" style={{ gap: 8, backgroundColor: '#0071DC' }}>
               <Txt style={{ fontSize: 16 }}>🛒</Txt>
               <Txt weight="extrabold" style={{ fontSize: 15, color: '#FFFFFF' }}>Shop {remaining} item{remaining === 1 ? '' : 's'} at Walmart</Txt>
+            </View>
+          </PressableScale>
+        ) : null}
+        {remaining > 0 && !storeMode && kroger.data ? (
+          <PressableScale testID="groceries-kroger" accessibilityRole="button" accessibilityLabel="Add these to your Kroger cart" onPress={() => router.push('/kroger')}>
+            <View className="mb-3 h-12 flex-row items-center justify-center rounded-full" style={{ gap: 8, backgroundColor: C.ink }}>
+              <Txt weight="extrabold" style={{ fontSize: 15, color: C.cream }}>{`Add ${remaining} item${remaining === 1 ? '' : 's'} to your Kroger cart`}</Txt>
             </View>
           </PressableScale>
         ) : null}

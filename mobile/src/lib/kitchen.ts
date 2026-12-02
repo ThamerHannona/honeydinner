@@ -258,10 +258,18 @@ const matchRecipeRaw = (recipe: Recipe, pantry: PantryItem[]): RecipeMatch => {
   return { have, total, missing, ratio, usesExpiring, proteinHave, proteinMissing, score };
 };
 
+/** FridgeGenie's "buy X, unlock N dinners" tip needs at least this many things in the kitchen. */
+export const INSIGHT_MIN_PANTRY = 3;
+/** Size words that don't belong on a shopping list line ("large eggs" → "eggs"). */
+const SIZE_WORDS = /\b(extra[- ]large|extra[- ]small|large|small|medium|jumbo|big|mini)\b\s*/gi;
+export const plainBuyName = (name: string) => name.replace(SIZE_WORDS, '').replace(/\s{2,}/g, ' ').trim() || name;
+
 export interface KitchenInsight {
   text: string;
   /** Ingredient to add to the shopping list, if there's one obvious buy. */
   buy?: string;
+  /** How many more dinners that buy opens up (0 when unknown). */
+  unlocks?: number;
 }
 
 /**
@@ -271,16 +279,18 @@ export interface KitchenInsight {
 export function kitchenInsight(pool: Recipe[], pantry: PantryItem[], diets: string[] = []): KitchenInsight | null {
   if (!pool.length) return null;
   const fresh = pantry.filter((p) => freshness(p.expiresAt) !== 'expired');
+  // An empty (or nearly empty) kitchen has nothing to build on: every recipe is "a few buys away", so say nothing yet.
+  if (fresh.length < INSIGHT_MIN_PANTRY) return null;
   const proteinsOnHand = fresh.filter((p) => isProtein(p.name));
   // Which single missing ingredient would unlock the most dinners?
   const unlock = new Map<string, { name: string; count: number; protein: boolean }>();
   let ready = 0;
   for (const r of pool) {
     const m = matchRecipe(r, fresh);
-    if (m.total < 1) continue;
+    if (m.total < 2) continue; // a one-ingredient "recipe" (just eggs, just a steak) isn't a real unlock
     if (m.missing.length === 0) ready++;
     if (m.missing.length !== 1) continue;
-    const name = m.missing[0].name.replace(/\s*\(.*?\)\s*/g, ' ').split(',')[0].trim().toLowerCase();
+    const name = plainBuyName(m.missing[0].name.replace(/\s*\(.*?\)\s*/g, ' ').split(',')[0].trim().toLowerCase());
     const key = coreName(name);
     const cur = unlock.get(key) ?? { name, count: 0, protein: isProtein(name) };
     if (name.length < cur.name.length) cur.name = name; // keep the plainest wording ("chicken thighs" over "bone-in chicken thighs")
@@ -297,10 +307,11 @@ export function kitchenInsight(pool: Recipe[], pantry: PantryItem[], diets: stri
         ? `You're out of protein. Grab ${pick.name} and you can make ${pick.count} more dinner${pick.count === 1 ? '' : 's'}.`
         : `You're out of protein. Add ${plant ? 'tofu, beans or lentils' : 'chicken, beef or shrimp'} and I'll have way more dinners for you.`,
       buy: pick.name,
+      unlocks: pick.count,
     };
   }
   if (best && best.count >= 2) {
-    return { text: `${ready ? `You can make ${ready} dinner${ready === 1 ? '' : 's'} right now. ` : ''}Grab ${best.name} and ${best.count} more open up.`, buy: best.name };
+    return { text: `${ready ? `You can make ${ready} dinner${ready === 1 ? '' : 's'} right now. ` : ''}Grab ${best.name} and ${best.count} more dinners open up.`, buy: best.name, unlocks: best.count };
   }
   if (ready) return { text: `You can make ${ready} dinner${ready === 1 ? '' : 's'} with what you have right now.` };
   return null;

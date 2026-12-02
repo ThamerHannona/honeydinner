@@ -77,7 +77,7 @@ function asPlan(id: 'monthly' | 'yearly', productId: string, pkg: { product: { t
 export async function loadPlusPlans(): Promise<Offers> {
   const fallback: Offers = {
     monthly: { id: 'monthly', productId: PLUS_MONTHLY_ID, title: 'Monthly', priceString: '$7.99', price: 7.99, pkg: null },
-    yearly: { id: 'yearly', productId: PLUS_YEARLY_ID, title: 'Yearly', priceString: '$49.99', price: 49.99, pkg: null },
+    yearly: { id: 'yearly', productId: PLUS_YEARLY_ID, title: 'Yearly', priceString: '$39.99', price: 39.99, pkg: null },
   };
   if (!configured) return fallback;
   const RC = await loadPurchases();

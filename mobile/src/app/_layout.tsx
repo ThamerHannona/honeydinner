@@ -20,8 +20,10 @@ import { useShareInbox } from '@/lib/use-share-inbox';
 import { ThemeProvider, themeVariables, useTheme } from '@/lib/theme-context';
 import { useHouseholdSync } from '@/lib/household';
 import { useExpiryNudges } from '@/lib/expiry-nudges';
+import { useVoteAlerts } from '@/lib/vote-alerts';
 import { useGeniePhotos } from '@/lib/use-genie-photos';
 import { useCatalogSync } from '@/lib/catalog';
+import { useSampleSync } from '@/lib/samples';
 
 export const unstable_settings = { initialRouteName: '(tabs)' };
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -31,8 +33,10 @@ function ShareInboxListener() {
   useShareInbox();
   useHouseholdSync();
   useExpiryNudges();
+  useVoteAlerts();
   useGeniePhotos();
   useCatalogSync();
+  useSampleSync();
   return null;
 }
 
@@ -77,6 +81,7 @@ function RootLayoutNav() {
         <Stack.Screen name="cookbook-pick" options={{ ...sheet, sheetAllowedDetents: [0.6, 0.9] }} />
         <Stack.Screen name="cookbook-edit" options={{ ...sheet, sheetAllowedDetents: [0.45] }} />
         <Stack.Screen name="item-edit" options={{ ...sheet, sheetAllowedDetents: [0.75, 0.95] }} />
+        <Stack.Screen name="kroger" options={{ presentation: 'modal' }} />
       </Stack>
     </NavigationThemeProvider>
   );

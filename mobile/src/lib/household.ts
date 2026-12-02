@@ -15,6 +15,10 @@ import { AppState as RNAppState } from 'react-native';
 import { useEffect } from 'react';
 import { toast, useApp } from '@/lib/store';
 import type { Household, HouseholdMember, SentRecipe } from '@/lib/types';
+import { findRecipe } from '@/lib/catalog';
+import { voteEvent } from '@/lib/vote-events';
+import { isSampleRecipe } from '@/lib/sample-data';
+import { sampleInUse } from '@/lib/samples';
 
 const SHARED_KINDS = ['recipe', 'pantry', 'grocery', 'vote', 'plan', 'cookbook'] as const;
 
@@ -110,7 +114,8 @@ function localRecords(): Map<string, { kind: string; id: string; data: unknown; 
   const s = useApp.getState();
   const out = new Map<string, { kind: string; id: string; data: unknown; json: string }>();
   const add = (kind: string, id: string, data: unknown) => out.set(`${kind}:${id}`, { kind, id, data, json: stable(data) });
-  for (const r of s.recipes) add('recipe', r.id, r);
+  // Unused sample recipes stay on this phone; they sync once the user plans, cooks, files or saves one.
+  for (const r of s.recipes) if (!isSampleRecipe(r) || sampleInUse(s, r)) add('recipe', r.id, r);
   for (const p of s.pantry) add('pantry', p.id, p);
   for (const g of s.groceries) add('grocery', g.id, g);
   if (s.vote) add('vote', 'current', s.vote);
@@ -179,7 +184,11 @@ export async function syncNow(): Promise<void> {
       const after = now.get(key)?.json;
       return before === after;
     });
+    const voteBefore = useApp.getState().vote;
     if (safe.length) useApp.getState().applyRemote(safe);
+    const ev = voteEvent(voteBefore, useApp.getState().vote, h0.memberId);
+    if (ev?.type === 'request') toast(`🗳️ ${ev.from} wants your vote for dinner`);
+    else if (ev?.type === 'picked') toast(`❤️ ${ev.by} picked ${findRecipe(ev.recipeId)?.title ?? 'dinner'}`);
 
     const h1 = useApp.getState().household;
     if (h1) {

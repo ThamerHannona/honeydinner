@@ -140,6 +140,17 @@ export function MatchBadge({ have, total, compact = false, ingredients = false, 
   </View>;
 }
 
+/** The one card style for secondary surfaces: paper, hairline edge, soft radius. The honey hero card is the only loud card on a screen. */
+export function Card({ children, testID, style, padded = true }: { children: React.ReactNode; testID?: string; style?: StyleProp<ViewStyle>; padded?: boolean }) {
+  const { C } = useTheme();
+  return <View testID={testID} style={[{ backgroundColor: C.paper, borderRadius: 20, borderWidth: 1, borderColor: C.hairline, overflow: 'hidden' }, padded && { padding: 14 }, style]}>{children}</View>;
+}
+
+/** Section header: small caps label with an optional action on the right. */
+export function SectionHeader({ children, right, style }: { children: React.ReactNode; right?: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }, style]}><Txt label weight="extrabold" accessibilityRole="header" style={typography.label}>{children}</Txt>{right}</View>;
+}
+
 export function SectionTitle({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
   return <View className="mb-3 flex-row items-end justify-between px-5"><Txt label style={typography.label}>{children}</Txt>{right}</View>;
 }

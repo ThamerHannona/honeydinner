@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face { font-family:'UI'; src:url(fonts/Inter.ttf); font-weight:100 900; }
+html,body { margin:0; background:transparent; }
+#stage { position:relative; width:360px; height:783px; overflow:hidden; font-family:'UI',sans-serif; -webkit-font-smoothing:antialiased; }
+/* caption bar: same look as share-tiktok.mp4 */
+#cap { position:absolute; left:10px; right:10px; top:54px; height:38px; background:#1E6B35; border:2px solid #14110D; border-radius:10px; box-shadow:3px 3px 0 #14110D; display:flex; align-items:center; gap:9px; padding:0 10px; box-sizing:border-box; }
+#capN { width:22px; height:22px; border-radius:11px; background:#F4AA22; border:1.5px solid #14110D; color:#14110D; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; box-sizing:border-box; }
+#capT { font-weight:700; font-size:15px; color:#fff; }
+#tap { position:absolute; width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:23px; border:3px solid #F4AA22; background:rgba(244,170,34,.22); box-shadow:0 0 0 1.5px rgba(20,17,13,.5); opacity:0; box-sizing:border-box; }
+#ripple { position:absolute; width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:23px; border:2.5px solid #F4AA22; opacity:0; box-sizing:border-box; }
+</style></head><body><div id="stage"><div id="cap"><div id="capN"></div><div id="capT"></div></div><div id="ripple"></div><div id="tap"></div></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (v) => Math.max(0, Math.min(1, v)), seg = (t, a, b) => clamp((t - a) / (b - a)), eo = (x) => 1 - Math.pow(1 - x, 3);
+window.render = (t, cfg) => {
+  let c = cfg.caps[0]; for (const k of cfg.caps) if (t >= k[0]) c = k;
+  $('capN').textContent = c[1]; $('capT').textContent = c[2];
+  $('cap').style.transform = `scale(${0.94 + 0.06 * eo(seg(t, c[0], c[0] + 0.25))})`;
+  let op = 0, s = 1, rip = -1, x = 0, y = 0;
+  for (const p of cfg.taps) {
+    if (t > p.t - 0.6 && t < p.t + 0.55) {
+      x = p.x; y = p.y;
+      const inP = seg(t, p.t - 0.6, p.t - 0.3);
+      op = eo(inP) * (1 - seg(t, p.t + 0.3, p.t + 0.55));
+      s = (1.35 - 0.35 * eo(inP)) * (Math.abs(t - p.t) < 0.1 ? 0.82 : 1);
+      if (t >= p.t) rip = seg(t, p.t, p.t + 0.5);
+    }
+  }
+  Object.assign($('tap').style, { left: x + 'px', top: y + 'px', opacity: op, transform: `scale(${s})` });
+  Object.assign($('ripple').style, { left: x + 'px', top: y + 'px', opacity: rip < 0 ? 0 : 0.9 * (1 - rip), transform: `scale(${1 + rip * 1.1})` });
+};
+document.fonts.ready.then(() => { window.ready = true; });
+</script></body></html>

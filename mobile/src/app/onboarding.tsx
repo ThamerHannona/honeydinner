@@ -6,16 +6,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Animated, { Easing, FadeIn, FadeInDown, FadeInRight, FadeOutLeft, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import * as Notifications from 'expo-notifications';
-import { ArrowLeft, BookOpen, Camera, Check, Globe, Heart, KeyRound, Leaf, Link2, Minus, Plus as PlusIcon, Receipt, Share2, ShoppingBasket, Sparkles, User, Users, Utensils } from 'lucide-react-native';
+import { ArrowLeft, BookMarked, Camera, Check, Heart, KeyRound, Leaf, Link2, Minus, Plus as PlusIcon, Receipt, Share2, ShoppingBasket, Sparkles, User, Users, Utensils } from 'lucide-react-native';
 import { useMutation } from '@tanstack/react-query';
 import { askGenieForRecipes, ideaToDraft, type GenieIdea } from '@/lib/services/genie-recipes';
 import { starterRecipes } from '@/lib/mock-data';
-import { Logo } from '@/components/brand';
+import { Logo, OfficialLogo, PLATFORM_COLOR, PlatformGlyph } from '@/components/brand';
 import { Confetti } from '@/components/confetti';
 import { RecipeImage } from '@/components/recipe-image';
 import { askForReviewOnce } from '@/lib/review';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
-import { SHARE_STEPS } from '@/components/onboarding-demos';
+import { ADD_TO_SHARE_STEPS, SHARE_STEPS } from '@/components/onboarding-demos';
 import { ShareVideo } from '@/components/share-video';
 import { GenieBubble, HardShadow, Highlight, PressableScale, Txt } from '@/components/ui';
 import { createKitchen, joinKitchen } from '@/lib/household';
@@ -23,9 +23,10 @@ import { DIETS } from '@/lib/services/genie-recipes';
 import { toast, useApp } from '@/lib/store';
 import { haptic } from '@/lib/theme';
 import type { Diet, RecipeLanguage } from '@/lib/types';
+import { NudgePreview } from '@/components/nudge-preview';
 
-type Step = 'welcome' | 'name' | 'goal' | 'sources' | 'taste' | 'save' | 'scan' | 'genie' | 'household' | 'nudges' | 'plus' | 'ready';
-const ALL_STEPS: Step[] = ['welcome', 'name', 'goal', 'sources', 'taste', 'save', 'scan', 'genie', 'household', 'nudges', 'plus', 'ready'];
+type Step = 'welcome' | 'name' | 'goal' | 'sources' | 'taste' | 'save' | 'addapp' | 'scan' | 'genie' | 'household' | 'nudges' | 'plus' | 'ready';
+const ALL_STEPS: Step[] = ['welcome', 'name', 'goal', 'sources', 'taste', 'save', 'addapp', 'scan', 'genie', 'household', 'nudges', 'plus', 'ready'];
 
 type Goal = 'save' | 'fridge' | 'decide' | 'healthy' | 'waste' | 'shop';
 const GOALS: { id: Goal; title: string; sub: string }[] = [
@@ -38,14 +39,33 @@ const GOALS: { id: Goal; title: string; sub: string }[] = [
 ];
 
 type Source = 'tiktok' | 'instagram' | 'web' | 'cookbook' | 'family' | 'screens';
-const SOURCES: { id: Source; title: string; emoji: string }[] = [
-  { id: 'tiktok', title: 'TikTok', emoji: '🎵' },
-  { id: 'instagram', title: 'Instagram', emoji: '📸' },
-  { id: 'web', title: 'Recipe websites', emoji: '🌐' },
-  { id: 'cookbook', title: 'Cookbooks', emoji: '📚' },
-  { id: 'family', title: 'Family recipes', emoji: '👵' },
-  { id: 'screens', title: 'Screenshots', emoji: '📱' },
+const SOURCES: { id: Source; title: string }[] = [
+  { id: 'tiktok', title: 'TikTok' },
+  { id: 'instagram', title: 'Instagram' },
+  { id: 'web', title: 'Recipe websites' },
+  { id: 'cookbook', title: 'Cookbooks' },
+  { id: 'family', title: 'Family recipes' },
+  { id: 'screens', title: 'Screenshots' },
 ];
+
+const SOURCE_ICON = 54;
+
+/**
+ * Recipe-source icons: the real TikTok and Instagram app logos, and for the rest
+ * the icons the app already uses for those sources (web and photo platform badges,
+ * the cookbook bookmark from the recipe page, the household icon).
+ */
+function SourceIcon({ id }: { id: Source }) {
+  const { C } = useTheme();
+  if (id === 'tiktok' || id === 'instagram') return <OfficialLogo platform={id} size={SOURCE_ICON} />;
+  const tile = (bg: string, child: React.ReactNode) => (
+    <View style={{ width: SOURCE_ICON, height: SOURCE_ICON, borderRadius: 14, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>{child}</View>
+  );
+  if (id === 'web') return tile(PLATFORM_COLOR.web, <PlatformGlyph platform="web" size={30} />);
+  if (id === 'screens') return tile(PLATFORM_COLOR.photo, <PlatformGlyph platform="photo" size={30} />);
+  if (id === 'cookbook') return tile(C.creamDeep, <BookMarked size={30} color={C.ink} />);
+  return tile(C.creamDeep, <Users size={30} color={C.ink} />);
+}
 
 const DEMO_STAGES = ['Watching the video…', 'Reading the caption and on-screen text…', 'Writing clean, numbered steps…', 'Done!'];
 
@@ -119,7 +139,8 @@ export default function Onboarding() {
     setTimeout(() => {
       const sample = starterRecipes()[0];
       if (sample) {
-        const copy = { ...sample, id: `${sample.id}-demo` };
+        // The demo "import" becomes the user's own recipe (not a Sample), so it counts as their first.
+        const copy = { ...sample, id: `demo-${sample.id.replace(/^sample-/, '')}`, saved: true, importedAt: new Date().toISOString() };
         if (!useApp.getState().recipes.some((r) => r.id === copy.id)) useApp.setState((st) => ({ recipes: [copy, ...st.recipes] }));
       }
       setDemo('idle');
@@ -220,6 +241,7 @@ export default function Onboarding() {
       household: 'Last step with people in it. Ending the “I dunno, what do YOU want?” debate since 2026.',
       taste: 'No judgment. Okay — a little judgment for pineapple on pizza.',
       save: newRecipe ? `“${newRecipe.title}”! Excellent taste. I’m saving that one to my brag folder.` : 'Go find a dinner on TikTok or Instagram. I’ll wait. I’m very good at waiting. I live in a fridge.',
+      addapp: 'Do this once and I’m always one tap away. Like the snack shelf in the door.',
       scan: scannedCount ? `${scannedCount} things! ${pantry.slice(0, 2).map((p) => p.name).join(' and ')}… and hope. Workable.` : 'Show me the fridge. I promise not to comment on the mystery container. Much.',
       genie: idea ? (ideaSaved ? 'Locked in. Look at us, deciding dinner like adults.' : 'Fresh from my brain. Want it tonight?') : 'Watch this. I’ll make dinner out of what you’ve got.',
       nudges: 'Only for emergencies. Like wilting cilantro.',
@@ -327,15 +349,15 @@ export default function Onboarding() {
     body = (
       <View>
         <Heading eyebrow="YOUR RECIPES" title="Where do your recipes" hl="usually come from?" />
-        <View className="flex-row flex-wrap" style={{ gap: 10 }}>
+        <View className="flex-row flex-wrap" style={{ gap: 8 }}>
           {SOURCES.map((src) => {
             const on = sources.includes(src.id);
             return (
               <PressableScale key={src.id} testID={`onboarding-source-${src.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={{ width: '48%' }}
                 onPress={() => { haptic.select(); setSources(on ? sources.filter((x) => x !== src.id) : [...sources, src.id]); }}>
-                <View className="items-center rounded-[22px] py-5" style={{ backgroundColor: on ? C.honey : C.paper, borderWidth: 1.5, borderColor: on ? C.ink : C.hairline }}>
-                  <Txt className="text-[28px]">{src.emoji}</Txt>
-                  <Txt weight="extrabold" className="mt-1.5 text-[15px]" style={{ color: on ? C.onHoney : C.ink }}>{src.title}</Txt>
+                <View className="items-center rounded-[22px] py-2.5" style={{ backgroundColor: on ? C.honey : C.paper, borderWidth: 1.5, borderColor: on ? C.ink : C.hairline }}>
+                  <View style={{ width: SOURCE_ICON, height: SOURCE_ICON, alignItems: 'center', justifyContent: 'center' }}><SourceIcon id={src.id} /></View>
+                  <Txt weight="extrabold" className="mt-1 text-[15px]" style={{ color: on ? C.onHoney : C.ink }}>{src.title}</Txt>
                   {on ? <View className="absolute right-3 top-3"><Check size={16} color={C.onHoney} strokeWidth={3} /></View> : null}
                 </View>
               </PressableScale>
@@ -538,7 +560,7 @@ export default function Onboarding() {
             </View>
           ))}
         </View>
-        <PressableScale testID="onboarding-how-add" accessibilityRole="button" accessibilityLabel="How to add Honey, Dinner? to the share menu" onPress={() => router.push('/how-to-share')}>
+        <PressableScale testID="onboarding-how-add" accessibilityRole="button" accessibilityLabel="How to add Honey, Dinner? to the share menu" onPress={() => go('addapp')}>
           <Txt weight="extrabold" className="mt-4 text-[14px]" style={{ color: C.leafDark, textDecorationLine: 'underline' }}>Don’t see Honey, Dinner? in the share menu? Watch how ›</Txt>
         </PressableScale>
         <Txt label weight="extrabold" className="mb-2 mt-5 text-[12px]" style={{ color: C.leafDark, letterSpacing: 1.2 }}>OR PASTE A LINK</Txt>
@@ -551,13 +573,37 @@ export default function Onboarding() {
       </View>
     );
     footer = newRecipe
-      ? primary('Next: your fridge', next, { testID: 'onboarding-save-next' })
+      ? primary('Next', next, { testID: 'onboarding-save-next' })
       : (
         <View style={{ gap: 4 }}>
           {primary(plat === 'tiktok' ? 'Open TikTok' : 'Open Instagram', () => { haptic.tap(); const app = plat === 'tiktok' ? 'snssdk1233://' : 'instagram://'; const web = plat === 'tiktok' ? 'https://www.tiktok.com/search?q=easy%20dinner%20recipe' : 'https://www.instagram.com/explore/tags/dinnerrecipe/'; void Linking.openURL(app).catch(() => Linking.openURL(web)); }, { testID: 'onboarding-open-app' })}
           {secondary('Not now — show me a quick demo', runDemo, 'onboarding-demo-import')}
         </View>
       );
+  }
+
+  if (step === 'addapp') {
+    body = (
+      <View>
+        <Heading eyebrow="ONE-TIME SETUP" title="Add Honey, Dinner?" hl="to your share sheet." />
+        <ShareVideo platform="add" />
+        <View className="mt-4 w-full" style={{ gap: 10 }} testID="onboarding-addapp-steps">
+          {ADD_TO_SHARE_STEPS.map((t, i) => (
+            <View key={t} className="flex-row items-start" style={{ gap: 10 }}>
+              <View className="mt-0.5 h-6 w-6 items-center justify-center rounded-full" style={{ backgroundColor: C.ink }}><Txt weight="extrabold" style={{ color: C.cream, fontSize: 12 }}>{i + 1}</Txt></View>
+              <Txt weight="semibold" className="flex-1 text-[14px] leading-[20px]">{t}</Txt>
+            </View>
+          ))}
+        </View>
+        <Txt weight="semibold" className="mt-4 text-[13px]" style={{ color: C.inkSoft }}>You only do this once. iPhone remembers it for every app.</Txt>
+      </View>
+    );
+    footer = (
+      <View style={{ gap: 4 }}>
+        {primary('Done, it’s in my share sheet', next, { testID: 'onboarding-addapp-done' })}
+        {secondary('Skip, I already see it', next, 'onboarding-addapp-skip')}
+      </View>
+    );
   }
 
   if (step === 'scan') {
@@ -625,11 +671,7 @@ export default function Onboarding() {
     body = (
       <View className="items-center">
         <Heading eyebrow="ONE LAST THING" title="Can I give you" hl="a little nudge?" />
-        <View className="mt-2 w-full rounded-3xl p-4" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }}>
-          <Txt weight="extrabold" className="text-[15px]">🥬 Use your spinach today</Txt>
-          <Txt weight="semibold" className="mt-1 text-[13px]" style={{ color: C.inkSoft }}>FridgeGenie: “Spinach Omelette” uses it up. Tap for ideas.</Txt>
-        </View>
-        <Txt weight="semibold" className="mt-4 text-center text-[14px]" style={{ color: C.inkSoft }}>One gentle note at 4:30 pm when food is about to go off. No spam. Pinky promise.</Txt>
+        <NudgePreview quip={genieSays.nudges} />
       </View>
     );
     footer = (
@@ -685,9 +727,11 @@ export default function Onboarding() {
       <KeyboardAwareScrollView bottomOffset={130} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingTop: 14, paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
         <Animated.View key={step} entering={reduced ? undefined : FadeInRight.springify().damping(18)} exiting={reduced ? undefined : FadeOutLeft.duration(140)} style={{ flexGrow: 1 }}>
           {body}
+          {step === 'nudges' ? null /* NudgePreview shows its own smaller note */ : (
           <Animated.View key={`g-${step}-${genieSays[step].length}`} entering={reduced ? undefined : FadeIn.delay(200).duration(300)} style={{ marginTop: 18 }}>
             <GenieBubble testID="onboarding-genie-says" text={genieSays[step]} />
           </Animated.View>
+          )}
         </Animated.View>
       </KeyboardAwareScrollView>
 
