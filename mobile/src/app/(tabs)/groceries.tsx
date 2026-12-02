@@ -239,8 +239,9 @@ export default function GroceriesScreen() {
             const lines = groceries.filter((g) => !g.checked).map((g) => `${g.qty ? `${g.qty}${g.unit ? ` ${g.unit}` : ''} ` : ''}${g.name}`).join('\n');
             await Clipboard.setStringAsync(lines);
             haptic.success();
-            toast('List copied. Search or paste each item in Walmart.');
-            void Linking.openURL('https://www.walmart.com/cp/grocery/1242619').catch(() => {});
+            toast('List copied. Walmart opens on your first item; paste or search the rest.');
+            const first = groceries.find((g) => !g.checked)?.name ?? 'groceries';
+            void Linking.openURL(`https://www.walmart.com/search?q=${encodeURIComponent(first)}`).catch(() => {});
           }}>
             <View className="mb-3 h-12 flex-row items-center justify-center rounded-full" style={{ gap: 8, backgroundColor: '#0071DC' }}>
               <Txt style={{ fontSize: 16 }}>🛒</Txt>

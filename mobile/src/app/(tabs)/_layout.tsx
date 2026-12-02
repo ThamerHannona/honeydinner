@@ -128,7 +128,7 @@ export default function TabLayout() {
   const reduced = useReducedMotion();
   if (!onboarded) return <Redirect href="/onboarding" />;
   return (
-    <Tabs tabBar={(props) => <DinnerTabBar {...props} />} screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'shift', transitionSpec: { animation: 'timing', config: { duration: 190, easing: Easing.out(Easing.cubic) } }, lazy: false, freezeOnBlur: true, sceneStyle: { backgroundColor: C.cream } }}>
+    <Tabs tabBar={(props) => <DinnerTabBar {...props} />} screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'shift', transitionSpec: { animation: 'timing', config: { duration: 190, easing: Easing.out(Easing.cubic) } }, lazy: false, sceneStyle: { backgroundColor: C.cream } }}>
       <Tabs.Screen name="index" options={{ title: 'Tonight' }} />
       <Tabs.Screen name="recipes" options={{ title: 'Recipes' }} />
       <Tabs.Screen name="pantry" options={{ title: 'Kitchen' }} />

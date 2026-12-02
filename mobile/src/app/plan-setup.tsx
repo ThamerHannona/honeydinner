@@ -92,7 +92,7 @@ export default function PlanSetup() {
     setPrefs((p) => {
       const list = p[key] as unknown as T[];
       const on = list.includes(id);
-      if (!on && max && list.length >= max) { haptic.warning(); return p; }
+      if (!on && max && list.length >= max) { haptic.warning(); toast(`Pick up to ${max}. Tap one to unpick it first.`); return p; }
       return { ...p, [key]: on ? list.filter((x) => x !== id) : [...list, id] };
     });
   };

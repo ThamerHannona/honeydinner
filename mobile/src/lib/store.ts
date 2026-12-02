@@ -341,6 +341,8 @@ export const useApp = create<AppState>()(
             if (idx >= 0) {
               // Merge duplicates across recipes
               const cur = list[idx];
+              // Same recipe already on the list (e.g. "Shop for meals" tapped twice): don't double it.
+              if (recipeId && cur.recipeIds.includes(recipeId)) continue;
               const sameUnit = cur.unit === ing.unit && cur.qty !== null && ing.qty !== null;
               list[idx] = {
                 ...cur,

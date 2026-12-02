@@ -69,7 +69,13 @@ export function addPlanToGroceries(entries: PlanEntry[]): { added: number; meals
     const k = people && r.servings ? people / r.servings : 1;
     const need = r.ingredients
       .filter((i) => i.name.trim() && !pantryHas(st.pantry, i.name))
-      .map((i) => (k !== 1 && i.qty != null ? { ...i, qty: Math.round(i.qty * k * 100) / 100 } : i));
+      .map((i) => {
+        if (k === 1 || i.qty == null) return i;
+        const q = i.qty * k;
+        // Things you buy whole (cloves, cans, fillets, eggs…) round up; measured amounts round to a quarter.
+        const whole = !i.unit || /^(clove|cloves|can|cans|piece|pieces|fillet|fillets|slice|slices|head|heads|bunch|bunches|egg|eggs|pack|packs|jar|jars|large|medium|small|whole|stalk|stalks|sprig|sprigs)$/i.test(i.unit.trim());
+        return { ...i, qty: whole ? Math.ceil(q - 0.05) : Math.round(q * 4) / 4 };
+      });
     if (!need.length) continue;
     meals += 1;
     added += useApp.getState().addToGroceries(need, r.id);
