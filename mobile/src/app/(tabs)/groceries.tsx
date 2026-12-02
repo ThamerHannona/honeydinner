@@ -9,6 +9,7 @@ import { namesMatch, pantryHas, todayKey } from '@/lib/kitchen';
 import { findRecipe } from '@/lib/catalog';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
+import * as Clipboard from 'expo-clipboard';
 import { instacartLink, instacartReady } from '@/lib/services/instacart';
 import { ScreenHeader } from '@/components/app';
 import { PressableScale, Txt, HardShadow } from '@/components/ui';
@@ -42,6 +43,7 @@ export default function GroceriesScreen() {
     onSuccess: (url) => { haptic.success(); void Linking.openURL(url).catch(() => WebBrowser.openBrowserAsync(url)); },
     onError: (e) => toast((e as Error).message),
   });
+  const shopsWalmart = useApp((s) => !!s.planPrefs?.stores.includes('walmart'));
   const planAll = useApp((s) => s.plan);
   const pantryNow = useApp((s) => s.pantry);
   const upcomingPlan = useMemo(() => {
@@ -228,6 +230,20 @@ export default function GroceriesScreen() {
             <View className="mb-3 h-12 flex-row items-center justify-center rounded-full" style={{ gap: 8, backgroundColor: '#0AAD0A' }}>
               <Txt style={{ fontSize: 16 }}>🥕</Txt>
               <Txt weight="extrabold" style={{ fontSize: 15, color: '#FFFFFF' }}>{order.isPending ? 'Building your cart…' : `Get ${remaining} item${remaining === 1 ? '' : 's'} delivered with Instacart`}</Txt>
+            </View>
+          </PressableScale>
+        ) : null}
+        {remaining > 0 && !storeMode && shopsWalmart ? (
+          <PressableScale testID="groceries-walmart" accessibilityRole="button" accessibilityLabel="Copy the list and open Walmart" onPress={async () => {
+            const lines = groceries.filter((g) => !g.checked).map((g) => `${g.qty ? `${g.qty}${g.unit ? ` ${g.unit}` : ''} ` : ''}${g.name}`).join('\n');
+            await Clipboard.setStringAsync(lines);
+            haptic.success();
+            toast('List copied. Search or paste each item in Walmart.');
+            void Linking.openURL('https://www.walmart.com/cp/grocery/1242619').catch(() => {});
+          }}>
+            <View className="mb-3 h-12 flex-row items-center justify-center rounded-full" style={{ gap: 8, backgroundColor: '#0071DC' }}>
+              <Txt style={{ fontSize: 16 }}>🛒</Txt>
+              <Txt weight="extrabold" style={{ fontSize: 15, color: '#FFFFFF' }}>Shop {remaining} item{remaining === 1 ? '' : 's'} at Walmart</Txt>
             </View>
           </PressableScale>
         ) : null}

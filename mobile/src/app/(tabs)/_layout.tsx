@@ -1,10 +1,10 @@
 import { useTheme } from '@/lib/theme-context';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { Redirect, Tabs, router } from 'expo-router';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Book, Home, List, Plus, Refrigerator } from 'lucide-react-native';
 import { HardShadow, PressableScale, Txt } from '@/components/ui';
 import { useApp } from '@/lib/store';
@@ -17,105 +17,19 @@ const ITEMS = [
   { name: 'groceries', title: 'List', testID: 'tab-groceries', Icon: List },
 ];
 
-// Cartoony springs: squash on touch, boing on release, settle with a wobble.
-const squash = { damping: 14, stiffness: 700, mass: 0.4 };
-const boing = { damping: 7, stiffness: 380, mass: 0.6 };
-const settle = { damping: 11, stiffness: 260, mass: 0.7 };
+// Crisp motion: a single honey pill glides between tabs. The leading edge moves first and the trailing
+// edge catches up, so it stretches like a drop of honey, then settles with no wobble.
+const lead = { damping: 30, stiffness: 520, mass: 0.7 };
+const trail = { damping: 30, stiffness: 300, mass: 0.8 };
+const crisp = { duration: 170, easing: Easing.out(Easing.cubic) };
 
-type Personality = 'hop' | 'flip' | 'shake' | 'tick';
-const PERSONALITY: Record<string, Personality> = { index: 'hop', recipes: 'flip', pantry: 'shake', groceries: 'tick' };
-
-function Sparks({ fire, color }: { fire: number; color: string }) {
-  const t = useSharedValue(0);
-  useEffect(() => {
-    if (!fire) return;
-    t.value = 0;
-    t.value = withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) });
-  }, [fire, t]);
-  return (
-    <>
-      {[0, 1, 2, 3, 4].map((i) => {
-        const angle = (-160 + i * 35) * (Math.PI / 180);
-        // eslint-disable-next-line react-hooks/rules-of-hooks
-        const style = useAnimatedStyle(() => ({
-          opacity: t.value > 0 && t.value < 1 ? 1 - t.value : 0,
-          transform: [
-            { translateX: Math.cos(angle) * 22 * t.value },
-            { translateY: Math.sin(angle) * 22 * t.value - 4 },
-            { scale: 1 - t.value * 0.6 },
-          ],
-        }));
-        return <Animated.View key={i} pointerEvents="none" style={[{ position: 'absolute', top: 10, width: i % 2 ? 4 : 5, height: i % 2 ? 4 : 5, borderRadius: 3, backgroundColor: color }, style]} />;
-      })}
-    </>
-  );
-}
-
-function TabItem({
-  item,
-  active,
-  onPress,
-}: {
-  item: (typeof ITEMS)[number];
-  active: boolean;
-  onPress: () => void;
-}) {
+function TabItem({ item, active, onPress, onLayout }: { item: (typeof ITEMS)[number]; active: boolean; onPress: () => void; onLayout: (x: number, w: number) => void }) {
   const { C } = useTheme();
-  const personality = PERSONALITY[item.name] ?? 'hop';
-  const sx = useSharedValue(active ? 1.06 : 1);
-  const sy = useSharedValue(active ? 1.06 : 1);
-  const ty = useSharedValue(active ? -2 : 0);
-  const rot = useSharedValue(0);
-  const blob = useSharedValue(active ? 1 : 0);
-  const [fire, setFire] = useState(0);
-  const wasActive = useRef(active);
-
-  const celebrate = () => {
-    sx.value = withSequence(withSpring(1.22, boing), withSpring(1.06, settle));
-    sy.value = withSequence(withSpring(1.2, boing), withSpring(1.06, settle));
-    switch (personality) {
-      case 'hop':
-        ty.value = withSequence(withTiming(-11, { duration: 140, easing: Easing.out(Easing.quad) }), withSpring(-2, boing));
-        break;
-      case 'flip':
-        rot.value = withSequence(withTiming(10, { duration: 90 }), withTiming(-10, { duration: 100 }), withSpring(0, boing));
-        ty.value = withSequence(withTiming(-7, { duration: 120 }), withSpring(-2, settle));
-        break;
-      case 'shake':
-        rot.value = withSequence(withTiming(-14, { duration: 70 }), withTiming(12, { duration: 80 }), withTiming(-8, { duration: 80 }), withTiming(5, { duration: 80 }), withSpring(0, settle));
-        ty.value = withSpring(-2, settle);
-        break;
-      case 'tick':
-        rot.value = withSequence(withTiming(-18, { duration: 110 }), withSpring(0, boing));
-        ty.value = withSequence(withTiming(-6, { duration: 110 }), withSpring(-2, settle));
-        break;
-    }
-    blob.value = 0;
-    blob.value = withSpring(1, boing);
-    setFire((n) => n + 1);
-  };
-
-  useEffect(() => {
-    if (active && !wasActive.current) celebrate();
-    if (!active && wasActive.current) {
-      sx.value = withSpring(1, settle);
-      sy.value = withSpring(1, settle);
-      ty.value = withSpring(0, settle);
-      blob.value = withTiming(0, { duration: 160 });
-    }
-    wasActive.current = active;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active]);
-
-  const iconStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: ty.value }, { rotate: `${rot.value}deg` }, { scaleX: sx.value }, { scaleY: sy.value }],
-  }));
-  const blobStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(1, Math.max(0, blob.value)),
-    transform: [{ scaleX: Math.min(1.08, 0.5 + blob.value * 0.5) }, { scaleY: Math.min(1.08, 0.5 + blob.value * 0.5) }],
-  }));
-  const labelStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 + Math.min(1, blob.value) * 0.04 }] }));
-
+  const on = useSharedValue(active ? 1 : 0);
+  const press = useSharedValue(1);
+  useEffect(() => { on.value = withTiming(active ? 1 : 0, crisp); }, [active, on]);
+  const iconStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -2 * on.value }, { scale: press.value * (1 + 0.08 * on.value) }] }));
+  const labelStyle = useAnimatedStyle(() => ({ opacity: 0.72 + 0.28 * on.value }));
   return (
     <Pressable
       testID={item.testID}
@@ -124,35 +38,15 @@ function TabItem({
       accessibilityState={{ selected: active }}
       className="flex-1 items-center justify-center"
       style={{ minHeight: 44 }}
-      onPressIn={() => {
-        haptic.select();
-        // squish like a marshmallow
-        sx.value = withSpring(1.18, squash);
-        sy.value = withSpring(0.8, squash);
-        ty.value = withSpring(3, squash);
-      }}
-      onPressOut={() => {
-        if (active) {
-          // already here: a little wobble so it still feels alive
-          sx.value = withSequence(withSpring(1.14, boing), withSpring(1.06, settle));
-          sy.value = withSequence(withSpring(1.14, boing), withSpring(1.06, settle));
-          ty.value = withSpring(-2, settle);
-          rot.value = withSequence(withTiming(-6, { duration: 70 }), withSpring(0, boing));
-        }
-      }}
-      onPress={() => {
-        if (!active) haptic.tap();
-        onPress();
-      }}
+      onLayout={(e) => onLayout(e.nativeEvent.layout.x, e.nativeEvent.layout.width)}
+      onPressIn={() => { press.value = withTiming(0.88, { duration: 90, easing: Easing.out(Easing.quad) }); }}
+      onPressOut={() => { press.value = withSpring(1, lead); }}
+      onPress={() => { haptic.select(); onPress(); }}
     >
-      <View style={{ alignItems: 'center', gap: 4 }}>
-        <View style={{ alignItems: 'center', justifyContent: 'center', width: 54, height: 32 }}>
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: 52, height: 30, borderRadius: 15, backgroundColor: C.honeySoft ?? C.honey }, blobStyle]} />
-          <Sparks fire={fire} color={C.honey} />
-          <Animated.View style={iconStyle}>
-            <item.Icon size={23} strokeWidth={active ? 2.1 : 1.8} color={active ? C.ink : C.muted} fill={active ? C.honey : C.transparent} />
-          </Animated.View>
-        </View>
+      <View style={{ alignItems: 'center', gap: 3 }}>
+        <Animated.View style={[{ width: 54, height: 32, alignItems: 'center', justifyContent: 'center' }, iconStyle]}>
+          <item.Icon size={23} strokeWidth={active ? 2.2 : 1.8} color={active ? C.ink : C.muted} fill={active ? C.honey : C.transparent} />
+        </Animated.View>
         <Animated.View style={labelStyle}>
           <Txt weight={active ? 'extrabold' : 'semibold'} style={{ fontSize: 11, color: active ? C.ink : C.muted }}>{item.title}</Txt>
         </Animated.View>
@@ -165,37 +59,64 @@ function DinnerTabBar({ state, navigation }: BottomTabBarProps) {
   const { C } = useTheme();
   const insets = useSafeAreaInsets();
   const bottom = Math.max(insets.bottom, Platform.OS === 'web' ? 12 : 8);
+  const slots = useRef<Record<string, { x: number; w: number }>>({});
+  const left = useSharedValue(-1);
+  const right = useSharedValue(-1);
+  const fab = useSharedValue(0);
+  const activeName = state.routes[state.index]?.name ?? 'index';
+  const PILL = 52;
+  const place = (name: string, animate: boolean) => {
+    const slot = slots.current[name];
+    if (!slot) return;
+    const l = slot.x + (slot.w - PILL) / 2;
+    const r = l + PILL;
+    if (!animate || left.value < 0) { left.value = l; right.value = r; return; }
+    const forward = l > left.value;
+    left.value = withSpring(l, forward ? trail : lead);
+    right.value = withSpring(r, forward ? lead : trail);
+  };
+  useEffect(() => { place(activeName, true); }, [activeName]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pillStyle = useAnimatedStyle(() => ({ opacity: left.value < 0 ? 0 : 1, transform: [{ translateX: left.value }], width: Math.max(PILL * 0.6, right.value - left.value) }));
+  const fabStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${fab.value * 90}deg` }, { scale: 1 - fab.value * 0.06 }] }));
+
   return (
     <View testID="dinner-tab-bar" className="border-t border-ink bg-cream" style={{ borderTopWidth: 0.5, borderTopColor: C.hairline, paddingLeft: Math.max(12, insets.left), paddingRight: Math.max(12, insets.right), paddingBottom: bottom, paddingTop: 8, height: 58 + bottom }}>
       <View className="flex-1 flex-row items-center">
-      {ITEMS.map((item, index) => {
-        const route = state.routes.find((r) => r.name === item.name);
-        if (!route) return null;
-        const active = state.routes[state.index]?.key === route.key;
-        return (
-          <React.Fragment key={item.name}>
-            {index === 2 ? (
-              <View className="items-center" style={{ width: 72 }}>
-                <PressableScale testID="fab-add" accessibilityRole="button" accessibilityLabel="Add recipe or scan your kitchen" onPress={() => router.push('/add-sheet')} style={{ marginTop: -27 }}>
-                  <HardShadow radius={shape.pill} x={offsets.fab.x} y={offsets.fab.y}>
-                    <View className="items-center justify-center rounded-full bg-honey" style={{ width: shape.fab, height: shape.fab, borderWidth: shape.border, borderColor: C.ink }}>
-                      <Plus size={29} strokeWidth={2} color={C.onHoney} />
-                    </View>
-                  </HardShadow>
-                </PressableScale>
-              </View>
-            ) : null}
-            <TabItem
-              item={item}
-              active={active}
-              onPress={() => {
-                const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-                if (!active && !event.defaultPrevented) navigation.navigate(route.name, route.params);
-              }}
-            />
-          </React.Fragment>
-        );
-      })}
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 2, left: 0, height: 32, borderRadius: 16, backgroundColor: C.honeySoft ?? C.honey }, pillStyle]} />
+        {ITEMS.map((item, index) => {
+          const route = state.routes.find((r) => r.name === item.name);
+          if (!route) return null;
+          const active = state.routes[state.index]?.key === route.key;
+          return (
+            <React.Fragment key={item.name}>
+              {index === 2 ? (
+                <View className="items-center" style={{ width: 72 }}>
+                  <PressableScale testID="fab-add" accessibilityRole="button" accessibilityLabel="Add recipe or scan your kitchen" haptics={false} scaleTo={0.9}
+                    onPress={() => {
+                      haptic.medium();
+                      fab.value = withSequence(withTiming(1, { duration: 160, easing: Easing.out(Easing.cubic) }), withTiming(0, { duration: 260, easing: Easing.inOut(Easing.cubic) }));
+                      router.push('/add-sheet');
+                    }} style={{ marginTop: -27 }}>
+                    <HardShadow radius={shape.pill} x={offsets.fab.x} y={offsets.fab.y}>
+                      <View className="items-center justify-center rounded-full bg-honey" style={{ width: shape.fab, height: shape.fab, borderWidth: shape.border, borderColor: C.ink }}>
+                        <Animated.View style={fabStyle}><Plus size={29} strokeWidth={2} color={C.onHoney} /></Animated.View>
+                      </View>
+                    </HardShadow>
+                  </PressableScale>
+                </View>
+              ) : null}
+              <TabItem
+                item={item}
+                active={active}
+                onLayout={(x, w) => { slots.current[item.name] = { x, w }; if (item.name === activeName) place(item.name, false); }}
+                onPress={() => {
+                  const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+                  if (!active && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+                }}
+              />
+            </React.Fragment>
+          );
+        })}
       </View>
     </View>
   );
@@ -204,9 +125,10 @@ function DinnerTabBar({ state, navigation }: BottomTabBarProps) {
 export default function TabLayout() {
   const { C } = useTheme();
   const onboarded = useApp((s) => s.onboarded);
+  const reduced = useReducedMotion();
   if (!onboarded) return <Redirect href="/onboarding" />;
   return (
-    <Tabs tabBar={(props) => <DinnerTabBar {...props} />} screenOptions={{ headerShown: false, animation: 'none', lazy: false, sceneStyle: { backgroundColor: C.cream } }}>
+    <Tabs tabBar={(props) => <DinnerTabBar {...props} />} screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'shift', transitionSpec: { animation: 'timing', config: { duration: 190, easing: Easing.out(Easing.cubic) } }, lazy: false, freezeOnBlur: true, sceneStyle: { backgroundColor: C.cream } }}>
       <Tabs.Screen name="index" options={{ title: 'Tonight' }} />
       <Tabs.Screen name="recipes" options={{ title: 'Recipes' }} />
       <Tabs.Screen name="pantry" options={{ title: 'Kitchen' }} />

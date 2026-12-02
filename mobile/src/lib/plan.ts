@@ -64,7 +64,12 @@ export function addPlanToGroceries(entries: PlanEntry[]): { added: number; meals
   for (const e of entries) {
     const r = findRecipe(e.recipeId);
     if (!r) continue;
-    const need = r.ingredients.filter((i) => i.name.trim() && !pantryHas(st.pantry, i.name));
+    // Shop for the household size from the Magic Meal Plan answers, not the recipe's default servings.
+    const people = st.planPrefs?.people;
+    const k = people && r.servings ? people / r.servings : 1;
+    const need = r.ingredients
+      .filter((i) => i.name.trim() && !pantryHas(st.pantry, i.name))
+      .map((i) => (k !== 1 && i.qty != null ? { ...i, qty: Math.round(i.qty * k * 100) / 100 } : i));
     if (!need.length) continue;
     meals += 1;
     added += useApp.getState().addToGroceries(need, r.id);

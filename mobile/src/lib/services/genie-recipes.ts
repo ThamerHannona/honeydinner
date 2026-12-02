@@ -1,3 +1,4 @@
+import { useApp } from '@/lib/store';
 import type { Diet, PantryItem, RecipeDraft } from '@/lib/types';
 import { plusErrorFromResponse, plusHeaders } from '@/lib/plus';
 
@@ -53,7 +54,10 @@ export async function askGenieForRecipes(opts: { diets: Diet[]; pantry: PantryIt
       onboarding: !!opts.onboarding,
       must: opts.must ?? [],
       only: !!opts.only,
-      request: opts.request ?? '',
+      request: [opts.request ?? '', (() => {
+        const a = useApp.getState().planPrefs?.allergies ?? [];
+        return a.length ? `Allergies in this household (never use these, not even as a garnish): ${a.join(', ')}.` : '';
+      })()].filter(Boolean).join(' '),
       macros: opts.macros ?? {},
       diets: opts.diets,
       servings: opts.servings,

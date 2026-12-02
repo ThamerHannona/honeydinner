@@ -46,7 +46,7 @@ function RootLayoutNav() {
   }, []);
   const base = isDark ? DarkTheme : DefaultTheme;
   const navigationTheme = { ...base, colors: { ...base.colors, background: C.cream, card: C.cream, primary: C.leaf, text: C.ink, border: C.hairline, notification: C.alert } };
-  const animation = reducedMotion ? 'none' : Platform.OS === 'android' ? 'fade_from_bottom' : 'slide_from_right';
+  const animation = reducedMotion ? 'none' : Platform.OS === 'android' ? 'fade_from_bottom' : 'default'; // iOS: native push with parallax + edge shadow
   const sheet = { presentation: 'formSheet' as const, sheetGrabberVisible: true, headerShown: false, contentStyle: { backgroundColor: C.cream } };
   return (
     <NavigationThemeProvider value={navigationTheme}>
@@ -72,6 +72,7 @@ function RootLayoutNav() {
         <Stack.Screen name="profile" options={{ presentation: 'modal' }} />
         <Stack.Screen name="plus" options={{ presentation: 'modal' }} />
         <Stack.Screen name="plan" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="plan-setup" options={{ presentation: 'fullScreenModal', animation: reducedMotion ? 'none' : 'fade_from_bottom' }} />
         <Stack.Screen name="plan-add" options={{ ...sheet, sheetAllowedDetents: [0.6, 0.92] }} />
         <Stack.Screen name="cookbook-pick" options={{ ...sheet, sheetAllowedDetents: [0.6, 0.9] }} />
         <Stack.Screen name="cookbook-edit" options={{ ...sheet, sheetAllowedDetents: [0.45] }} />

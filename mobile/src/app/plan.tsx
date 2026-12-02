@@ -22,6 +22,7 @@ export default function PlanScreen() {
   const plan = useApp((s) => s.plan);
   const pantry = useApp((s) => s.pantry);
   const removeFromPlan = useApp((s) => s.removeFromPlan);
+  const hasPrefs = useApp((s) => !!s.planPrefs);
   const [offset, setOffset] = useState<number>(() => (new Date().getDay() === 0 || new Date().getDay() === 6 ? 1 : 0)); // on weekends, plan the coming week
   const [burst, setBurst] = useState<number>(0);
   const [extraSlots, setExtraSlots] = useState<boolean>(false);
@@ -85,6 +86,18 @@ export default function PlanScreen() {
           </PressableScale>
         </View>
 
+        <PressableScale testID="plan-magic" accessibilityRole="button" accessibilityLabel="Magic Meal Plan: answer a few questions and get a full week" onPress={() => { haptic.medium(); router.push('/plan-setup'); }}>
+          <HardShadow color={C.ink} radius={26}>
+            <View className="mb-3 flex-row items-center rounded-[26px] p-4" style={{ backgroundColor: C.leaf, borderWidth: 1.5, borderColor: C.ink, gap: 12 }}>
+              <Txt style={{ fontSize: 28 }}>✨</Txt>
+              <View className="flex-1">
+                <Txt weight="extrabold" style={{ fontSize: 16, color: C.cream }}>{hasPrefs ? 'Magic Meal Plan: build my week' : 'Magic Meal Plan'}</Txt>
+                <Txt weight="semibold" style={{ fontSize: 13, color: C.cream, opacity: 0.9 }}>{hasPrefs ? 'Uses your answers. Swap any night, then shop in one tap.' : 'Answer 10 quick questions. Get a whole week of dinners and the shopping list.'}</Txt>
+              </View>
+            </View>
+          </HardShadow>
+        </PressableScale>
+        <View className="h-2" />
         {emptyDinners > 0 ? (
           <PressableScale testID="plan-autofill" accessibilityRole="button" accessibilityLabel="Let FridgeGenie plan the empty dinners" onPress={fill}>
             <View className="mb-4 flex-row items-center rounded-3xl p-4" style={{ backgroundColor: C.honey, borderWidth: 1.5, borderColor: C.ink, gap: 12 }}>

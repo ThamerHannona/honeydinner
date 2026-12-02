@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { todayKey, aisleToLocation, checkOffBoughtGroceries, daysFromNow, defaultShelfLife, formatQty, guessAisle, guessEmoji, mergeIngredients, namesMatch } from './kitchen';
 import type { UnitSystem } from './units';
+import type { PlanPrefs } from './magic-plan';
 import { createMockData, ME_ID, MOCK_DATA_VERSION, SEED_RECIPE_IDS, starterRecipes } from './mock-data';
 import type {
   DetectedItem,
@@ -57,6 +58,8 @@ interface AppState {
   cookbooks: Cookbook[];
   units: UnitSystem;
   setUnits: (u: UnitSystem) => void;
+  planPrefs: PlanPrefs | null;
+  setPlanPrefs: (p: PlanPrefs) => void;
 
   // ephemeral drafts (not persisted)
   importDraft: RecipeDraft | null;
@@ -179,6 +182,8 @@ export const useApp = create<AppState>()(
       cookbooks: [],
       units: 'original',
       setUnits: (u) => set({ units: u }),
+      planPrefs: null,
+      setPlanPrefs: (p) => set({ planPrefs: p }),
       cookLog: {},
       genieUsed: false,
       checklistDismissed: false,
@@ -597,6 +602,7 @@ export const useApp = create<AppState>()(
         plan: s.plan,
         cookbooks: s.cookbooks,
         units: s.units,
+        planPrefs: s.planPrefs,
       }),
       onRehydrateStorage: () => () => {
         useApp.setState((s) => ({

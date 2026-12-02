@@ -56,7 +56,7 @@ export const typography = {
 export const spacing = { unit: 8, screen: 20, xs: 8, sm: 16, md: 24, lg: 32, xl: 40, xxl: 48 } as const;
 export const shape = { card: 24, hero: 28, tile: 22, pill: 999, border: 1.5, icon: 44, fab: 58, checkbox: 26, checkboxBorder: 1.75, chip: 38, button: 56, stamp: 82, plateInset: 13 } as const;
 export const offsets = { cta: { x: 4, y: 4 }, hero: { x: 6, y: 6 }, fab: { x: 3, y: 3 }, selected: { x: 5, y: 5 } } as const;
-export const motion = { pressScale: 0.97, rise: 12, stagger: 40, mascotDuration: 3200, pressIn: { damping: 18, stiffness: 400 }, pressOut: { damping: 14, stiffness: 300 } } as const;
+export const motion = { pressScale: 0.96, rise: 10, stagger: 32, mascotDuration: 3200, pressIn: { damping: 30, stiffness: 700, mass: 0.6 }, pressOut: { damping: 24, stiffness: 420, mass: 0.7 } } as const;
 export const signature = {
   highlight: { radius: 4, rotate: '-2deg', top: '16%', bottom: '4%', padding: 5 },
   genie: { radius: 18, tailRadius: 4, fontSize: 14, lineHeight: 20 },
@@ -68,18 +68,20 @@ export const signature = {
 export const shadow = {};
 export const shadowStrong = {};
 
-function impact(kind: 'tap' | 'medium' | 'success' | 'select') {
+function impact(kind: 'tap' | 'medium' | 'success' | 'select' | 'rigid' | 'warning') {
   // Lazy loading lets Tailwind read the same file without importing native modules.
   const { Platform } = require('react-native') as typeof import('react-native');
   if (Platform.OS === 'web') return;
   const Haptics = require('expo-haptics') as typeof import('expo-haptics');
   const result = kind === 'select' ? Haptics.selectionAsync()
     : kind === 'success' ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    : kind === 'warning' ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+    : kind === 'rigid' ? Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid)
     : kind === 'medium' ? Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
     : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   result.catch(() => {});
 }
-export const haptic = { tap: () => impact('tap'), medium: () => impact('medium'), success: () => impact('success'), select: () => impact('select') };
+export const haptic = { tap: () => impact('tap'), medium: () => impact('medium'), success: () => impact('success'), select: () => impact('select'), rigid: () => impact('rigid'), warning: () => impact('warning') };
 export const inputStyle = {
   height: 52, borderRadius: shape.tile, backgroundColor: C.paper,
   borderWidth: shape.border, borderColor: C.hairline, paddingHorizontal: spacing.sm,
