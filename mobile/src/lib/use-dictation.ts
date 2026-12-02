@@ -223,6 +223,10 @@ export function parseMacros(text: string): MacroTargets {
   out.carbsMax = n(/(?:under|less than|below|max(?:imum)?|up to|no more than)\s*(\d{1,3})\s*g?\s*(?:of\s+)?carb/) ?? n(/(\d{1,3})\s*g?\s*(?:of\s+)?carbs?\s*(?:max|or less)/);
   out.caloriesMax = n(/(?:under|less than|below|max(?:imum)?|up to|no more than)\s*(\d{3,4})\s*(?:cal|kcal|calorie)/) ?? n(/(\d{3,4})\s*(?:cal|kcal|calories)\s*(?:max|or less)/);
   out.fatMax = n(/(?:under|less than|below|max(?:imum)?|up to|no more than)\s*(\d{1,3})\s*g?\s*(?:of\s+)?fat/);
+  // Plain-English targets: "low-calorie", "light", "high protein", "low carb".
+  if (out.caloriesMax === undefined && /\b(low[- ]?cal(orie)?s?|light|lighter|skinny|diet)\b/.test(t)) out.caloriesMax = /dessert|snack|treat|sweet/.test(t) ? 350 : 500;
+  if (out.proteinMin === undefined && /\bhigh[- ]?protein|protein[- ]?packed\b/.test(t)) out.proteinMin = 35;
+  if (out.carbsMax === undefined && /\blow[- ]?carbs?\b/.test(t)) out.carbsMax = 30;
   (Object.keys(out) as (keyof MacroTargets)[]).forEach((k) => out[k] === undefined && delete out[k]);
   return out;
 }

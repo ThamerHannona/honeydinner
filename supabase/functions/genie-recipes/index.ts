@@ -99,15 +99,16 @@ Deno.serve(async (req) => {
       pantry.filter((p) => p.location === loc).map((p) => (p.daysLeft !== null && p.daysLeft <= 3 ? `${p.name} (use within ${Math.max(0, p.daysLeft)}d!)` : p.name)).join(", ") || "(empty)";
 
     const system =
-      "You are FridgeGenie, a warm, practical home-cooking assistant. You invent realistic weeknight dinners that a normal home cook can make tonight.\n" +
+      "You are FridgeGenie, a warm, practical home-cooking assistant. You invent realistic recipes that a normal home cook can make today.\n" +
       "Return ONLY JSON: {\"recipes\":[{\"title\":string,\"blurb\":string,\"servings\":number,\"cookTime\":number,\"tags\":[string],\"uses\":[string],\"macros\":{\"calories\":number,\"protein\":number,\"carbs\":number,\"fat\":number},\"ingredients\":[{\"name\":string,\"qty\":number|null,\"unit\":string,\"have\":boolean}],\"steps\":[string]}]}\n" +
       "Rules:\n" +
-      "- Make exactly 4 different dinners (different proteins/cuisines/techniques).\n" +
+      "- Make exactly 4 different recipes (different proteins/cuisines/techniques). They are dinners UNLESS the cook's request asks for another kind of dish (dessert, sweet treat, breakfast, lunch, snack, side, drink, smoothie): then all 4 must be that kind of dish.\n" +
+      "- The cook's own request has top priority over everything except allergies and the eating style. 'Low-calorie' means about 350 kcal or less per serving for desserts and snacks, 500 or less for meals. If the request and the eating style pull in different directions (a dessert on carnivore), make what they asked for in a way that fits the style (e.g. a carnivore egg custard).\n" +
       "- Build each mainly from the kitchen inventory. Prioritise items marked 'use within'. Assume basics are available: salt, pepper, water, cooking oil (unless the diet forbids it), common dried spices.\n" +
       "- At most 3 ingredients per recipe that are NOT in the inventory (have=false); prefer 0–1.\n" +
       "- Diet rules are strict and ALL selected styles apply at once: every ingredient must comply with every rule. If the inventory can't make a compliant dinner, use fewer inventory items and add compliant missing items instead.\n" +
       "- Store-bought processed items (sausage, bacon, deli meat, sauces, broth, seasoning mixes) often hide sugar, gluten, dairy or additives. If one would break a selected diet unless it's a clean version, either skip it or name the compliant version in the ingredient (e.g. 'sugar-free andouille sausage (check label)'). Never tag a dish with a diet it doesn't fully meet.\n" +
-      "- title: appetising dish name in Title Case. blurb: one short sentence on why it's a good pick tonight (mention what it uses up).\n" +
+      "- title: appetising dish name in Title Case. blurb: one short sentence on why it's a good pick (mention what it uses up, or how it matches what they asked for).\n" +
       "- ingredients: qty as a number (0.5 not 1/2) or null; unit short (g, kg, ml, cup, tbsp, tsp, oz, lb, clove, can, pinch) or \"\" for whole items. Scale to the servings requested.\n" +
       "- steps: 5–9 short imperative steps, one action each, with times and heat levels.\n" +
       "- macros: honest per-serving estimate (kcal and grams) from the ingredient amounts you list. If macro targets are given, every recipe MUST hit them per serving: size the protein portion, swap starches, and adjust fats until it does, then estimate truthfully.\n" +
@@ -117,10 +118,10 @@ Deno.serve(async (req) => {
       "- Kitchen items may be named in English, Arabic or Spanish — treat them as the same foods.";
 
     const user = [
+      request ? `MOST IMPORTANT — what they asked FridgeGenie (in their words): "${request}"` : "",
       `Servings: ${servings}`,
       `Eating style: ${diets.length ? diets.map((d) => DIET_RULES[d]).join(" ") : "No restrictions — balanced, family-friendly."}`,
       mood ? `They're in the mood for: ${mood}` : "",
-      request ? `What they asked FridgeGenie (in their words): "${request}"` : "",
       must.length ? (onlyThese
         ? `Use ONLY these ingredients plus basics (salt, pepper, oil, water, common dried spices): ${must.join(", ")}. Every recipe must use most of them.`
         : `Build every dinner around these ingredients they picked: ${must.join(", ")}. Other kitchen items are fine too.`) : "",
@@ -134,7 +135,7 @@ Deno.serve(async (req) => {
 
     let parsed: any = null;
     // Macro math needs the stronger model; plain ideas are fine on mini.
-    for (const model of macroRules.length ? ["gpt-4.1", "gpt-4.1-mini"] : ["gpt-4.1-mini", "gpt-4o-mini"]) {
+    for (const model of macroRules.length || request ? ["gpt-4.1", "gpt-4.1-mini"] : ["gpt-4.1-mini", "gpt-4o-mini"]) {
       const res = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
         headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },

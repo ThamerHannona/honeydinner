@@ -18,7 +18,7 @@ import { restorePurchases } from '@/lib/purchases';
 import { readShareExtensionLog } from '@/lib/share-inbox';
 import { haptic } from '@/lib/theme';
 
-const APP_VERSION = Constants.expoConfig?.version ?? '1.0.1';
+const APP_VERSION = `${Constants.expoConfig?.version ?? '1.0.1'} (${Constants.expoConfig?.ios?.buildNumber ?? '?'})`;
 
 export default function Profile() {
   const { C, inputStyle } = useTheme();

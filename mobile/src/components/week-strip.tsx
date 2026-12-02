@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { CalendarDays } from 'lucide-react-native';
+import { CalendarDays, ChevronRight } from 'lucide-react-native';
 import { Card, PressableScale, Txt } from '@/components/ui';
 import { dayLabel, weekDays } from '@/lib/plan';
 import { useApp } from '@/lib/store';
@@ -16,6 +16,20 @@ export function WeekStrip() {
   const dinners = days.map((d) => plan.find((e) => e.date === d && e.slot === 'dinner') ?? null);
   const planned = dinners.filter(Boolean).length;
 
+  if (!planned) {
+    return (
+      <PressableScale testID="tonight-magic-plan" accessibilityRole="button" accessibilityLabel="Magic Meal Plan: plan your week in a minute" onPress={() => { haptic.medium(); router.push('/plan-setup'); }} style={{ marginBottom: 20 }}>
+        <View className="flex-row items-center rounded-[24px] px-4 py-4" style={{ backgroundColor: C.leaf, borderWidth: 1.5, borderColor: C.ink, gap: 12 }}>
+          <Txt style={{ fontSize: 30 }}>✨</Txt>
+          <View className="flex-1">
+            <Txt weight="extrabold" style={{ fontSize: 16, color: C.cream }}>Magic Meal Plan</Txt>
+            <Txt weight="semibold" style={{ fontSize: 13, color: C.cream, opacity: 0.92 }}>Plan the whole week in a minute, then shop in one tap.</Txt>
+          </View>
+          <ChevronRight size={20} color={C.cream} />
+        </View>
+      </PressableScale>
+    );
+  }
   return (
     <PressableScale testID="tonight-week-strip" accessibilityRole="button" accessibilityLabel={`Meal plan, ${planned} dinners planned this week`} onPress={() => { haptic.tap(); router.push('/plan'); }} style={{ flex: 1 }}>
       <Card style={{ flex: 1, minHeight: 120, justifyContent: 'space-between' }}>
