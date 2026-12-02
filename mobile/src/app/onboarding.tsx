@@ -139,7 +139,8 @@ export default function Onboarding() {
     setTimeout(() => {
       const sample = starterRecipes()[0];
       if (sample) {
-        const copy = { ...sample, id: `${sample.id}-demo` };
+        // The demo "import" becomes the user's own recipe (not a Sample), so it counts as their first.
+        const copy = { ...sample, id: `demo-${sample.id.replace(/^sample-/, '')}`, saved: true, importedAt: new Date().toISOString() };
         if (!useApp.getState().recipes.some((r) => r.id === copy.id)) useApp.setState((st) => ({ recipes: [copy, ...st.recipes] }));
       }
       setDemo('idle');

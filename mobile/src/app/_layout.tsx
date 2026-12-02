@@ -23,6 +23,7 @@ import { useExpiryNudges } from '@/lib/expiry-nudges';
 import { useVoteAlerts } from '@/lib/vote-alerts';
 import { useGeniePhotos } from '@/lib/use-genie-photos';
 import { useCatalogSync } from '@/lib/catalog';
+import { useSampleSync } from '@/lib/samples';
 
 export const unstable_settings = { initialRouteName: '(tabs)' };
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -35,6 +36,7 @@ function ShareInboxListener() {
   useVoteAlerts();
   useGeniePhotos();
   useCatalogSync();
+  useSampleSync();
   return null;
 }
 

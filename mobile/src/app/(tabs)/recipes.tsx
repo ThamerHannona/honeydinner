@@ -9,14 +9,15 @@ import { CalendarDays, Plus as PlusIcon, Search, X } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/app';
 import { IconButton, PressableScale, Txt } from '@/components/ui';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
-import { matchRecipe } from '@/lib/kitchen';
+import { INSIGHT_MIN_PANTRY, matchRecipe } from '@/lib/kitchen';
+import { isSampleRecipe } from '@/lib/sample-data';
 import { toast, useApp } from '@/lib/store';
 import { haptic } from '@/lib/theme';
 import { ConfirmDelete } from '@/components/confirm-delete';
 
-import type { SourcePlatform } from '@/lib/types';
+import type { Diet, SourcePlatform } from '@/lib/types';
 import { quip } from '@/lib/quips';
-import { catalogForDiets, catalogToRecipe, hasPhoto, refreshCatalog, useCatalog, type CatalogCategory } from '@/lib/catalog';
+import { catalogToRecipe, hasPhoto, refreshCatalog, useCatalog, type CatalogCategory, type CatalogItem } from '@/lib/catalog';
 import { DIETS } from '@/lib/services/genie-recipes';
 import { Sparkles } from 'lucide-react-native';
 
@@ -30,6 +31,23 @@ const SOURCES: { id: SourcePlatform; label: string }[] = [
 ];
 
 type MatchFilter = 'ready' | 'missing' | null;
+type DiscoverCategory = CatalogCategory | 'forYou' | 'all';
+
+const withCommas = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const idHash = (str: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  return h >>> 0;
+};
+/** A varied mix: one from each eating style in turn (stable order), instead of "whatever has the fewest ingredients". */
+function variedMix(items: CatalogItem[]): CatalogItem[] {
+  const groups = new Map<string, CatalogItem[]>();
+  for (const c of items) groups.set(c.category, [...(groups.get(c.category) ?? []), c]);
+  const lists = [...groups.values()].map((g) => g.sort((a, b) => idHash(a.id) - idHash(b.id)));
+  const out: CatalogItem[] = [];
+  for (let i = 0; out.length < items.length; i++) for (const l of lists) if (l[i]) out.push(l[i]);
+  return out;
+}
 
 export default function RecipesScreen() {
   const { C, inputStyle } = useTheme();
@@ -50,16 +68,26 @@ export default function RecipesScreen() {
   const book = cookbooks.find((c) => c.id === bookId) ?? null;
   const diets = useApp((s) => s.diets);
   const catalogItems = useCatalog((s) => s.items);
-  const [category, setCategory] = useState<CatalogCategory | 'forYou'>('forYou');
+  const [category, setCategory] = useState<DiscoverCategory>('forYou');
   const [limit, setLimit] = useState<number>(40);
-  const discoverList = useMemo(() => {
+  const photoItems = useMemo(() => catalogItems.filter(hasPhoto), [catalogItems]);
+  const forYouItems = useMemo(() => (diets.length ? photoItems.filter((c) => diets.includes(c.category as Diet)) : photoItems.filter((c) => c.category !== 'dessert')), [photoItems, diets]);
+  const discoverItems = useMemo(() => {
     if (mode !== 'discover') return [];
-    if (category === 'forYou') return catalogForDiets(catalogItems, diets);
-    return catalogItems.filter((c) => c.category === category && hasPhoto(c)).map(catalogToRecipe);
-  }, [mode, category, catalogItems, diets]);
+    const pool = category === 'forYou' ? forYouItems : category === 'all' ? photoItems : photoItems.filter((c) => c.category === category);
+    const seen = new Set<string>();
+    return pool.filter((c) => { const k = c.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  }, [mode, category, photoItems, forYouItems]);
+  // With an empty kitchen "what you can make" means nothing, so mix the styles instead of leading with the shortest recipes.
+  const emptyKitchen = pantry.length < INSIGHT_MIN_PANTRY;
+  const discoverList = useMemo(() => (mode === 'discover' ? (emptyKitchen ? variedMix(discoverItems) : discoverItems).map(catalogToRecipe) : []), [mode, discoverItems, emptyKitchen]);
   const ownMatches = useMemo(() => recipes.map((recipe) => ({ recipe, match: matchRecipe(recipe, pantry) })), [recipes, pantry, revision]);
   // Discover is sorted for YOUR kitchen: what you can make (and have the protein for) first; it re-sorts as you add food.
-  const matches = useMemo(() => (mode === 'discover' ? discoverList.map((recipe) => ({ recipe, match: matchRecipe(recipe, pantry) })).sort((a, b) => b.match.score - a.match.score) : ownMatches), [mode, discoverList, ownMatches, pantry]);
+  const matches = useMemo(() => {
+    if (mode !== 'discover') return ownMatches;
+    const list = discoverList.map((recipe) => ({ recipe, match: matchRecipe(recipe, pantry) }));
+    return emptyKitchen ? list : list.sort((a, b) => b.match.score - a.match.score);
+  }, [mode, discoverList, ownMatches, pantry, emptyKitchen]);
   const visibleAll = matches.filter(({ recipe, match }) => {
     if (mode === 'mine' && source && recipe.source.platform !== source) return false;
     if (mode === 'mine' && book && !book.recipeIds.includes(recipe.id)) return false;
@@ -70,11 +98,18 @@ export default function RecipesScreen() {
     return !search || [recipe.title, recipe.source.creator ?? '', ...recipe.ingredients.map((ingredient) => ingredient.name)].some((text) => text.toLowerCase().includes(search));
   });
   const visible = mode === 'discover' ? visibleAll.slice(0, limit) : visibleAll;
-  const CATEGORIES: { id: CatalogCategory | 'forYou'; label: string }[] = [
+  const CATEGORIES: { id: DiscoverCategory; label: string }[] = [
     { id: 'forYou', label: diets.length ? 'For your style' : 'All dinners' },
+    ...(diets.length ? [{ id: 'all' as const, label: 'All' }] : []),
     { id: 'dessert', label: '🍰 Desserts' },
     ...DIETS.map((d) => ({ id: d.id as CatalogCategory, label: `${d.emoji} ${d.label}` })),
   ];
+  const catLabel = category === 'dessert' ? 'desserts' : (DIETS.find((d) => d.id === category)?.label ?? '');
+  const discoverCountLabel = category === 'forYou'
+    ? `${withCommas(forYouItems.length)} ${diets.length ? 'for your style' : 'dinners'} · ${withCommas(photoItems.length)} in the cookbook`
+    : category === 'all'
+      ? `${withCommas(photoItems.length)} in the cookbook`
+      : `${withCommas(discoverItems.length)} ${catLabel} · ${withCommas(photoItems.length)} in the cookbook`;
   const filtersActive = !!source || !!matchFilter || quickOnly || !!query.trim() || !!book;
   const clearFilters = () => { setSource(null); setMatchFilter(null); setQuickOnly(false); setQuery(''); setBookId(null); };
   const filterChip = (label: string, active: boolean, id: string, onPress: () => void) => (
@@ -87,7 +122,7 @@ export default function RecipesScreen() {
 
   return (
     <KeyboardAvoidingView className="flex-1 bg-cream" testID="recipes-screen" behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScreenHeader title="Recipes" eyebrow={`${recipes.filter((recipe) => recipe.saved).length} saved`} right={
+      <ScreenHeader title="Recipes" eyebrow={`${recipes.length} ${recipes.length === 1 ? 'recipe' : 'recipes'}`} right={
         <View className="flex-row" style={{ gap: 8 }}>
           <IconButton testID="recipes-open-plan" label="Meal plan" onPress={() => { haptic.tap(); router.push('/plan'); }}>
             <CalendarDays size={21} color={C.ink} />
@@ -97,12 +132,16 @@ export default function RecipesScreen() {
           </IconButton>
         </View>
       } />
-      <ScrollView testID="recipes-data" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { onRefresh(); void refreshCatalog(true); }} tintColor={C.inkSoft} colors={[C.forest]} />} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 8, paddingBottom: 28 }}>
-        {searchOpen ? (
-          <View className="mb-4 px-5" testID="recipes-search-container">
-            <TextInput ref={searchRef} testID="recipes-search-input" accessibilityLabel="Search recipes or ingredients" value={query} onChangeText={setQuery} placeholder="Search recipes or ingredients…" placeholderTextColor={C.inkFaint} autoFocus returnKeyType="search" onSubmitEditing={() => searchRef.current?.blur()} style={inputStyle} />
-          </View>
-        ) : null}
+      <ScrollView testID="recipes-data" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { onRefresh(); void refreshCatalog(true); }} tintColor={C.inkSoft} colors={[C.forest]} />} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} stickyHeaderIndices={[1]} contentContainerStyle={{ paddingBottom: 28 }}>
+        {/* Always rendered (empty when closed) so the sticky controls below are always child #1, on web and native. */}
+        <View testID="recipes-search-container">
+          {searchOpen ? (
+            <View className="mb-4 px-5" style={{ paddingTop: 8 }}>
+              <TextInput ref={searchRef} testID="recipes-search-input" accessibilityLabel="Search recipes or ingredients" value={query} onChangeText={setQuery} placeholder="Search recipes or ingredients…" placeholderTextColor={C.inkFaint} autoFocus returnKeyType="search" onSubmitEditing={() => searchRef.current?.blur()} style={inputStyle} />
+            </View>
+          ) : null}
+        </View>
+        <View testID="recipes-sticky-controls" style={{ backgroundColor: C.cream, paddingTop: 8 }}>
         <View className="mx-5 mb-4 flex-row rounded-full p-1" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }}>
           {([['mine', 'My recipes'], ['discover', 'Discover']] as const).map(([k, label]) => (
             <PressableScale key={k} testID={`recipes-mode-${k}`} accessibilityRole="tab" accessibilityState={{ selected: mode === k }} style={{ flex: 1 }} onPress={() => { haptic.select(); setMode(k); setLimit(40); }}>
@@ -160,6 +199,10 @@ export default function RecipesScreen() {
             return <React.Fragment key={item.id}>{filterChip(`${item.label} · ${count}`, source === item.id, `recipes-source-${item.id}`, () => setSource(source === item.id ? null : item.id))}</React.Fragment>;
           }) : null}
         </ScrollView>
+        </View>
+        {mode === 'discover' && photoItems.length ? (
+          <Txt testID="recipes-discover-count" weight="bold" className="mb-3 px-5" style={{ color: C.inkSoft, fontSize: 13 }}>{discoverCountLabel}</Txt>
+        ) : null}
         {filtersActive ? (
           <View className="mb-3 flex-row items-center justify-between px-5">
             <Txt testID="recipes-results-count" weight="bold" style={{ color: C.inkSoft, fontSize: 13 }}>{visible.length} {visible.length === 1 ? 'recipe' : 'recipes'}</Txt>
@@ -177,7 +220,7 @@ export default function RecipesScreen() {
                       <Image testID={`recipe-photo-${recipe.id}`} source={{ uri: recipe.image }} onError={() => reportBrokenPhoto(recipe.id, recipe.image)} contentFit="cover" accessibilityLabel={recipe.title} style={{ flex: 1, borderRadius: 15 }} transition={180} />
                       {mode === 'mine' ? (
                         <View className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1">
-                          <Txt label weight="extrabold" style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5, color: C.onHoney }}>{SOURCES.find((item) => item.id === recipe.source.platform)?.label ?? 'FridgeGenie'}</Txt>
+                          <Txt label weight="extrabold" style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5, color: C.onHoney }}>{isSampleRecipe(recipe) ? 'Sample' : SOURCES.find((item) => item.id === recipe.source.platform)?.label ?? 'FridgeGenie'}</Txt>
                         </View>
                       ) : null}
                       {missing === 0 ? (
