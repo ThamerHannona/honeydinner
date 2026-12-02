@@ -5,7 +5,7 @@ import { Platform, View } from 'react-native';
 import { RecipeImage as Image } from '@/components/recipe-image';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeInUp, FadeOutUp, useReducedMotion } from 'react-native-reanimated';
+import Animated, { SlideInRight, SlideOutRight, useReducedMotion } from 'react-native-reanimated';
 import { Clock, Plus, X } from 'lucide-react-native';
 import { expiryLabel, freshness, type RecipeMatch } from '@/lib/kitchen';
 import { useApp, useToast } from '@/lib/store';
@@ -91,10 +91,10 @@ export function ToastHost() {
   }, [message, key, hide]);
   if (!message) return null;
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 6, left: 16, right: 16, zIndex: 999 }}>
-      <Animated.View key={key} entering={reduced ? undefined : FadeInUp.springify().damping(16)} exiting={reduced ? undefined : FadeOutUp.duration(200)}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 8, left: 48, right: 12, zIndex: 999, alignItems: 'flex-end' }}>
+      <Animated.View key={key} entering={reduced ? undefined : SlideInRight.springify().damping(17).stiffness(170)} exiting={reduced ? undefined : SlideOutRight.duration(220)}>
         <PressableScale onPress={hide} testID="toast" accessibilityRole="alert">
-          <GenieBubble text={message} />
+          <GenieBubble text={message} slideFrom={null} />
         </PressableScale>
       </Animated.View>
     </View>

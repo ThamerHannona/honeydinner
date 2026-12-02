@@ -728,9 +728,9 @@ export default function Onboarding() {
         <Animated.View key={step} entering={reduced ? undefined : FadeInRight.springify().damping(18)} exiting={reduced ? undefined : FadeOutLeft.duration(140)} style={{ flexGrow: 1 }}>
           {body}
           {step === 'nudges' ? null /* NudgePreview shows its own smaller note */ : (
-          <Animated.View key={`g-${step}-${genieSays[step].length}`} entering={reduced ? undefined : FadeIn.delay(200).duration(300)} style={{ marginTop: 18 }}>
-            <GenieBubble testID="onboarding-genie-says" text={genieSays[step]} />
-          </Animated.View>
+          <View key={`g-${step}-${genieSays[step].length}`} style={{ marginTop: 22, marginRight: 28 }}>
+            <GenieBubble testID="onboarding-genie-says" text={genieSays[step]} delay={350} />
+          </View>
           )}
         </Animated.View>
       </KeyboardAwareScrollView>

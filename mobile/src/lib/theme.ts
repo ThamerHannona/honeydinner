@@ -42,6 +42,7 @@ export const fonts = {
   body: 'Nunito_500Medium', medium: 'Nunito_600SemiBold', semibold: 'Nunito_700Bold', bold: 'Nunito_800ExtraBold',
   display: 'Fraunces_600SemiBold', displayItalic: 'Fraunces_600SemiBold_Italic',
   label: 'BarlowCondensed_700Bold', logo: 'BarlowCondensed_800ExtraBold',
+  hand: 'CaveatBrush_400Regular',
 } as const;
 export const typography = {
   screen: { fontFamily: fonts.display, fontSize: 42, lineHeight: 48, letterSpacing: -1.6 },
@@ -59,7 +60,7 @@ export const offsets = { cta: { x: 4, y: 4 }, hero: { x: 6, y: 6 }, fab: { x: 3,
 export const motion = { pressScale: 0.96, rise: 10, stagger: 32, mascotDuration: 3200, pressIn: { damping: 30, stiffness: 700, mass: 0.6 }, pressOut: { damping: 24, stiffness: 420, mass: 0.7 } } as const;
 export const signature = {
   highlight: { radius: 4, rotate: '-2deg', top: '16%', bottom: '4%', padding: 5 },
-  genie: { radius: 18, tailRadius: 4, fontSize: 14, lineHeight: 20 },
+  genie: { radius: 16, tailRadius: 4, fontSize: 19, lineHeight: 23, rotate: '-1.2deg', avatar: 40 },
   stamp: { rotate: '-10deg', labelSize: 8 },
   logo: { radius: 10, largeSize: 52, rotate: '-3deg' },
 } as const;

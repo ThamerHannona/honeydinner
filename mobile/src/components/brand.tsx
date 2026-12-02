@@ -7,7 +7,7 @@ import { Globe, Image as ImageIcon, Sparkles } from 'lucide-react-native';
 import { fonts, offsets, shape, signature, typography } from '@/lib/theme';
 import type { SourcePlatform } from '@/lib/types';
 import { GenieBubble, Txt } from './ui';
-import { FridgeMascot, GenieAvatar } from './fridge-genie';
+import { FridgeMascot } from './fridge-genie';
 export { AnimatedFridgeGenie, FridgeMascot, GenieAvatar } from './fridge-genie';
 
 /* ---------- Condensed speech-bubble wordmark ---------- */
@@ -73,10 +73,7 @@ export function Logo({ size = 'md', inverted = false }: { size?: 'sm' | 'md' | '
 export function GenieLine({ text }: { text: string; tone?: 'light' | 'honey' }) {
   // Legacy tone remains accepted; all Genie messages use the shared forest bubble.
   return (
-    <View className="flex-row items-center" style={{ gap: 10 }} testID="genie-line">
-      <GenieAvatar size={36} />
-      <GenieBubble text={text} style={{ flex: 1 }} />
-    </View>
+    <GenieBubble testID="genie-line" text={text} />
   );
 }
 
@@ -285,7 +282,7 @@ export function EmptyState({
       <Txt display weight="bold" className="mt-5 text-center text-[22px]">
         {title}
       </Txt>
-      <GenieBubble text={line} testID="empty-state-genie-message" style={{ marginTop: 8, alignSelf: 'stretch' }} />
+      <GenieBubble text={line} avatar={false} testID="empty-state-genie-message" style={{ marginTop: 8, alignSelf: 'center' }} />
       {action ? <View className="mt-6 w-full">{action}</View> : null}
     </View>
   );

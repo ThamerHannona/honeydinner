@@ -1,11 +1,12 @@
 import React, { useEffect } from 'react';
 import { Platform, Pressable, type PressableProps, type StyleProp, StyleSheet, Text, type TextProps, type TextStyle, View, type ViewStyle } from 'react-native';
-import Animated, { cancelAnimation, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, FadeInDown, SlideInLeft, SlideInRight, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { cn } from '@/lib/cn';
 import { fonts, haptic, motion, offsets, shape, signature, typography } from '@/lib/theme';
 import { useTheme } from '@/lib/theme-context';
 import type { Member } from '@/lib/types';
+import { GenieAvatar } from './fridge-genie';
 
 type Weight = 'regular' | 'semibold' | 'bold' | 'extrabold';
 const BODY: Record<Weight, string> = { regular: fonts.body, semibold: fonts.semibold, bold: fonts.bold, extrabold: fonts.bold };
@@ -66,12 +67,22 @@ export function Highlight({ children, testID, style }: { children: React.ReactNo
   </View>;
 }
 
-export function GenieBubble({ text, children, testID, style }: { text?: string; children?: React.ReactNode; testID?: string; style?: StyleProp<ViewStyle> }) {
+/**
+ * FridgeGenie's voice: a small handwritten note from the mascot that slides in from
+ * the edge of the screen. Paper + ink (not a solid green block) so it reads as an
+ * aside and never competes with the screen's real content.
+ */
+export function GenieBubble({ text, children, testID, style, avatar = true, slideFrom = 'left', delay = 0 }: { text?: string; children?: React.ReactNode; testID?: string; style?: StyleProp<ViewStyle>; avatar?: boolean; slideFrom?: 'left' | 'right' | null; delay?: number }) {
   const { C } = useTheme();
-  return <View testID={testID} style={[{ backgroundColor: C.forest, borderRadius: signature.genie.radius, borderBottomLeftRadius: signature.genie.tailRadius, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 10 }, style]}>
-    <Svg width={16} height={20} viewBox="0 0 20 24"><Path d="M10 2L12.5 9.5L20 12L12.5 14.5L10 22L7.5 14.5L0 12L7.5 9.5Z" fill={C.honey} /></Svg>
-    <Txt style={{ flex: 1, fontFamily: fonts.medium, fontSize: signature.genie.fontSize, lineHeight: signature.genie.lineHeight, color: C.onGreen }}>{children ?? text}</Txt>
-  </View>;
+  const reduced = useReducedMotion();
+  const entering = reduced || !slideFrom ? undefined : (slideFrom === 'right' ? SlideInRight : SlideInLeft).delay(delay).springify().damping(17).stiffness(160).mass(0.8);
+  const g = signature.genie;
+  return <Animated.View entering={entering} testID={testID} accessibilityRole="text" style={[{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }, style]}>
+    {avatar ? <View style={{ marginBottom: -2 }}><GenieAvatar size={g.avatar} /></View> : null}
+    <View style={{ flexShrink: 1, backgroundColor: C.paper, borderRadius: g.radius, borderBottomLeftRadius: avatar ? g.tailRadius : g.radius, borderWidth: 1.5, borderColor: C.ink, paddingHorizontal: 14, paddingTop: 7, paddingBottom: 8, transform: [{ rotate: g.rotate }], shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } }}>
+      <Txt style={{ fontFamily: fonts.hand, fontSize: g.fontSize, lineHeight: g.lineHeight, color: C.ink }}>{children ?? text}</Txt>
+    </View>
+  </Animated.View>;
 }
 
 export function MatchStamp({ have, total, testID }: { have: number; total: number; testID?: string }) {

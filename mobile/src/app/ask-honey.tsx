@@ -59,7 +59,7 @@ export default function AskHoney() {
       <ScrollView testID="ask-honey-options-scroll" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
         <View className="mb-6 mt-1 flex-row items-center" style={{ gap: 10 }}>
           <Avatar member={me} size={38} />
-          <HardShadow color={C.ink} radius={18} style={{ flex: 1 }}><GenieBubble testID="ask-honey-message" text="What's for dinner, honey?" /></HardShadow>
+          <HardShadow color={C.ink} radius={18} style={{ flex: 1 }}><GenieBubble avatar={false} testID="ask-honey-message" text="What's for dinner, honey?" /></HardShadow>
         </View>
         <View className="mb-5" testID="ask-honey-headline">
           <Txt display weight="extrabold" accessibilityRole="header" className="text-[34px] leading-[38px]" style={{ color: C.ink }}>Pick a few.</Txt>
