@@ -108,7 +108,10 @@ export default function TonightScreen() {
             <PressableScale testID="tonight-genie-chef" accessibilityRole="button" accessibilityLabel="Ask FridgeGenie to make dinner from my kitchen" onPress={() => router.push('/genie-chef')} style={{ flex: 1 }}>
               <Card style={{ flex: 1, minHeight: 120, justifyContent: 'space-between' }}>
                 <AnimatedFridgeGenie size={40} mood="idle" testID="tonight-genie-chef-mascot" />
-                <Txt weight="extrabold" className="mt-2 text-[15px] leading-5">Cook from my kitchen</Txt>
+                <View>
+                  <Txt weight="extrabold" className="mt-2 text-[15px] leading-5">Cook from my kitchen</Txt>
+                  <Txt className="text-[12px] leading-4" style={{ color: C.inkSoft }}>Ask FridgeGenie</Txt>
+                </View>
               </Card>
             </PressableScale>
             <WeekStrip />

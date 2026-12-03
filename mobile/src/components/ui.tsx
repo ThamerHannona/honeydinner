@@ -75,7 +75,7 @@ export function Highlight({ children, testID, style }: { children: React.ReactNo
 export function GenieBubble({ text, children, testID, style, avatar = true, slideFrom = 'left', delay = 0 }: { text?: string; children?: React.ReactNode; testID?: string; style?: StyleProp<ViewStyle>; avatar?: boolean; slideFrom?: 'left' | 'right' | null; delay?: number }) {
   const { C } = useTheme();
   const reduced = useReducedMotion();
-  const entering = reduced || !slideFrom ? undefined : (slideFrom === 'right' ? SlideInRight : SlideInLeft).delay(delay).springify().damping(17).stiffness(160).mass(0.8);
+  const entering = reduced || !slideFrom ? undefined : (slideFrom === 'right' ? SlideInRight : SlideInLeft).delay(delay).springify().damping(20).stiffness(80).mass(1);
   const g = signature.genie;
   return <Animated.View entering={entering} testID={testID} accessibilityRole="text" style={[{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }, style]}>
     {avatar ? <View style={{ marginBottom: -2 }}><GenieAvatar size={g.avatar} /></View> : null}

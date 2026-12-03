@@ -86,13 +86,13 @@ export function ToastHost() {
   const insets = useSafeAreaInsets();
   useEffect(() => {
     if (!message) return;
-    const t = setTimeout(hide, 2800);
+    const t = setTimeout(hide, 3400);
     return () => clearTimeout(t);
   }, [message, key, hide]);
   if (!message) return null;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 8, left: 48, right: 12, zIndex: 999, alignItems: 'flex-end' }}>
-      <Animated.View key={key} entering={reduced ? undefined : SlideInRight.springify().damping(17).stiffness(170)} exiting={reduced ? undefined : SlideOutRight.duration(220)}>
+      <Animated.View key={key} entering={reduced ? undefined : SlideInRight.springify().damping(20).stiffness(95)} exiting={reduced ? undefined : SlideOutRight.duration(320)}>
         <PressableScale onPress={hide} testID="toast" accessibilityRole="alert">
           <GenieBubble text={message} slideFrom={null} />
         </PressableScale>

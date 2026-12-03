@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Linking, Share, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import Animated, { Easing, FadeIn, FadeInDown, FadeInRight, FadeOutLeft, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import * as Notifications from 'expo-notifications';
 import { ArrowLeft, BookMarked, Camera, Check, Heart, KeyRound, Leaf, Link2, Minus, Plus as PlusIcon, Receipt, Share2, ShoppingBasket, Sparkles, User, Users, Utensils } from 'lucide-react-native';
@@ -80,6 +80,7 @@ const LANGS: { id: RecipeLanguage; label: string }[] = [
 
 export default function Onboarding() {
   const { C, inputStyle } = useTheme();
+  const [footerH, setFooterH] = useState(96);
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const members = useApp((s) => s.members);
@@ -727,15 +728,19 @@ export default function Onboarding() {
       <KeyboardAwareScrollView bottomOffset={130} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingTop: 14, paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
         <Animated.View key={step} entering={reduced ? undefined : FadeInRight.springify().damping(18)} exiting={reduced ? undefined : FadeOutLeft.duration(140)} style={{ flexGrow: 1 }}>
           {body}
-          {step === 'nudges' ? null /* NudgePreview shows its own smaller note */ : (
-          <View key={`g-${step}-${genieSays[step].length}`} style={{ marginTop: 22, marginRight: 28 }}>
-            <GenieBubble testID="onboarding-genie-says" text={genieSays[step]} delay={350} />
-          </View>
-          )}
         </Animated.View>
       </KeyboardAwareScrollView>
 
-      <View style={{ paddingHorizontal: 22, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 18) + 6, gap: 12, borderTopWidth: 0.5, borderTopColor: C.hairline }}>
+      {/* FridgeGenie's note is pinned just above the buttons (and rides above the keyboard),
+          so it's always on screen no matter how far the page is scrolled. */}
+      {step === 'nudges' ? null /* NudgePreview shows its own smaller note */ : (
+        <KeyboardStickyView offset={{ closed: 0, opened: footerH }} style={{ zIndex: 5 }}>
+          <View pointerEvents="none" style={{ paddingHorizontal: 18, paddingRight: 46, paddingTop: 6, paddingBottom: 10 }}>
+            <GenieBubble key={`g-${step}-${genieSays[step].length}`} testID="onboarding-genie-says" text={genieSays[step]} delay={450} />
+          </View>
+        </KeyboardStickyView>
+      )}
+      <View onLayout={(e) => setFooterH(e.nativeEvent.layout.height)} style={{ paddingHorizontal: 22, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 18) + 6, gap: 12, borderTopWidth: 0.5, borderTopColor: C.hairline, backgroundColor: C.cream }}>
         {footer}
       </View>
       <Confetti burst={burst} />
