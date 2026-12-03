@@ -6,7 +6,7 @@ import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-n
 import { useMutation } from '@tanstack/react-query';
 import { Check, ChefHat, Clock, Plus, RefreshCw, Sparkles, X } from 'lucide-react-native';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
-import { Button, PressableScale, Txt } from '@/components/ui';
+import { Button, PressableScale, Txt, StatusScrim } from '@/components/ui';
 import { goBack } from '@/lib/nav';
 import { openPaywall, PlusRequiredError } from '@/lib/plus';
 import { toast, useApp } from '@/lib/store';
@@ -415,6 +415,7 @@ export default function GenieChef() {
           ) : null}
         </View>
       </ScrollView>
+      <StatusScrim />
     </View>
   );
 }

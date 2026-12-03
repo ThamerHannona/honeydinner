@@ -6,7 +6,7 @@ import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Book, Home, List, Plus, Refrigerator } from 'lucide-react-native';
-import { HardShadow, PressableScale, Txt } from '@/components/ui';
+import { HardShadow, PressableScale, StatusScrim, Txt } from '@/components/ui';
 import { useApp } from '@/lib/store';
 import { haptic, offsets, shape } from '@/lib/theme';
 
@@ -125,14 +125,19 @@ function DinnerTabBar({ state, navigation }: BottomTabBarProps) {
 export default function TabLayout() {
   const { C } = useTheme();
   const onboarded = useApp((s) => s.onboarded);
-  const reduced = useReducedMotion();
   if (!onboarded) return <Redirect href="/onboarding" />;
   return (
-    <Tabs tabBar={(props) => <DinnerTabBar {...props} />} screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'shift', transitionSpec: { animation: 'timing', config: { duration: 190, easing: Easing.out(Easing.cubic) } }, lazy: false, sceneStyle: { backgroundColor: C.cream } }}>
+    // No built-in scene animation: the 'shift' transition left tabs blank for seconds on some
+    // switches (build 76–79 videos). Tabs are pre-rendered (lazy: false) so switching is instant;
+    // the gliding pill + haptic in DinnerTabBar carries the motion.
+    <View style={{ flex: 1, backgroundColor: C.cream }}>
+    <Tabs tabBar={(props) => <DinnerTabBar {...props} />} screenOptions={{ headerShown: false, animation: 'none', lazy: false, sceneStyle: { backgroundColor: C.cream } }}>
       <Tabs.Screen name="index" options={{ title: 'Tonight' }} />
       <Tabs.Screen name="recipes" options={{ title: 'Recipes' }} />
       <Tabs.Screen name="pantry" options={{ title: 'Kitchen' }} />
       <Tabs.Screen name="groceries" options={{ title: 'List' }} />
     </Tabs>
+    <StatusScrim />
+    </View>
   );
 }

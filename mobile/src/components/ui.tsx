@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn';
 import { fonts, haptic, motion, offsets, shape, signature, typography } from '@/lib/theme';
 import { useTheme } from '@/lib/theme-context';
 import type { Member } from '@/lib/types';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GenieAvatar } from './fridge-genie';
 
 type Weight = 'regular' | 'semibold' | 'bold' | 'extrabold';
@@ -190,4 +191,11 @@ export function Skeleton({ width = '100%', height = 18, borderRadius = 9, testID
 export function ListReveal({ children, index = 0, style }: { children: React.ReactNode; index?: number; style?: StyleProp<ViewStyle> }) {
   const reduced = useReducedMotion();
   return <Animated.View entering={reduced ? undefined : FadeInDown.duration(220).delay(Math.min(index, 5) * 35)} style={style}>{children}</Animated.View>;
+}
+
+/** Cream strip behind the status bar / Dynamic Island so scrolled content never runs under the clock. */
+export function StatusScrim() {
+  const { C } = useTheme();
+  const insets = useSafeAreaInsets();
+  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: C.cream, opacity: 0.96, zIndex: 50 }} />;
 }
