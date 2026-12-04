@@ -239,14 +239,15 @@ export default function GroceriesScreen() {
             const lines = groceries.filter((g) => !g.checked).map((g) => `${g.qty ? `${g.qty}${g.unit ? ` ${g.unit}` : ''} ` : ''}${g.name}`).join('\n');
             await Clipboard.setStringAsync(lines);
             haptic.success();
-            toast('List copied. Walmart opens on your first item; paste or search the rest.');
+            toast('List copied. Search Walmart for each item, or paste the list in a note.');
             const first = groceries.find((g) => !g.checked)?.name ?? 'groceries';
             void Linking.openURL(`https://www.walmart.com/search?q=${encodeURIComponent(first)}`).catch(() => {});
           }}>
             <View className="mb-3 h-12 flex-row items-center justify-center rounded-full" style={{ gap: 8, backgroundColor: '#0071DC' }}>
               <Txt style={{ fontSize: 16 }}>🛒</Txt>
-              <Txt weight="extrabold" style={{ fontSize: 15, color: '#FFFFFF' }}>Shop {remaining} item{remaining === 1 ? '' : 's'} at Walmart</Txt>
+              <Txt weight="extrabold" style={{ fontSize: 15, color: '#FFFFFF' }}>Find {remaining} item{remaining === 1 ? '' : 's'} at Walmart</Txt>
             </View>
+            <Txt className="-mt-1 mb-3 text-center text-[12px]" style={{ color: C.inkSoft }}>Copies your list and opens Walmart search. Walmart doesn't let apps fill your cart yet.</Txt>
           </PressableScale>
         ) : null}
         {remaining > 0 && !storeMode && kroger.data ? (

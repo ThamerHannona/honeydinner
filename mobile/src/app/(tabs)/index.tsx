@@ -9,8 +9,7 @@ import { RecipeImage as Image } from '@/components/recipe-image';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronRight, Heart, Plus, Sparkles } from 'lucide-react-native';
-import { WeekStrip } from '@/components/week-strip';
-import { AnimatedFridgeGenie } from '@/components/fridge-genie';
+import { CookBanner, WeekStrip } from '@/components/week-strip';
 import { Logo } from '@/components/brand';
 import { Avatar, Card, PressableScale, SectionHeader, Txt, StatusDot } from '@/components/ui';
 import { expiryLabel, freshness, kitchenInsight, matchRecipe, pickTonight, todayKey } from '@/lib/kitchen';
@@ -104,18 +103,8 @@ export default function TonightScreen() {
           {hero ? (
             <TonightCard hero={hero} plan={plan} partner={partner} />
           ) : <Txt testID="empty-suggestions" className="mb-6 text-[15px] text-ink-soft">No recipes yet. Add one with the + button.</Txt>}
-          <View className="mb-6 flex-row" style={{ gap: 10 }}>
-            <PressableScale testID="tonight-genie-chef" accessibilityRole="button" accessibilityLabel="Ask FridgeGenie to make dinner from my kitchen" onPress={() => router.push('/genie-chef')} style={{ flex: 1 }}>
-              <Card style={{ flex: 1, minHeight: 120, justifyContent: 'space-between' }}>
-                <AnimatedFridgeGenie size={40} mood="idle" testID="tonight-genie-chef-mascot" />
-                <View>
-                  <Txt weight="extrabold" className="mt-2 text-[15px] leading-5">Cook from my kitchen</Txt>
-                  <Txt className="text-[12px] leading-4" style={{ color: C.inkSoft }}>Ask FridgeGenie</Txt>
-                </View>
-              </Card>
-            </PressableScale>
-            <WeekStrip />
-          </View>
+          <CookBanner />
+          <WeekStrip />
           {insight?.buy && !insightOnList ? (
             <Card testID="fridgegenie-insight" style={{ marginBottom: 24, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <Sparkles size={18} color={C.honey} fill={C.honey} />

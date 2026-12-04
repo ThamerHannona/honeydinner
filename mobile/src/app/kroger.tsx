@@ -81,6 +81,7 @@ export default function KrogerScreen() {
 
   const [step, setStep] = useState<Step>('store');
   const [store, setStore] = useState<KrogerStore | null>(null);
+  const chainName = (() => { const c = (store?.chain ?? '').trim(); return c && c.length < 25 ? c.charAt(0).toUpperCase() + c.slice(1).toLowerCase() : 'Kroger'; })();
   const [zip, setZip] = useState('');
   const [stores, setStores] = useState<KrogerStore[]>([]);
   const [searching, setSearching] = useState(false);
@@ -393,9 +394,9 @@ export default function KrogerScreen() {
         {step === 'done' ? (
           <View className="items-center pt-2">
             <Txt weight="semibold" className="mb-5 text-center text-[16px]" style={{ color: C.inkSoft }}>
-              Added {added} item{added === 1 ? '' : 's'} to your Kroger cart. Check out on Kroger to confirm stock and pick a time.
+              Added {added} item{added === 1 ? '' : 's'} to your {chainName} cart. Open {chainName} signed in with the same account you just linked, and they'll be waiting in your cart.
             </Txt>
-            <PrimaryButton testID="kroger-checkout" label="Open Kroger to check out" onPress={() => { if (checkout) void Linking.openURL(checkout).catch(() => WebBrowser.openBrowserAsync(checkout)); }} />
+            <PrimaryButton testID="kroger-checkout" label={`Open my ${chainName} cart`} onPress={() => { if (checkout) void Linking.openURL(checkout).catch(() => WebBrowser.openBrowserAsync(checkout)); }} />
             <PressableScale testID="kroger-done-close" accessibilityRole="button" accessibilityLabel="Back to the list" onPress={() => goBack()}>
               <Txt weight="extrabold" className="mt-5 text-[15px]">Back to the list</Txt>
             </PressableScale>

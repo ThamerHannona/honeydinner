@@ -235,5 +235,5 @@ export async function pkce(): Promise<{ verifier: string; challenge: string }> {
 export function checkoutUrl(domain: string): string | null {
   const host = domain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0] ?? "";
   if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(host)) return null;
-  return `https://www.${host}/checkout`;
+  return `https://www.${host}/cart`;
 }

@@ -166,7 +166,7 @@ async function addToCart(req: Request, items: { upc?: string; quantity?: unknown
     if (res.status === 401) return json({ error: "Please link your Kroger account again.", code: "reauth" }, 401);
     return json({ error: "Kroger didn't accept the cart just now. Try again in a moment." }, 502);
   }
-  const checkout = checkoutUrl(domain) ?? "https://www.kroger.com/checkout";
+  const checkout = checkoutUrl(domain) ?? "https://www.kroger.com/cart";
   return json({ ok: true, added: payload.items.length, checkout });
 }
 
