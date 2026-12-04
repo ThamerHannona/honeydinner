@@ -2,7 +2,7 @@ import { catalogForDiets, useCatalog } from '@/lib/catalog';
 import { reportBrokenPhoto } from '@/lib/use-genie-photos';
 import { useKitchenRefresh } from '@/lib/use-kitchen-refresh';
 import { useTheme } from '@/lib/theme-context';
-import { signature, typography } from '@/lib/theme';
+import { signature, softShadow, typography } from '@/lib/theme';
 import React, { useMemo } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { RecipeImage as Image } from '@/components/recipe-image';
@@ -29,7 +29,7 @@ const TONIGHT_SCRIPT = {
 
 
 export default function TonightScreen() {
-  const { C } = useTheme();
+  const { C, isDark } = useTheme();
   const { refreshing, onRefresh, revision } = useKitchenRefresh();
   const recipes = useApp((s) => s.recipes);
   const pantry = useApp((s) => s.pantry);
@@ -134,7 +134,7 @@ export default function TonightScreen() {
         {soon.length ? (
           <ScrollView horizontal testID="expiring-strip" showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 4, gap: 8 }}>
             {soon.map((item) => <PressableScale key={item.id} testID={`tonight-expiring-${item.id}`} accessibilityRole="button" accessibilityLabel={`Find ${item.name} in your kitchen`} onPress={() => router.navigate('/pantry')}>
-              <View className="flex-row items-center rounded-full px-3 py-2.5" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline, gap: 6 }}>
+              <View className="flex-row items-center rounded-full px-3 py-2.5" style={[{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline, gap: 6, marginVertical: 6 }, softShadow(isDark)]}>
                 <StatusDot status="soon" />
                 <Txt weight="bold" style={{ color: C.ink, fontSize: 13 }}>{item.name}</Txt>
                 <Txt style={{ color: C.inkSoft, fontSize: 13 }}>{expiryLabel(item.expiresAt)}</Txt>

@@ -3,7 +3,7 @@ import { Platform, Pressable, type PressableProps, type StyleProp, StyleSheet, T
 import Animated, { cancelAnimation, FadeInDown, SlideInLeft, SlideInRight, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { cn } from '@/lib/cn';
-import { fonts, haptic, motion, offsets, shape, signature, typography } from '@/lib/theme';
+import { fonts, haptic, motion, offsets, shape, signature, softShadow, typography } from '@/lib/theme';
 import { useTheme } from '@/lib/theme-context';
 import type { Member } from '@/lib/types';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -153,9 +153,22 @@ export function MatchBadge({ have, total, compact = false, ingredients = false, 
 }
 
 /** The one card style for secondary surfaces: paper, hairline edge, soft radius. The honey hero card is the only loud card on a screen. */
-export function Card({ children, testID, style, padded = true }: { children: React.ReactNode; testID?: string; style?: StyleProp<ViewStyle>; padded?: boolean }) {
-  const { C } = useTheme();
-  return <View testID={testID} style={[{ backgroundColor: C.paper, borderRadius: 20, borderWidth: 1, borderColor: C.hairline, overflow: 'hidden' }, padded && { padding: 14 }, style]}>{children}</View>;
+const OUTER_KEYS = new Set(['margin', 'marginTop', 'marginBottom', 'marginLeft', 'marginRight', 'marginHorizontal', 'marginVertical', 'flex', 'flexGrow', 'flexShrink', 'flexBasis', 'alignSelf', 'width', 'height', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'position', 'top', 'bottom', 'left', 'right', 'zIndex', 'transform', 'opacity']);
+
+/** White card with a soft warm shadow. The shadow sits on an outer view because the inner
+ *  one clips its children to the rounded corners (iOS drops shadows on clipped views). */
+export function Card({ children, testID, style, padded = true, flat = false }: { children: React.ReactNode; testID?: string; style?: StyleProp<ViewStyle>; padded?: boolean; flat?: boolean }) {
+  const { C, isDark } = useTheme();
+  const flatStyle = (StyleSheet.flatten(style) ?? {}) as Record<string, unknown>;
+  const outer: Record<string, unknown> = {};
+  const inner: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(flatStyle)) (OUTER_KEYS.has(k) ? outer : inner)[k] = v;
+  const radius = typeof inner.borderRadius === 'number' ? inner.borderRadius : 20;
+  return (
+    <View testID={testID} style={[{ borderRadius: radius, backgroundColor: (inner.backgroundColor as string) ?? C.paper }, flat ? null : softShadow(isDark), outer as ViewStyle]}>
+      <View style={[{ flexGrow: 1, backgroundColor: C.paper, borderRadius: radius, borderWidth: 1, borderColor: C.hairline, overflow: 'hidden' }, padded && { padding: 14 }, inner as ViewStyle]}>{children}</View>
+    </View>
+  );
 }
 
 /** Section header: small caps label with an optional action on the right. */

@@ -12,7 +12,7 @@ import { AnimatedFridgeGenie } from '@/components/fridge-genie';
 import { INSIGHT_MIN_PANTRY, matchRecipe } from '@/lib/kitchen';
 import { isSampleRecipe } from '@/lib/sample-data';
 import { toast, useApp } from '@/lib/store';
-import { haptic } from '@/lib/theme';
+import { haptic, softShadow } from '@/lib/theme';
 import { ConfirmDelete } from '@/components/confirm-delete';
 
 import type { Diet, SourcePlatform } from '@/lib/types';
@@ -50,7 +50,7 @@ function variedMix(items: CatalogItem[]): CatalogItem[] {
 }
 
 export default function RecipesScreen() {
-  const { C, inputStyle } = useTheme();
+  const { C, inputStyle, isDark } = useTheme();
   const { refreshing, onRefresh, revision } = useKitchenRefresh();
   const recipes = useApp((s) => s.recipes);
   const pantry = useApp((s) => s.pantry);
@@ -216,6 +216,7 @@ export default function RecipesScreen() {
                 const missing = match.missing.length;
                 return (
                   <PressableScale key={recipe.id} revealIndex={index} testID={`recipe-card-${recipe.id}`} accessibilityRole="button" accessibilityLabel={`Open ${recipe.title}, ${recipe.cookTime} minutes, ${missing === 0 ? 'can make now' : `missing ${missing} ingredients`}`} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })} onLongPress={mode === 'mine' ? () => { haptic.tap(); setPendingDelete({ id: recipe.id, title: recipe.title }); } : undefined} delayLongPress={350}>
+                    <View style={[{ borderRadius: 20, backgroundColor: C.paper }, softShadow(isDark)]}>
                     <View className="overflow-hidden" style={{ height: (index + column) % 2 === 0 ? 216 : 174, borderRadius: 20, borderWidth: 1, borderColor: C.hairline, backgroundColor: C.paper, padding: 6 }}>
                       <Image testID={`recipe-photo-${recipe.id}`} source={{ uri: recipe.image }} onError={() => reportBrokenPhoto(recipe.id, recipe.image)} contentFit="cover" accessibilityLabel={recipe.title} style={{ flex: 1, borderRadius: 15 }} transition={180} />
                       {mode === 'mine' ? (
@@ -228,6 +229,7 @@ export default function RecipesScreen() {
                           <Txt label weight="extrabold" style={{ fontSize: 12, color: C.onHoney }}>Ready</Txt>
                         </View>
                       ) : null}
+                    </View>
                     </View>
                     <Txt display weight="bold" className="mt-2" style={{ fontSize: 21, lineHeight: 24 }}>{recipe.title}</Txt>
                     <Txt testID={`recipe-meta-${recipe.id}`} className="mt-1" style={{ fontSize: 13, color: C.inkSoft }}>{recipe.cookTime} min{missing ? ` · need ${missing}` : ''}</Txt>

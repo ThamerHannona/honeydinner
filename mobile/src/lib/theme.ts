@@ -65,6 +65,11 @@ export const signature = {
   logo: { radius: 10, largeSize: 52, rotate: '-3deg' },
 } as const;
 
+/** Premium lift for white cards: a warm, wide, low-opacity shadow (two-tone brand keeps
+ *  HardShadow for the hero/sticker pieces; everything else floats softly). */
+export const softShadow = (dark = false) => (dark
+  ? { shadowColor: '#000000', shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 4 }
+  : { shadowColor: '#5A3A10', shadowOpacity: 0.1, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 4 });
 // Retired soft-shadow exports: legacy surfaces remain flat, new shadows use HardShadow.
 export const shadow = {};
 export const shadowStrong = {};

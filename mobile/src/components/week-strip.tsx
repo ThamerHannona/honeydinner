@@ -7,18 +7,18 @@ import { PressableScale, Txt } from '@/components/ui';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
 import { dayLabel, weekDays } from '@/lib/plan';
 import { useApp } from '@/lib/store';
-import { fonts, haptic } from '@/lib/theme';
+import { fonts, haptic, softShadow } from '@/lib/theme';
 import { useTheme } from '@/lib/theme-context';
 
 /** Tonight screen: slanted green "Cook from my kitchen" banner with FridgeGenie. */
 export function CookBanner() {
-  const { C } = useTheme();
+  const { C, isDark } = useTheme();
   const [w, setW] = useState(0);
   const H = 96;
   const slant = 14;
   return (
     <PressableScale testID="tonight-genie-chef" accessibilityRole="button" accessibilityLabel="Cook from my kitchen: tell FridgeGenie what you have" onPress={() => { haptic.medium(); router.push('/genie-chef'); }} style={{ marginBottom: 22, marginHorizontal: -4 }}>
-      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: H, justifyContent: 'center' }}>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ height: H, justifyContent: 'center' }, softShadow(isDark)]}>
         {w ? (
           <Svg width={w} height={H} style={{ position: 'absolute', top: 0, left: 0 }}>
             <Path d={`M ${slant * 0.6} 4 L ${w} 0 L ${w - slant} ${H} L 0 ${H - 2} Z`} fill={C.leaf} />
