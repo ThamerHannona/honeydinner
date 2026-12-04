@@ -7,7 +7,7 @@
 //   FridgeGenie dish photos.
 // - A daily ceiling across ALL free users (HD_DAILY_FREE_CAP, default 500 AI actions/day). If a
 //   flood of users or an abuser hits it, free AI pauses until tomorrow; Plus keeps working.
-// - REVENUECAT_SECRET_KEY absent: cannot verify Plus, so enforce free limits.
+// - No RevenueCat secret set: cannot verify Plus, so enforce free limits.
 // - Entitlement id is "plus".
 //
 // Table: public.hd_usage (service role only).
@@ -52,9 +52,13 @@ export function appUserIdFrom(req: Request): string | null {
   return raw;
 }
 
-async function hasPlus(appUserId: string): Promise<boolean> {
-  const secret = Deno.env.get("REVENUECAT_SECRET_KEY")?.trim();
-  if (!secret) return false;
+// Honey, Dinner? moved to its own RevenueCat project (Dec 2026). New builds buy through it
+// (REVENUECAT_SECRET_KEY_HD); people still on the older App Store build buy through the old shared
+// project (REVENUECAT_SECRET_KEY). Plus in either one counts.
+const rcSecrets = () => [Deno.env.get("REVENUECAT_SECRET_KEY_HD"), Deno.env.get("REVENUECAT_SECRET_KEY")]
+  .map((s) => s?.trim() ?? "").filter(Boolean);
+
+async function plusIn(secret: string, appUserId: string): Promise<boolean> {
   try {
     const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(appUserId)}`, {
       headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
@@ -70,6 +74,13 @@ async function hasPlus(appUserId: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+async function hasPlus(appUserId: string): Promise<boolean> {
+  const secrets = rcSecrets();
+  if (!secrets.length) return false;
+  const results = await Promise.all(secrets.map((s) => plusIn(s, appUserId)));
+  return results.some(Boolean);
 }
 
 type Row = { imports: number; scans: number; genies: number; free_cook_recipe_id: string | null };
