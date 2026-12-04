@@ -109,7 +109,7 @@ export default function PlanSetup() {
       setWeek(w);
       setTried(new Set(w.map((x) => x.recipe.id)));
       setPhase('review');
-      haptic.success();
+      haptic.celebrate();
       setBurst((b) => b + 1);
     }, 1700);
     return () => clearTimeout(t);
@@ -269,7 +269,7 @@ export default function PlanSetup() {
       }
       const entries = useApp.getState().plan.filter((e) => week.some((w) => w.date === e.date) && e.slot === 'dinner');
       const { added } = addPlanToGroceries(entries);
-      haptic.success();
+      haptic.celebrate();
       toast(added ? `Week planned. ${added} item${added === 1 ? '' : 's'} added to your list.` : 'Week planned. You already have everything.');
       router.replace('/plan');
     };

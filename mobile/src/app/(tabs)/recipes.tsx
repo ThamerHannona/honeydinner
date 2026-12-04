@@ -7,7 +7,7 @@ import { RecipeImage as Image } from '@/components/recipe-image';
 import { router } from 'expo-router';
 import { CalendarDays, Plus as PlusIcon, Search, X } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/app';
-import { IconButton, PressableScale, Txt } from '@/components/ui';
+import { IconButton, PressableScale, Txt, SlidingSegments } from '@/components/ui';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
 import { INSIGHT_MIN_PANTRY, matchRecipe } from '@/lib/kitchen';
 import { isSampleRecipe } from '@/lib/sample-data';
@@ -142,16 +142,7 @@ export default function RecipesScreen() {
           ) : null}
         </View>
         <View testID="recipes-sticky-controls" style={{ backgroundColor: C.cream, paddingTop: 8 }}>
-        <View className="mx-5 mb-4 flex-row rounded-full p-1" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }}>
-          {([['mine', 'My recipes'], ['discover', 'Discover']] as const).map(([k, label]) => (
-            <PressableScale key={k} testID={`recipes-mode-${k}`} accessibilityRole="tab" accessibilityState={{ selected: mode === k }} style={{ flex: 1 }} onPress={() => { haptic.select(); setMode(k); setLimit(40); }}>
-              <View className="h-10 flex-row items-center justify-center rounded-full" style={{ backgroundColor: mode === k ? C.ink : 'transparent', gap: 6 }}>
-                {k === 'discover' ? <Sparkles size={15} color={mode === k ? C.honey : C.ink} /> : null}
-                <Txt weight="extrabold" style={{ fontSize: 14, color: mode === k ? C.cream : C.ink }}>{label}</Txt>
-              </View>
-            </PressableScale>
-          ))}
-        </View>
+        <SlidingSegments testIDPrefix="recipes-mode-" height={40} options={[{ key: 'mine', label: 'My recipes' }, { key: 'discover', label: 'Discover', icon: (on: boolean) => <Sparkles size={15} color={on ? C.honey : C.ink} /> }] as const} value={mode} onChange={(k) => { setMode(k); setLimit(40); }} track={{ marginHorizontal: 20, marginBottom: 16, backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }} />
         {mode === 'discover' ? (
           <ScrollView horizontal testID="recipes-categories" showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingBottom: 14 }}>
             {CATEGORIES.map((c) => {

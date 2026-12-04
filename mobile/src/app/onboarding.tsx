@@ -125,7 +125,7 @@ export default function Onboarding() {
 
   // Celebrate the real wins: first recipe in, kitchen stocked.
   const newId = recipes.length > recipeBase.current ? recipes[0]?.id : undefined;
-  useEffect(() => { if (newId) { celebrate(); haptic.success(); } }, [newId]);
+  useEffect(() => { if (newId) { celebrate(); haptic.celebrate(); } }, [newId]);
   const stocked = scannedCount > 0;
   useEffect(() => { if (stocked) celebrate(); }, [stocked]);
 

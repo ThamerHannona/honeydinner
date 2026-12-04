@@ -212,3 +212,33 @@ export function StatusScrim() {
   const insets = useSafeAreaInsets();
   return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: C.cream, opacity: 0.96, zIndex: 50 }} />;
 }
+
+/** Segmented control whose ink pill glides between options (same feel as the tab bar). */
+export function SlidingSegments<K extends string>({ options, value, onChange, testID, height = 44, track, pill, testIDPrefix }: { options: readonly { key: K; label: string; icon?: (on: boolean) => React.ReactNode }[]; value: K; onChange: (k: K) => void; testID?: string; height?: number; track?: StyleProp<ViewStyle>; pill?: string; testIDPrefix?: string }) {
+  const { C } = useTheme();
+  const reduced = useReducedMotion();
+  const [w, setW] = React.useState(0);
+  const idx = Math.max(0, options.findIndex((o) => o.key === value));
+  const x = useSharedValue(idx);
+  React.useEffect(() => { x.value = reduced ? idx : withSpring(idx, { damping: 26, stiffness: 320, mass: 0.7 }); }, [idx, reduced, x]);
+  const seg = w / options.length;
+  const pillStyle = useAnimatedStyle(() => ({ width: seg, transform: [{ translateX: x.value * seg }, { scaleX: 1 + 0.06 * Math.abs(Math.sin(x.value * Math.PI)) }] }));
+  return (
+    <View testID={testID} accessibilityRole="tablist" style={[{ borderRadius: 999, padding: 4 }, track]}>
+      <View style={{ flexDirection: 'row' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, height, borderRadius: 999, backgroundColor: pill ?? C.ink }, pillStyle]} /> : null}
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <PressableScale key={o.key} testID={testIDPrefix ? `${testIDPrefix}${o.key}` : undefined} accessibilityRole="tab" accessibilityLabel={o.label} accessibilityState={{ selected: on }} haptics={false} scaleTo={0.97} style={{ flex: 1 }} onPress={() => { if (!on) { haptic.select(); onChange(o.key); } }}>
+            <View style={{ height, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 999, backgroundColor: w ? 'transparent' : on ? (pill ?? C.ink) : 'transparent' }}>
+              {o.icon ? o.icon(on) : null}
+              <Txt weight="extrabold" style={{ fontSize: 14, color: on ? C.cream : C.inkSoft }}>{o.label}</Txt>
+            </View>
+          </PressableScale>
+        );
+      })}
+      </View>
+    </View>
+  );
+}

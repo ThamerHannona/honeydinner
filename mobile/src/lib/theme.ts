@@ -74,20 +74,40 @@ export const softShadow = (dark = false) => (dark
 export const shadow = {};
 export const shadowStrong = {};
 
-function impact(kind: 'tap' | 'medium' | 'success' | 'select' | 'rigid' | 'warning') {
+type HapticKind = 'tap' | 'soft' | 'medium' | 'success' | 'select' | 'rigid' | 'warning' | 'check' | 'celebrate';
+let lastAt = 0;
+let lastKind: HapticKind | null = null;
+/** One vocabulary of small, crafted haptics. "success" is a soft two-beat pop (the stock iOS
+ *  success buzz is reserved for "celebrate", the few big moments), so everyday actions stay subtle. */
+function impact(kind: HapticKind) {
   // Lazy loading lets Tailwind read the same file without importing native modules.
   const { Platform } = require('react-native') as typeof import('react-native');
   if (Platform.OS === 'web') return;
-  const Haptics = require('expo-haptics') as typeof import('expo-haptics');
-  const result = kind === 'select' ? Haptics.selectionAsync()
-    : kind === 'success' ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-    : kind === 'warning' ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
-    : kind === 'rigid' ? Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid)
-    : kind === 'medium' ? Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
-    : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  result.catch(() => {});
+  // De-dupe: two triggers for one gesture within 40ms feel like a stutter.
+  const now = Date.now();
+  if (now - lastAt < 40 && lastKind === kind) return;
+  lastAt = now; lastKind = kind;
+  const H = require('expo-haptics') as typeof import('expo-haptics');
+  const I = H.ImpactFeedbackStyle;
+  const go = (p: Promise<unknown>) => { p.catch(() => {}); };
+  const later = (ms: number, f: () => Promise<unknown>) => setTimeout(() => go(f()), ms);
+  switch (kind) {
+    case 'select': go(H.selectionAsync()); break;
+    case 'soft': go(H.impactAsync(I.Soft)); break;
+    case 'rigid': go(H.impactAsync(I.Rigid)); break;
+    case 'medium': go(H.impactAsync(I.Medium)); break;
+    case 'warning': go(H.notificationAsync(H.NotificationFeedbackType.Warning)); break;
+    case 'check': go(H.impactAsync(I.Rigid)); later(70, () => H.impactAsync(I.Soft)); break; // tick-tock
+    case 'success': go(H.impactAsync(I.Light)); later(85, () => H.impactAsync(I.Soft)); break; // soft pop
+    case 'celebrate': go(H.notificationAsync(H.NotificationFeedbackType.Success)); later(220, () => H.impactAsync(I.Soft)); break;
+    default: go(H.impactAsync(I.Light));
+  }
 }
-export const haptic = { tap: () => impact('tap'), medium: () => impact('medium'), success: () => impact('success'), select: () => impact('select'), rigid: () => impact('rigid'), warning: () => impact('warning') };
+export const haptic = {
+  tap: () => impact('tap'), soft: () => impact('soft'), medium: () => impact('medium'), select: () => impact('select'),
+  rigid: () => impact('rigid'), warning: () => impact('warning'), success: () => impact('success'),
+  check: () => impact('check'), celebrate: () => impact('celebrate'),
+};
 export const inputStyle = {
   height: 52, borderRadius: shape.tile, backgroundColor: C.paper,
   borderWidth: shape.border, borderColor: C.hairline, paddingHorizontal: spacing.sm,

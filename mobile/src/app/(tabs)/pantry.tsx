@@ -7,7 +7,7 @@ import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeabl
 import { Camera, Check, ChevronRight, Plus, Search, Sparkles, X } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/app';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
-import { Card, ListReveal, PressableScale, Txt, StatusDot } from '@/components/ui';
+import { Card, ListReveal, PressableScale, Txt, StatusDot, SlidingSegments } from '@/components/ui';
 import { expiryLabel, freshness, matchRecipe } from '@/lib/kitchen';
 import { filterPantry, PANTRY_LOCATIONS } from '@/lib/pantry';
 import { useApp } from '@/lib/store';
@@ -45,7 +45,7 @@ export default function PantryScreen() {
     const pool = [...recipes, ...cookbook.filter((r) => !own.has(r.title.toLowerCase()))];
     return pool.filter((recipe) => matchRecipe(recipe, pantry).usesExpiring > 0).length;
   }, [recipes, catalogItems, diets, pantry, expiring.length]);
-  const usedUp = (id: string) => { const item = markUsed(id); if (item) { haptic.success(); setRemoved(item); } };
+  const usedUp = (id: string) => { const item = markUsed(id); if (item) { haptic.check(); setRemoved(item); } };
   return (
     <KeyboardAvoidingView className="flex-1 bg-cream" testID="pantry-screen" behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScreenHeader title="Kitchen" eyebrow={`${pantry.length} items`} right={<PressableScale testID="kitchen-scan" accessibilityRole="button" accessibilityLabel="Scan your fridge" onPress={() => router.push({ pathname: '/scan', params: { mode: 'fridge' } })}><View className="h-11 w-11 items-center justify-center rounded-full bg-ink"><Camera size={19} color={C.cream} /></View></PressableScale>} />
@@ -57,9 +57,7 @@ export default function PantryScreen() {
             <ChevronRight size={18} color={C.inkSoft} />
           </Card>
         </PressableScale>
-        <View className="flex-row rounded-full bg-cream-deep p-1" testID="pantry-segments" accessibilityRole="tablist">
-          {PANTRY_LOCATIONS.map((segment) => <PressableScale key={segment.key} testID={`segment-${segment.key}`} accessibilityRole="tab" accessibilityLabel={segment.label} accessibilityState={{ selected: location === segment.key }} onPress={() => setLocation(segment.key)} style={{ flex: 1 }}><View className="h-11 items-center justify-center rounded-full" style={{ backgroundColor: location === segment.key ? C.ink : 'transparent' }}><Txt weight="extrabold" className="text-[14px]" style={{ color: location === segment.key ? C.cream : C.inkSoft }}>{segment.label}</Txt></View></PressableScale>)}
-        </View>
+        <SlidingSegments testID="pantry-segments" testIDPrefix="segment-" options={PANTRY_LOCATIONS.map((p) => ({ key: p.key, label: p.label }))} value={location} onChange={(k) => setLocation(k)} track={{ backgroundColor: C.creamDeep }} />
         <View className="mb-3 mt-4 h-11 flex-row items-center rounded-full px-3" style={{ gap: 8, borderWidth: 1, borderColor: C.line }}>
           <Search size={17} color={C.inkSoft} />
           <TextInput testID="pantry-search" accessibilityLabel="Search pantry items" placeholder={`Search your ${location}…`} placeholderTextColor={C.inkFaint} value={query} onChangeText={setQuery} style={{ flex: 1, height: 44, fontFamily: fonts.semibold, fontSize: 14, color: C.ink }} returnKeyType="search" />
@@ -74,7 +72,7 @@ export default function PantryScreen() {
       <FlatList testID="pantry-list" data={items} refreshing={refreshing} onRefresh={onRefresh} keyExtractor={(item) => item.id} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }} showsVerticalScrollIndicator={false} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" ListEmptyComponent={<View testID="pantry-empty" className="items-center px-6 py-12"><AnimatedFridgeGenie size={88} mood="idle" testID="pantry-empty-genie" /><Txt display weight="bold" className="mt-3 text-center text-[23px]">{query.trim() ? 'No matching ingredients' : `Your ${location} is empty`}</Txt><Txt className="mt-2 text-center text-[15px] text-ink-soft">{query.trim() ? 'Try another search or choose a different location.' : 'Add an item to get your kitchen started.'}</Txt></View>} renderItem={({ item, index }) => {
         const f = freshness(item.expiresAt);
         const color = f === 'expired' ? C.berry : f === 'soon' ? C.honeyDark : f === 'fresh' ? C.leafDark : C.inkSoft;
-        return <ListReveal index={index}><ReanimatedSwipeable friction={2} rightThreshold={64} overshootRight={false} onSwipeableOpen={() => usedUp(item.id)} renderRightActions={() => <View className="w-24 items-center justify-center rounded-xl bg-leaf" style={{ gap: 3 }}><Check size={23} color={C.white} /><Txt weight="extrabold" className="text-[12px] text-white">Used up</Txt></View>}>
+        return <ListReveal index={index}><ReanimatedSwipeable friction={2} rightThreshold={64} overshootRight={false} onSwipeableWillOpen={() => haptic.rigid()} onSwipeableOpen={() => usedUp(item.id)} renderRightActions={() => <View className="w-24 items-center justify-center rounded-xl bg-leaf" style={{ gap: 3 }}><Check size={23} color={C.white} /><Txt weight="extrabold" className="text-[12px] text-white">Used up</Txt></View>}>
           <PressableScale testID={`pantry-item-${item.id}`} accessibilityRole="button" accessibilityLabel={`${item.name}, ${item.quantity}. Tap to edit, swipe left when used up.`} accessibilityActions={[{ name: 'activate', label: 'Edit' }, { name: 'magicTap', label: 'Mark used up' }]} onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'magicTap' ? usedUp(item.id) : router.push({ pathname: '/item-edit', params: { kind: 'pantry', id: item.id } }))} onPress={() => { haptic.tap(); router.push({ pathname: '/item-edit', params: { kind: 'pantry', id: item.id } }); }} scaleTo={0.99}>
           <View className="min-h-[66px] flex-row items-center border-b border-cream-line bg-cream py-2.5" style={{ gap: 12 }}>
             <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: PASTELS[index % PASTELS.length] }}><Txt display italic weight="bold" style={{ fontSize: 21, color: C.inkSoft }}>{item.name.charAt(0)}</Txt></View>

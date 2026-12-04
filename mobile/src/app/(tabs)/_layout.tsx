@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { Redirect, Tabs, router } from 'expo-router';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Book, Home, List, Plus, Refrigerator } from 'lucide-react-native';
@@ -27,8 +28,12 @@ function TabItem({ item, active, onPress, onLayout }: { item: (typeof ITEMS)[num
   const { C } = useTheme();
   const on = useSharedValue(active ? 1 : 0);
   const press = useSharedValue(1);
-  useEffect(() => { on.value = withTiming(active ? 1 : 0, crisp); }, [active, on]);
-  const iconStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -2 * on.value }, { scale: press.value * (1 + 0.08 * on.value) }] }));
+  const pop = useSharedValue(1);
+  useEffect(() => {
+    on.value = withTiming(active ? 1 : 0, crisp);
+    if (active) pop.value = withSequence(withTiming(1.16, { duration: 110, easing: Easing.out(Easing.quad) }), withSpring(1, { damping: 12, stiffness: 260, mass: 0.6 }));
+  }, [active, on, pop]);
+  const iconStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -2 * on.value }, { scale: press.value * pop.value * (1 + 0.06 * on.value) }, { rotate: `${(pop.value - 1) * -40}deg` }] }));
   const labelStyle = useAnimatedStyle(() => ({ opacity: 0.72 + 0.28 * on.value }));
   return (
     <Pressable
@@ -41,7 +46,7 @@ function TabItem({ item, active, onPress, onLayout }: { item: (typeof ITEMS)[num
       onLayout={(e) => onLayout(e.nativeEvent.layout.x, e.nativeEvent.layout.width)}
       onPressIn={() => { press.value = withTiming(0.88, { duration: 90, easing: Easing.out(Easing.quad) }); }}
       onPressOut={() => { press.value = withSpring(1, lead); }}
-      onPress={() => { haptic.select(); onPress(); }}
+      onPress={() => { if (!active) haptic.soft(); else haptic.select(); onPress(); }}
     >
       <View style={{ alignItems: 'center', gap: 3 }}>
         <Animated.View style={[{ width: 54, height: 32, alignItems: 'center', justifyContent: 'center' }, iconStyle]}>
@@ -122,6 +127,19 @@ function DinnerTabBar({ state, navigation }: BottomTabBarProps) {
   );
 }
 
+/** Each tab settles in when you arrive: a quick rise + fade from 55%, never from blank,
+ *  so a stalled animation can't hide the screen (what the old built-in transition did). */
+function TabSettle({ children }: { children: React.ReactNode }) {
+  const reduced = useReducedMotion();
+  const focused = useIsFocused();
+  const t = useSharedValue(1);
+  useEffect(() => {
+    if (focused && !reduced) { t.value = 0; t.value = withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) }); }
+  }, [focused, reduced, t]);
+  const style = useAnimatedStyle(() => ({ flex: 1, opacity: 0.55 + 0.45 * t.value, transform: [{ translateY: 10 * (1 - t.value) }, { scale: 0.992 + 0.008 * t.value }] }));
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
+
 export default function TabLayout() {
   const { C } = useTheme();
   const onboarded = useApp((s) => s.onboarded);
@@ -131,7 +149,7 @@ export default function TabLayout() {
     // switches (build 76–79 videos). Tabs are pre-rendered (lazy: false) so switching is instant;
     // the gliding pill + haptic in DinnerTabBar carries the motion.
     <View style={{ flex: 1, backgroundColor: C.cream }}>
-    <Tabs tabBar={(props) => <DinnerTabBar {...props} />} screenOptions={{ headerShown: false, animation: 'none', lazy: false, sceneStyle: { backgroundColor: C.cream } }}>
+    <Tabs tabBar={(props) => <DinnerTabBar {...props} />} screenLayout={({ children }) => <TabSettle>{children}</TabSettle>} screenOptions={{ headerShown: false, animation: 'none', lazy: false, sceneStyle: { backgroundColor: C.cream } }}>
       <Tabs.Screen name="index" options={{ title: 'Tonight' }} />
       <Tabs.Screen name="recipes" options={{ title: 'Recipes' }} />
       <Tabs.Screen name="pantry" options={{ title: 'Kitchen' }} />
