@@ -17,8 +17,13 @@ type Offers = { monthly: PlusPlan | null; yearly: PlusPlan | null };
 
 let configured = false;
 
+// Public iOS SDK key for the dedicated "Honey, Dinner?" RevenueCat project (Dec 2026).
+// Public by design (it ships inside the app). Hardcoded so a stale EAS env var for the old
+// shared Shake & Bake Labs project can't override it.
+const HONEY_DINNER_IOS_KEY = 'appl_fOhXGuEDCpNUjiKcpGOtxEmeRSZ';
+
 function key(): string {
-  return (process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? '').trim();
+  return HONEY_DINNER_IOS_KEY;
 }
 
 async function loadPurchases(): Promise<typeof import('react-native-purchases') | null> {
@@ -84,10 +89,8 @@ export async function loadPlusPlans(): Promise<Offers> {
   if (!RC) return fallback;
   try {
     const offerings = await RC.default.getOfferings();
-    // Always fetch the Honey, Dinner? offering by identifier. The project's
-    // "current" offering is shared with other apps (PEP YEAH) and must stay
-    // unchanged, so this app must not read offerings.current.
-    const pkgs = offerings.all[PLUS_OFFERING_ID]?.availablePackages ?? [];
+    // Fetch the Honey, Dinner? offering by identifier (falls back to the project's current one).
+    const pkgs = (offerings.all[PLUS_OFFERING_ID] ?? offerings.current)?.availablePackages ?? [];
     const seen = new Set<string>();
     let monthly = fallback.monthly;
     let yearly = fallback.yearly;

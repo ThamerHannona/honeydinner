@@ -146,6 +146,14 @@ export async function gateCover(req: Request, cors: Record<string, string> = {})
   return null;
 }
 
+/** Undo gateCover's count when the photo couldn't be made. */
+export async function refundCover(req: Request): Promise<void> {
+  const appUserId = appUserIdFrom(req);
+  if (!appUserId || await hasPlus(appUserId)) return;
+  await bump(appUserId, weekPeriod(), "covers", -1);
+  await bump(GLOBAL, today(), "total", -1);
+}
+
 /** The onboarding FridgeGenie demo is free once per user; after that it counts like any other round. */
 export async function claimOnboardingDemo(req: Request): Promise<boolean> {
   const appUserId = appUserIdFrom(req);

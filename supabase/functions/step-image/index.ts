@@ -4,7 +4,7 @@
 // Secrets: OPENAI_API_KEY (required), OPENAI_IMAGE_MODEL (optional).
 // SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 
-import { appUserIdFrom, consumeUsage, gateCover, gateUsage } from "../_shared/plus.ts";
+import { appUserIdFrom, consumeUsage, gateCover, gateUsage, refundCover } from "../_shared/plus.ts";
 
 const cors: Record<string, string> = {
   "access-control-allow-origin": "*",
@@ -29,12 +29,15 @@ function b64ToBytes(b64: string): Uint8Array {
 }
 
 async function generate(prompt: string, key: string): Promise<{ bytes: Uint8Array; type: string } | null> {
-  const preferred = Deno.env.get("OPENAI_IMAGE_MODEL");
-  const attempts: Record<string, unknown>[] = [
-    ...(preferred ? [{ model: preferred }] : []),
-    { model: "gpt-image-1-mini", quality: "low", size: "1536x1024", output_format: "jpeg", output_compression: 75 },
-    { model: "gpt-image-1", quality: "low", size: "1536x1024", output_format: "jpeg", output_compression: 75 },
-  ];
+  // OpenAI retired gpt-image-1 / gpt-image-1-mini on Dec 1, 2026. Try the newest models first, then
+  // fall back; each model is tried with our size/format settings, then with bare settings in case a
+  // newer model rejects one of the options. OPENAI_IMAGE_MODEL (secret) overrides the first choice.
+  const preferred = Deno.env.get("OPENAI_IMAGE_MODEL")?.trim();
+  const models = [...new Set([preferred, "gpt-image-2.6-flare", "gpt-image-2.6-sunburst", "gpt-image-2"].filter(Boolean) as string[])];
+  const attempts: Record<string, unknown>[] = models.flatMap((model) => [
+    { model, quality: "low", size: "1536x1024", output_format: "jpeg", output_compression: 75 },
+    { model, size: "1536x1024" },
+  ]);
   for (const a of attempts) {
     const res = await fetch("https://api.openai.com/v1/images/generations", {
       method: "POST",
@@ -47,7 +50,12 @@ async function generate(prompt: string, key: string): Promise<{ bytes: Uint8Arra
     }
     const j = await res.json().catch(() => null) as any;
     const b64 = j?.data?.[0]?.b64_json;
-    if (typeof b64 === "string") return { bytes: b64ToBytes(b64), type: a.output_format === "jpeg" ? "image/jpeg" : "image/png" };
+    if (typeof b64 === "string") {
+      const bytes = b64ToBytes(b64);
+      const type = bytes[0] === 0xff && bytes[1] === 0xd8 ? "image/jpeg" : bytes[0] === 0x89 ? "image/png" : bytes[0] === 0x52 ? "image/webp" : "image/jpeg";
+      console.log("[step-image] ok", a.model, Object.keys(a).length > 2 ? "full" : "bare");
+      return { bytes, type };
+    }
   }
   return null;
 }
@@ -95,7 +103,11 @@ Deno.serve(async (req) => {
       (ingredients ? `Ingredients in this recipe: ${ingredients}. ` : "") +
       `Cozy home kitchen, cream and wood tones. No text, no labels, no logos, no faces.`;
     const img = await generate(prompt, key);
-    if (!img) return json({ error: "Couldn't draw this step" }, 502);
+    if (!img) {
+      // Don't charge the user's weekly photo allowance for our failure.
+      if (isCover && (req.headers.get("authorization") ?? "") !== `Bearer ${service}`) await refundCover(req);
+      return json({ error: "Couldn't draw this step" }, 502);
+    }
 
     const up = await fetch(`${base}/storage/v1/object/${BUCKET}/${path}`, {
       method: "POST",
