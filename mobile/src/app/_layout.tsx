@@ -51,7 +51,8 @@ function RootLayoutNav() {
   const base = isDark ? DarkTheme : DefaultTheme;
   const navigationTheme = { ...base, colors: { ...base.colors, background: C.cream, card: C.cream, primary: C.leaf, text: C.ink, border: C.hairline, notification: C.alert } };
   const animation = reducedMotion ? 'none' : Platform.OS === 'android' ? 'fade_from_bottom' : 'default'; // iOS: native push with parallax + edge shadow
-  const sheet = { presentation: 'formSheet' as const, sheetGrabberVisible: true, headerShown: false, contentStyle: { backgroundColor: C.cream } };
+  // sheetExpandsWhenScrolledToEdge off: with it on, iOS lays a sheet's list out over its own header/search (seen on plan-add).
+  const sheet = { presentation: 'formSheet' as const, sheetGrabberVisible: true, sheetExpandsWhenScrolledToEdge: false, headerShown: false, contentStyle: { backgroundColor: C.cream } };
   return (
     <NavigationThemeProvider value={navigationTheme}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.cream }, animation, gestureEnabled: true, fullScreenGestureEnabled: Platform.OS === 'ios', animationMatchesGesture: true }}>

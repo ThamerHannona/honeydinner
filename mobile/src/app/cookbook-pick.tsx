@@ -46,7 +46,8 @@ export default function CookbookPick() {
   return (
     <View className="flex-1" style={{ backgroundColor: C.cream }} testID="cookbook-pick-screen">
       <SheetHeader title="Save to cookbook" subtitle={recipe?.title} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 30, gap: 10 }}>
+      <View style={{ flex: 1 }}>
+      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 30, gap: 10 }}>
         {cookbooks.map((cb) => {
           const on = !!recipe && cb.recipeIds.includes(recipe.id);
           return (
@@ -80,6 +81,7 @@ export default function CookbookPick() {
           </View>
         </View>
       </ScrollView>
+      </View>
     </View>
   );
 }

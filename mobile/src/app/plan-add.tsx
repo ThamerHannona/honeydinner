@@ -124,13 +124,15 @@ export default function PlanAdd() {
       <View className="px-5 pb-2">
         <TextInput testID="plan-pick-search" value={query} onChangeText={setQuery} placeholder="Search recipes or ingredients…" placeholderTextColor={C.inkFaint} returnKeyType="search" style={inputStyle} />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 30 }}>
+      <View style={{ flex: 1 }}>
+      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 30 }}>
         {pickList.mine.length ? <Txt label weight="extrabold" className="mb-1 mt-2 text-[12px]" style={{ color: C.leafDark, letterSpacing: 1 }}>YOUR RECIPES</Txt> : null}
         {pickList.mine.map(row)}
         {pickList.book.length ? <Txt label weight="extrabold" className="mb-1 mt-5 text-[12px]" style={{ color: C.leafDark, letterSpacing: 1 }}>FROM THE COOKBOOK</Txt> : null}
         {pickList.book.map(row)}
         {!pickList.mine.length && !pickList.book.length ? <Txt weight="semibold" className="mt-6 text-center text-[14px]" style={{ color: C.inkSoft }}>Nothing matches “{query}”.</Txt> : null}
       </ScrollView>
+      </View>
     </View>
   );
 }
