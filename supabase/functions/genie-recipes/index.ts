@@ -46,6 +46,39 @@ const DIET_RULES: Record<string, string> = {
   "dairy-free": "Dairy-free: no milk, butter, cheese, cream, yogurt.",
 };
 
+const INSPECTOR =
+  "You are a meticulous recipe editor and food-safety checker for a home-cooking app. You receive recipes as JSON and return the SAME JSON shape ({\"recipes\":[...]}) with every recipe corrected. Keep titles, servings, tags, uses and macros unless they are wrong. Fix, do not rewrite for style.\n" +
+  "Check and fix every recipe:\n" +
+  "1. Food safety: each step that cooks meat, poultry, fish, seafood or eggs states doneness with a safe internal temperature (poultry 165°F/74°C; ground meat 160°F/71°C; pork, steaks, chops, lamb, fish 145°F/63°C) or a clear visual cue for shellfish/eggs; add resting time in minutes where it applies. Remove anything raw or undercooked for poultry, pork or ground meat.\n" +
+  "2. Timing: steps are in a sensible order; long waits (oven, simmer, marinate) start first and other work happens during them; times and heat levels are realistic for the cut and size. Fix cookTime if the steps clearly take longer.\n" +
+  "3. Eating style: every ingredient obeys ALL of these rules; remove or swap any that break them and adjust steps to match: {DIET}\n" +
+  "4. Consistency: every ingredient used in the steps is in the ingredient list and every listed ingredient is used; quantities are realistic for the servings.\n" +
+  "Return ONLY the JSON.";
+
+async function inspect(key: string, draft: any, dietRules: string, lang: string): Promise<any> {
+  if (!Array.isArray(draft?.recipes) || !draft.recipes.length) return draft;
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      model: "gpt-4.1-mini",
+      temperature: 0.1,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: INSPECTOR.replace("{DIET}", dietRules || "No restrictions.") + (lang !== "en" ? ` Keep the recipe text in its current language.` : "") },
+        { role: "user", content: JSON.stringify({ recipes: draft.recipes }) },
+      ],
+    }),
+  });
+  if (!res.ok) { console.log("[genie-recipes] inspector", res.status); return draft; }
+  const j = await res.json().catch(() => null) as any;
+  try {
+    const fixed = JSON.parse(j?.choices?.[0]?.message?.content ?? "");
+    if (Array.isArray(fixed?.recipes) && fixed.recipes.length >= Math.min(2, draft.recipes.length)) return fixed;
+  } catch { /* keep draft */ }
+  return draft;
+}
+
 const clean = (s: unknown, n = 120) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 
 Deno.serve(async (req) => {
@@ -110,7 +143,8 @@ Deno.serve(async (req) => {
       "- Store-bought processed items (sausage, bacon, deli meat, sauces, broth, seasoning mixes) often hide sugar, gluten, dairy or additives. If one would break a selected diet unless it's a clean version, either skip it or name the compliant version in the ingredient (e.g. 'sugar-free andouille sausage (check label)'). Never tag a dish with a diet it doesn't fully meet.\n" +
       "- title: appetising dish name in Title Case. blurb: one short sentence on why it's a good pick (mention what it uses up, or how it matches what they asked for).\n" +
       "- ingredients: qty as a number (0.5 not 1/2) or null; unit short (g, kg, ml, cup, tbsp, tsp, oz, lb, clove, can, pinch) or \"\" for whole items. Scale to the servings requested.\n" +
-      "- steps: 5–9 short imperative steps, one action each, with times and heat levels.\n" +
+      "- steps: 5–9 short imperative steps, one action each, with times and heat levels. Order them like a real cook: start whatever takes longest first and do other steps while it bakes, roasts or simmers (say so: 'While the vegetables roast, ...'), so everything finishes together.\n" +
+      "- Food safety is mandatory: every step that cooks meat, poultry, fish, seafood or eggs says how to tell it's done, with the safe internal temperature (poultry 165°F/74°C; ground meat 160°F/71°C; pork, steaks, chops, lamb and fish 145°F/63°C) or a clear visual cue for seafood and eggs. Give resting times in minutes. Never suggest raw or undercooked poultry, pork or ground meat.\n" +
       "- macros: honest per-serving estimate (kcal and grams) from the ingredient amounts you list. If macro targets are given, every recipe MUST hit them per serving: size the protein portion, swap starches, and adjust fats until it does, then estimate truthfully.\n" +
       "- If the cook picked specific ingredients, build every dinner around them. If the request text says what they want (an ingredient, a flavor, a cuisine, a time limit), follow it.\n" +
       "- uses: names of inventory items the recipe uses. tags: 1–3 short labels like the diet, 'One pan', '20 min'.\n" +
@@ -157,6 +191,9 @@ Deno.serve(async (req) => {
       } catch { /* try next model */ }
     }
     if (!parsed) return json({ error: "FridgeGenie is stuck. Try again." }, 502);
+
+    // Second pass: a food-safety / diet / timing inspector reviews and corrects the drafts before anyone sees them.
+    parsed = await inspect(key, parsed, diets.map((d) => DIET_RULES[d]).join(" "), lang).catch(() => parsed);
 
     const recipes = (Array.isArray(parsed?.recipes) ? parsed.recipes : []).slice(0, 4).map((r: any) => ({
       title: clean(r?.title, 80),

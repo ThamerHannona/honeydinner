@@ -90,9 +90,9 @@ export default function ItemEdit() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: C.cream }} testID="item-edit-screen">
-      <SheetHeader title={isPantry ? 'Edit kitchen item' : 'Edit list item'} />
-      <View style={{ flex: 1 }}>
-      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 30 }}>
+      <ScrollView style={{ flex: 1 }} stickyHeaderIndices={[0]} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}>
+        <View style={{ backgroundColor: C.cream }}><SheetHeader title={isPantry ? 'Edit kitchen item' : 'Edit list item'} /></View>
+        <View style={{ paddingHorizontal: 20 }}>
         {label('NAME')}
         <TextInput testID="item-edit-name" value={name} onChangeText={setName} placeholder="Name" placeholderTextColor={C.inkFaint} style={inputStyle} returnKeyType="done" />
 
@@ -124,8 +124,8 @@ export default function ItemEdit() {
             <Txt weight="extrabold" style={{ fontSize: 15, color: C.berry }}>{confirm ? 'Tap again to delete' : isPantry ? 'Delete from kitchen' : 'Delete from list'}</Txt>
           </View>
         </PressableScale>
+        </View>
       </ScrollView>
-      </View>
     </View>
   );
 }
