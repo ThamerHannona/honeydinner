@@ -10,7 +10,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BookMarked, CalendarPlus, Check, ChevronLeft, ExternalLink, Heart, Minus, Pencil, Plus, Send, Trash2 } from 'lucide-react-native';
 import { ConfirmDelete } from '@/components/confirm-delete';
-import { Button, PressableScale, Txt } from '@/components/ui';
+import { Button, PressableScale, StatusScrim, Txt } from '@/components/ui';
 import { formatIngredientAmount, isBasic, isStaple, matchRecipe, namesMatch, pantryHas, todayKey } from '@/lib/kitchen';
 import { dayLabel } from '@/lib/plan';
 import { NutritionCard } from '@/components/nutrition-card';
@@ -38,6 +38,7 @@ export default function RecipeDetail() {
   };
   const addToGroceries = useApp((s) => s.addToGroceries);
   const insets = useSafeAreaInsets();
+  const [scrolledPast, setScrolledPast] = useState(false);
   const { width } = useWindowDimensions();
   const [servings, setServings] = useState<number>(recipe?.servings ?? 2);
   const [section, setSection] = useState<'ingredients' | 'steps'>('ingredients');
@@ -74,7 +75,7 @@ export default function RecipeDetail() {
 
   return (
     <View className="flex-1 bg-cream" testID="recipe-detail-screen">
-      <ScrollView testID="recipe-detail-scroll" contentContainerStyle={{ paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+      <ScrollView testID="recipe-detail-scroll" contentContainerStyle={{ paddingBottom: 30 }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => { const past = e.nativeEvent.contentOffset.y > 260; if (past !== scrolledPast) setScrolledPast(past); }}>
         <View testID="recipe-hero" className="items-center" style={{ backgroundColor: C.leafSoft, paddingTop: insets.top + 70, paddingBottom: 28 }}>
           <View style={{ width: diameter, height: diameter, borderRadius: diameter / 2, borderWidth: 1.5, borderColor: C.ink, padding: 12, backgroundColor: C.white }}>
             <Image testID="recipe-photo" accessibilityRole="image" accessibilityLabel={recipe.title} source={{ uri: recipe.image }} onError={() => reportBrokenPhoto(recipe.id, recipe.image)} style={{ width: '100%', height: '100%', borderRadius: diameter / 2, borderWidth: 1, borderColor: C.ink, backgroundColor: C.leafSoft }} contentFit="cover" transition={200} />
@@ -210,6 +211,7 @@ export default function RecipeDetail() {
           )}
         </View>
       </ScrollView>
+      <StatusScrim visible={scrolledPast} />
       <View testID="recipe-footer" className="flex-row border-t border-cream-line bg-cream px-5 pt-3" style={{ paddingBottom: insets.bottom + 12, gap: 10 }}>
         <View style={{ flex: 0.8 }}>
           <Button testID="add-missing" variant="outline" className="rounded-full bg-transparent px-2" label={allOnList ? 'View list' : missing.length ? `Add ${missing.length} to list` : 'All in kitchen'} onPress={allOnList ? () => router.navigate('/groceries') : addMissing} disabled={missing.length === 0} />

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Platform, Pressable, type PressableProps, type StyleProp, StyleSheet, Text, type TextProps, type TextStyle, View, type ViewStyle } from 'react-native';
-import Animated, { cancelAnimation, FadeInDown, SlideInLeft, SlideInRight, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, FadeIn, FadeInDown, SlideInLeft, SlideInRight, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { cn } from '@/lib/cn';
 import { fonts, haptic, motion, offsets, shape, signature, softShadow, typography } from '@/lib/theme';
@@ -207,10 +207,11 @@ export function ListReveal({ children, index = 0, style }: { children: React.Rea
 }
 
 /** Cream strip behind the status bar / Dynamic Island so scrolled content never runs under the clock. */
-export function StatusScrim() {
+export function StatusScrim({ visible = true }: { visible?: boolean }) {
   const { C } = useTheme();
   const insets = useSafeAreaInsets();
-  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: C.cream, opacity: 0.96, zIndex: 50 }} />;
+  if (!visible) return null;
+  return <Animated.View entering={FadeIn.duration(150)} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: C.cream, opacity: 0.96, zIndex: 50 }} />;
 }
 
 /** Segmented control whose ink pill glides between options (same feel as the tab bar). */
