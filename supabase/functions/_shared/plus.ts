@@ -18,7 +18,7 @@ export const APP_USER_HEADER = "x-hd-app-user-id";
 export type Feature = "import" | "scan" | "cook" | "genie";
 
 const LIMITS = { import: 3, scan: 2, genie: 3 } as const;
-const COVERS_PER_WEEK = 40;
+const COVERS_PER_WEEK = 10;
 const GLOBAL = "__all_free__";
 const dailyCap = () => Math.max(100, Number(Deno.env.get("HD_DAILY_FREE_CAP") ?? 500) || 500);
 const today = () => new Date().toISOString().slice(0, 10);

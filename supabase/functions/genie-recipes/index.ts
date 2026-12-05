@@ -46,6 +46,38 @@ const DIET_RULES: Record<string, string> = {
   "dairy-free": "Dairy-free: no milk, butter, cheese, cream, yogurt.",
 };
 
+
+// Hard food-safety guard (plain code, not AI): every recipe that cooks poultry, ground meat, pork or fish
+// must name a safe internal temperature. If the AI (and the inspector) left it out, add it to the step
+// that cooks that protein. This runs on every recipe before it is returned.
+const COOK_VERB = /\b(cook|sear|bake|roast|grill|fry|saut|brown|simmer|broil|braise|air[- ]?fry|stir[- ]?fry|poach|steam|pan)/i;
+const SAFE_RULES: { name: RegExp; skip?: RegExp; temp: string; has: RegExp }[] = [
+  // Poultry (any form, ground included): 165°F
+  { name: /\b(chicken|turkey|duck|hen|poultry|pollo|pavo|poulet|dinde|frango|peru|دجاج|ديك رومي)\b/i, skip: /\b(broth|stock|bouillon|caldo|bouillon|fond)\b/i, temp: "165°F (74°C)", has: /\b1(6[5-9]|[7-9]\d)\s*°?\s*F|\b(7[4-9]|8\d)\s*°?\s*C/i },
+  // Ground / minced red meat: 160°F
+  { name: /\b(ground|minced|mince|picad[ao]|hach[ée]e?|moíd[ao])\b.*\b(beef|pork|lamb|veal|bison|meat|res|cerdo|cordero|carne|bœuf|porc|agneau|boi|porco)\b|\b(meatball|burger|kofta|kafta|meatloaf)/i, temp: "160°F (71°C)", has: /\b1(6\d|[7-9]\d)\s*°?\s*F|\b(7[1-9]|8\d)\s*°?\s*C/i },
+  // Whole cuts of pork: 145°F + rest
+  { name: /\b(pork|cerdo|porc|porco)\b(?!\s*rind)/i, temp: "145°F (63°C), then rest 3 minutes", has: /\b1(4[5-9]|[5-9]\d)\s*°?\s*F|\b(6[3-9]|[7-9]\d)\s*°?\s*C/i },
+  // Fish fillets: 145°F
+  { name: /\b(salmon|cod|halibut|tilapia|trout|snapper|haddock|mahi|sea bass|catfish|swordfish|pescado|salm[oó]n|bacalao|poisson|saumon|peixe)\b/i, temp: "145°F (63°C)", has: /\b1(4[5-9]|[5-9]\d)\s*°?\s*F|\b(6[3-9]|[7-9]\d)\s*°?\s*C|flak/i },
+];
+function enforceSafeTemps(r: { ingredients: { name: string }[]; steps: string[] }, lang: string) {
+  const names = r.ingredients.map((i) => i.name);
+  for (const rule of SAFE_RULES) {
+    const hit = names.find((n) => rule.name.test(n) && !(rule.skip && rule.skip.test(n)));
+    if (!hit) continue;
+    if (rule.has.test(r.steps.join(" "))) continue;
+    const key = (hit.match(rule.name)?.[0] ?? "").toLowerCase();
+    let i = r.steps.findIndex((s) => COOK_VERB.test(s) && key && s.toLowerCase().includes(key));
+    if (i < 0) i = r.steps.findIndex((s) => COOK_VERB.test(s) && !/preheat|heat (the )?oven/i.test(s));
+    const add = lang === "en" ? `; cook until it reaches ${rule.temp} inside (check with a thermometer).` : ` (${rule.temp}).`;
+    if (i < 0) r.steps.push(lang === "en" ? `Make sure the ${key || "meat"} reaches ${rule.temp} inside before serving (check with a thermometer).` : `${rule.temp}`);
+    else r.steps[i] = r.steps[i].replace(/[.;\s]*$/, "") + add;
+    console.log("[genie-recipes] safety guard added", rule.temp, "to", key);
+  }
+  return r;
+}
+
 const INSPECTOR =
   "You are a meticulous recipe editor and food-safety checker for a home-cooking app. You receive recipes as JSON and return the SAME JSON shape ({\"recipes\":[...]}) with every recipe corrected. Keep titles, servings, tags, uses and macros unless they are wrong. Fix, do not rewrite for style.\n" +
   "Check and fix every recipe:\n" +
@@ -215,7 +247,7 @@ Deno.serve(async (req) => {
         have: i?.have === true,
       })).filter((i: { name: string }) => i.name),
       steps: (Array.isArray(r?.steps) ? r.steps : []).slice(0, 12).map((s: unknown) => clean(s, 300).replace(/^\d+[.)]\s*/, "")).filter(Boolean),
-    })).filter((r: any) => r.title && r.ingredients.length && r.steps.length);
+    })).filter((r: any) => r.title && r.ingredients.length && r.steps.length).map((r: any) => enforceSafeTemps(r, lang));
 
     if (!recipes.length) return json({ error: "FridgeGenie couldn't think of anything. Add a few items and try again." }, 422);
     console.log("[genie-recipes] ok", diets.join(",") || "none", lang, pantry.length, "items →", recipes.map((r: any) => r.title).join(" | "));
