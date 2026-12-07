@@ -22,6 +22,7 @@ import { toast, useApp } from '@/lib/store';
 import { fonts, haptic, shape } from '@/lib/theme';
 import type { Aisle, Member } from '@/lib/types';
 import { quip } from '@/lib/quips';
+import { ingredientIcon } from '@/lib/ingredient-icon';
 
 const AISLES: Aisle[] = ['Produce', 'Meat & Fish', 'Pantry', 'Dairy', 'Frozen', 'Other'];
 
@@ -163,6 +164,7 @@ export default function GroceriesScreen() {
                       <View testID={`grocery-checkbox-${item.id}`} className="items-center justify-center rounded-full" style={{ width: storeMode ? 32 : shape.checkbox, height: storeMode ? 32 : shape.checkbox, borderWidth: shape.checkboxBorder, borderColor: C.checkboxBorder, backgroundColor: item.checked ? C.cream : C.transparent }}>
                         {item.checked ? <Check size={18} color={C.ink} strokeWidth={3} /> : null}
                       </View>
+                      <Txt testID={`grocery-icon-${item.id}`} style={{ fontSize: storeMode ? 24 : 20, opacity: item.checked ? 0.4 : 1 }}>{ingredientIcon(item.name)}</Txt>
                       <View className="flex-1">
                         <Txt testID={`grocery-name-${item.id}`} weight="extrabold" style={{ fontSize: storeMode ? 19 : 16, lineHeight: storeMode ? 25 : 21, color: item.checked ? C.inkSoft : C.ink, textDecorationLine: item.checked ? 'line-through' : 'none' }}>{item.name}{quantity ? ` × ${quantity}` : null}</Txt>
                         {context || attribution ? <Txt testID={`grocery-context-${item.id}`} style={{ marginTop: 1, fontSize: 13, lineHeight: 17, color: C.inkSoft }}>{context}{attribution}</Txt> : null}

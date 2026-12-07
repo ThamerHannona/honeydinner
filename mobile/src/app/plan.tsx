@@ -25,7 +25,7 @@ export default function PlanScreen() {
   const hasPrefs = useApp((s) => !!s.planPrefs);
   const [offset, setOffset] = useState<number>(() => (new Date().getDay() === 0 || new Date().getDay() === 6 ? 1 : 0)); // on weekends, plan the coming week
   const [burst, setBurst] = useState<number>(0);
-  const [extraSlots, setExtraSlots] = useState<boolean>(false);
+  const [extraSlots, setExtraSlots] = useState<boolean>(true);
   const days = useMemo(() => weekDays(offset), [offset]);
   const weekEntries = useMemo(() => plan.filter((e) => days.includes(e.date)), [plan, days]);
   const upcoming = weekEntries.filter((e) => !dayLabel(e.date).isPast);

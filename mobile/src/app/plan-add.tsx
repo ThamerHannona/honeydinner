@@ -6,7 +6,7 @@ import { CalendarPlus } from 'lucide-react-native';
 import { SheetHeader } from '@/components/app';
 import { RecipeImage } from '@/components/recipe-image';
 import { Button, PressableScale, Txt } from '@/components/ui';
-import { catalogForDiets, useCatalog, useRecipe } from '@/lib/catalog';
+import { ALL_MEALS, catalogForDiets, catalogToRecipe, guessMeal, hasPhoto, mealOf, useCatalog, useRecipe, type MealType } from '@/lib/catalog';
 import { matchRecipe, todayKey } from '@/lib/kitchen';
 import { goBack } from '@/lib/nav';
 import { SLOTS, dayLabel, planRecipe } from '@/lib/plan';
@@ -43,9 +43,15 @@ export default function PlanAdd() {
     const byScore = (a: Recipe, b: Recipe) => matchRecipe(b, pantry).score - matchRecipe(a, pantry).score;
     const mine = recipes.filter(hit).sort(byScore);
     const ownTitles = new Set(recipes.map((r) => r.title.toLowerCase()));
-    const book = catalogForDiets(catalogItems, diets).filter((r) => !ownTitles.has(r.title.toLowerCase()) && hit(r)).sort(byScore).slice(0, 30);
+    // Breakfast slot → breakfast recipes, lunch → lunches, and so on (dinner also takes mains tagged lunch).
+    const want: MealType[] = slot === 'breakfast' ? ['breakfast'] : slot === 'lunch' ? ['lunch', 'dinner'] : slot === 'snack' ? ['snack', 'side', 'dessert'] : ['dinner', 'lunch'];
+    const mealById = new Map(catalogItems.map((c) => [c.id, mealOf(c)] as const));
+    const fits = (r: Recipe) => want.includes(mealById.get(r.id) ?? guessMeal(r.title));
+    const pool = slot === 'snack' ? catalogItems.filter(hasPhoto).map(catalogToRecipe) : catalogForDiets(catalogItems, diets, ALL_MEALS);
+    const book = pool.filter((r) => !ownTitles.has(r.title.toLowerCase()) && hit(r) && (!!q || fits(r)))
+      .sort((a, b) => want.indexOf(mealById.get(a.id) ?? 'dinner') - want.indexOf(mealById.get(b.id) ?? 'dinner') || byScore(a, b)).slice(0, 30);
     return { mine, book };
-  }, [params.recipeId, query, recipes, catalogItems, diets, pantry]);
+  }, [params.recipeId, query, recipes, catalogItems, diets, pantry, slot]);
 
   const add = (r: Recipe) => {
     planRecipe(r, date, slot);

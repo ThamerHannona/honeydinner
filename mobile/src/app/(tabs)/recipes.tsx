@@ -17,7 +17,7 @@ import { ConfirmDelete } from '@/components/confirm-delete';
 
 import type { Diet, SourcePlatform } from '@/lib/types';
 import { quip } from '@/lib/quips';
-import { catalogToRecipe, hasPhoto, newestCatalog, refreshCatalog, useCatalog, type CatalogCategory, type CatalogItem } from '@/lib/catalog';
+import { catalogToRecipe, guessMeal, hasPhoto, MEAL_TYPES, mealOf, newestCatalog, refreshCatalog, useCatalog, type CatalogCategory, type CatalogItem, type MealType } from '@/lib/catalog';
 import { DIETS } from '@/lib/services/genie-recipes';
 import { Sparkles } from 'lucide-react-native';
 
@@ -70,15 +70,17 @@ export default function RecipesScreen() {
   const catalogItems = useCatalog((s) => s.items);
   const [category, setCategory] = useState<DiscoverCategory>('forYou');
   const [limit, setLimit] = useState<number>(40);
+  const [meal, setMeal] = useState<MealType | 'all'>('all');
   const photoItems = useMemo(() => catalogItems.filter(hasPhoto), [catalogItems]);
   const forYouItems = useMemo(() => (diets.length ? photoItems.filter((c) => diets.includes(c.category as Diet)) : photoItems.filter((c) => c.category !== 'dessert')), [photoItems, diets]);
   const newItems = useMemo(() => newestCatalog(photoItems), [photoItems]);
   const discoverItems = useMemo(() => {
     if (mode !== 'discover') return [];
-    const pool = category === 'new' ? newItems : category === 'forYou' ? forYouItems : category === 'all' ? photoItems : photoItems.filter((c) => c.category === category);
+    let pool = category === 'new' ? newItems : category === 'forYou' ? forYouItems : category === 'all' ? photoItems : photoItems.filter((c) => c.category === category);
+    if (meal !== 'all') pool = (meal === 'dessert' && category === 'forYou' ? photoItems : pool).filter((c) => mealOf(c) === meal);
     const seen = new Set<string>();
     return pool.filter((c) => { const k = c.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
-  }, [mode, category, photoItems, forYouItems, newItems]);
+  }, [mode, category, meal, photoItems, forYouItems, newItems]);
   // With an empty kitchen "what you can make" means nothing, so mix the styles instead of leading with the shortest recipes.
   const emptyKitchen = pantry.length < INSIGHT_MIN_PANTRY;
   const discoverList = useMemo(() => (mode === 'discover' ? (emptyKitchen && category !== 'new' ? variedMix(discoverItems) : discoverItems).map(catalogToRecipe) : []), [mode, discoverItems, emptyKitchen, category]);
@@ -92,6 +94,7 @@ export default function RecipesScreen() {
   const visibleAll = matches.filter(({ recipe, match }) => {
     if (mode === 'mine' && source && recipe.source.platform !== source) return false;
     if (mode === 'mine' && book && !book.recipeIds.includes(recipe.id)) return false;
+    if (mode === 'mine' && meal !== 'all' && guessMeal(recipe.title) !== meal) return false;
     if (matchFilter === 'ready' && match.missing.length !== 0) return false;
     if (matchFilter === 'missing' && (match.missing.length < 1 || match.missing.length > 2)) return false;
     if (quickOnly && recipe.cookTime >= 30) return false;
@@ -100,22 +103,25 @@ export default function RecipesScreen() {
   });
   const visible = mode === 'discover' ? visibleAll.slice(0, limit) : visibleAll;
   const CATEGORIES: { id: DiscoverCategory; label: string }[] = [
-    { id: 'forYou', label: diets.length ? 'For your style' : 'All dinners' },
+    { id: 'forYou', label: diets.length ? 'For your style' : 'All recipes' },
     ...(newItems.length ? [{ id: 'new' as const, label: `✨ New · ${withCommas(newItems.length)}` }] : []),
     ...(diets.length ? [{ id: 'all' as const, label: 'All' }] : []),
     { id: 'dessert', label: '🍰 Desserts' },
     ...DIETS.map((d) => ({ id: d.id as CatalogCategory, label: `${d.emoji} ${d.label}` })),
   ];
   const catLabel = category === 'dessert' ? 'desserts' : (DIETS.find((d) => d.id === category)?.label ?? '');
-  const discoverCountLabel = category === 'new'
+  const mealLabel = MEAL_TYPES.find((m) => m.id === meal)?.label.toLowerCase();
+  const discoverCountLabel = mealLabel
+    ? `${withCommas(discoverItems.length)} ${mealLabel} ${mealLabel.endsWith('s') ? '' : 'recipes '}· ${withCommas(photoItems.length)} in the cookbook`.replace('  ', ' ')
+    : category === 'new'
     ? `${withCommas(newItems.length)} new this month · newest first`
     : category === 'forYou'
-    ? `${withCommas(forYouItems.length)} ${diets.length ? 'for your style' : 'dinners'} · ${withCommas(photoItems.length)} in the cookbook`
+    ? `${withCommas(forYouItems.length)} ${diets.length ? 'for your style' : 'recipes'} · ${withCommas(photoItems.length)} in the cookbook`
     : category === 'all'
       ? `${withCommas(photoItems.length)} in the cookbook`
       : `${withCommas(discoverItems.length)} ${catLabel} · ${withCommas(photoItems.length)} in the cookbook`;
-  const filtersActive = !!source || !!matchFilter || quickOnly || !!query.trim() || !!book;
-  const clearFilters = () => { setSource(null); setMatchFilter(null); setQuickOnly(false); setQuery(''); setBookId(null); };
+  const filtersActive = !!source || !!matchFilter || quickOnly || !!query.trim() || !!book || meal !== 'all';
+  const clearFilters = () => { setMeal('all'); setSource(null); setMatchFilter(null); setQuickOnly(false); setQuery(''); setBookId(null); };
   const filterChip = (label: string, active: boolean, id: string, onPress: () => void) => (
     <PressableScale testID={id} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }} onPress={onPress}>
       <View className="h-10 items-center justify-center rounded-full px-4" style={{ backgroundColor: active ? C.ink : 'transparent', borderWidth: 1, borderColor: active ? C.ink : C.hairline }}>
@@ -195,6 +201,19 @@ export default function RecipesScreen() {
           }) : null}
         </ScrollView>
         </View>
+        <ScrollView horizontal testID="recipes-meals" showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 10, paddingBottom: 16 }}>
+          {[{ id: 'all' as const, label: 'All', emoji: '🍽️' }, ...MEAL_TYPES.filter((m) => m.id !== 'snack' || meal === 'snack')].map((m) => {
+            const on = meal === m.id;
+            return (
+              <PressableScale key={m.id} testID={`recipes-meal-${m.id}`} accessibilityRole="button" accessibilityLabel={m.id === 'all' ? 'All meals' : m.label} accessibilityState={{ selected: on }} onPress={() => { haptic.select(); setMeal(on && m.id !== 'all' ? 'all' : m.id); setLimit(40); }}>
+                <View className="items-center justify-center rounded-2xl" style={{ width: 76, height: 72, gap: 3, backgroundColor: on ? C.ink : C.paper, borderWidth: 1, borderColor: on ? C.ink : C.hairline }}>
+                  <Txt style={{ fontSize: 24 }}>{m.emoji}</Txt>
+                  <Txt weight="extrabold" style={{ fontSize: 12, color: on ? C.cream : C.ink }}>{m.label}</Txt>
+                </View>
+              </PressableScale>
+            );
+          })}
+        </ScrollView>
         {mode === 'discover' && photoItems.length ? (
           <Txt testID="recipes-discover-count" weight="bold" className="mb-3 px-5" style={{ color: C.inkSoft, fontSize: 13 }}>{discoverCountLabel}</Txt>
         ) : null}

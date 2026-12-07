@@ -12,13 +12,34 @@ import { useApp } from '@/lib/store';
 import type { Diet, Ingredient, Nutrition, Recipe } from '@/lib/types';
 
 export type CatalogCategory = Diet | 'dessert';
+export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'side' | 'snack' | 'dessert';
+export const MEAL_TYPES: { id: MealType; label: string; emoji: string }[] = [
+  { id: 'breakfast', label: 'Breakfast', emoji: '🍳' },
+  { id: 'lunch', label: 'Lunch', emoji: '🥪' },
+  { id: 'dinner', label: 'Dinner', emoji: '🍲' },
+  { id: 'side', label: 'Sides', emoji: '🥗' },
+  { id: 'snack', label: 'Snacks', emoji: '🍿' },
+  { id: 'dessert', label: 'Dessert', emoji: '🍰' },
+];
+
+/** Which meal a recipe is for. Cookbook recipes carry it; for the user's own recipes we read the title. */
+export function guessMeal(title: string, hint?: string | null): MealType {
+  if (hint && MEAL_TYPES.some((m) => m.id === hint)) return hint as MealType;
+  const t = title.toLowerCase();
+  if (/(cake|cookie|brownie|pudding|\bpie\b|\btart\b|cheesecake|ice cream|sorbet|mousse|crumble|cobbler|cupcake|truffle|fudge|tiramisu|blondie|donut|doughnut|dessert)/.test(t)) return 'dessert';
+  if (/(pancake|waffle|omelet|frittata|oatmeal|\boats\b|granola|breakfast|french toast|shakshuka|scramble|parfait|smoothie|crepe|egg bites|benedict)/.test(t)) return 'breakfast';
+  if (/(salad|sandwich|\bwraps?\b|pita|\btoast\b|quesadilla|panini|lettuce cups)/.test(t)) return 'lunch';
+  if (/(popcorn|trail mix|energy ball|\bdip\b|crackers)/.test(t)) return 'snack';
+  return 'dinner';
+}
+export const mealOf = (c: CatalogItem): MealType => guessMeal(c.title, c.data?.meal ?? (c.category === 'dessert' ? 'dessert' : null));
 export interface CatalogItem {
   id: string;
   category: CatalogCategory;
   title: string;
   image: string | null;
   created_at?: string;
-  data: { blurb?: string; servings: number; cookTime: number; cuisine?: string; tags?: string[]; ingredients: Ingredient[]; steps: string[]; nutrition?: Nutrition | null };
+  data: { meal?: MealType; blurb?: string; servings: number; cookTime: number; cuisine?: string; tags?: string[]; ingredients: Ingredient[]; steps: string[]; nutrition?: Nutrition | null };
 }
 
 const FALLBACK_IMAGE = 'https://rzacuyrcbujcnkpoktyg.supabase.co/storage/v1/object/public/step-images/app/genie-plating-v1.png';
@@ -40,7 +61,7 @@ export const useCatalog = create<CatalogState>()(
       loading: false,
       setItems: (items) => set({ items, fetchedAt: Date.now(), loading: false }),
     }),
-    { name: 'hd-catalog-v2', storage: createJSONStorage(() => AsyncStorage), partialize: (s) => ({ items: s.items, fetchedAt: s.fetchedAt }) },
+    { name: 'hd-catalog-v3', storage: createJSONStorage(() => AsyncStorage), partialize: (s) => ({ items: s.items, fetchedAt: s.fetchedAt }) },
   ),
 );
 
@@ -144,9 +165,11 @@ export function adoptCatalogRecipe(id: string): Recipe | undefined {
   return r;
 }
 
-/** Cookbook recipes that suit the user's eating style (all non-desserts when none is set). */
-export function catalogForDiets(items: CatalogItem[], diets: Diet[]): Recipe[] {
-  const withPhotos = items.filter(hasPhoto);
+/** Cookbook recipes that suit the user's eating style (all non-desserts when none is set).
+ *  Main dishes only by default, so breakfasts, sides and desserts never get suggested as dinner. */
+export const ALL_MEALS: MealType[] = ['breakfast', 'lunch', 'dinner', 'side', 'snack', 'dessert'];
+export function catalogForDiets(items: CatalogItem[], diets: Diet[], meals: MealType[] = ['dinner', 'lunch']): Recipe[] {
+  const withPhotos = items.filter((c) => hasPhoto(c) && meals.includes(mealOf(c)));
   const pool = diets.length ? withPhotos.filter((c) => diets.includes(c.category as Diet)) : withPhotos.filter((c) => c.category !== 'dessert');
   const seen = new Set<string>();
   const out: Recipe[] = [];

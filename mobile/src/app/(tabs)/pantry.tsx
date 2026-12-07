@@ -41,7 +41,7 @@ export default function PantryScreen() {
   const usefulRecipes = useMemo(() => {
     if (!expiring.length) return 0;
     const own = new Set(recipes.map((r) => r.title.toLowerCase()));
-    const cookbook = [...catalogForDiets(catalogItems, diets), ...catalogItems.filter((c) => c.category === 'dessert' && c.image).map(catalogToRecipe)];
+    const cookbook = [...catalogForDiets(catalogItems, diets, ['breakfast', 'lunch', 'dinner', 'side', 'snack']), ...catalogItems.filter((c) => c.category === 'dessert' && c.image).map(catalogToRecipe)];
     const pool = [...recipes, ...cookbook.filter((r) => !own.has(r.title.toLowerCase()))];
     return pool.filter((recipe) => matchRecipe(recipe, pantry).usesExpiring > 0).length;
   }, [recipes, catalogItems, diets, pantry, expiring.length]);
