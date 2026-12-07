@@ -17,7 +17,7 @@ import { ConfirmDelete } from '@/components/confirm-delete';
 
 import type { Diet, SourcePlatform } from '@/lib/types';
 import { quip } from '@/lib/quips';
-import { catalogToRecipe, hasPhoto, refreshCatalog, useCatalog, type CatalogCategory, type CatalogItem } from '@/lib/catalog';
+import { catalogToRecipe, hasPhoto, newestCatalog, refreshCatalog, useCatalog, type CatalogCategory, type CatalogItem } from '@/lib/catalog';
 import { DIETS } from '@/lib/services/genie-recipes';
 import { Sparkles } from 'lucide-react-native';
 
@@ -31,7 +31,7 @@ const SOURCES: { id: SourcePlatform; label: string }[] = [
 ];
 
 type MatchFilter = 'ready' | 'missing' | null;
-type DiscoverCategory = CatalogCategory | 'forYou' | 'all';
+type DiscoverCategory = CatalogCategory | 'forYou' | 'all' | 'new';
 
 const withCommas = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const idHash = (str: string) => {
@@ -72,22 +72,23 @@ export default function RecipesScreen() {
   const [limit, setLimit] = useState<number>(40);
   const photoItems = useMemo(() => catalogItems.filter(hasPhoto), [catalogItems]);
   const forYouItems = useMemo(() => (diets.length ? photoItems.filter((c) => diets.includes(c.category as Diet)) : photoItems.filter((c) => c.category !== 'dessert')), [photoItems, diets]);
+  const newItems = useMemo(() => newestCatalog(photoItems), [photoItems]);
   const discoverItems = useMemo(() => {
     if (mode !== 'discover') return [];
-    const pool = category === 'forYou' ? forYouItems : category === 'all' ? photoItems : photoItems.filter((c) => c.category === category);
+    const pool = category === 'new' ? newItems : category === 'forYou' ? forYouItems : category === 'all' ? photoItems : photoItems.filter((c) => c.category === category);
     const seen = new Set<string>();
     return pool.filter((c) => { const k = c.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
-  }, [mode, category, photoItems, forYouItems]);
+  }, [mode, category, photoItems, forYouItems, newItems]);
   // With an empty kitchen "what you can make" means nothing, so mix the styles instead of leading with the shortest recipes.
   const emptyKitchen = pantry.length < INSIGHT_MIN_PANTRY;
-  const discoverList = useMemo(() => (mode === 'discover' ? (emptyKitchen ? variedMix(discoverItems) : discoverItems).map(catalogToRecipe) : []), [mode, discoverItems, emptyKitchen]);
+  const discoverList = useMemo(() => (mode === 'discover' ? (emptyKitchen && category !== 'new' ? variedMix(discoverItems) : discoverItems).map(catalogToRecipe) : []), [mode, discoverItems, emptyKitchen, category]);
   const ownMatches = useMemo(() => recipes.map((recipe) => ({ recipe, match: matchRecipe(recipe, pantry) })), [recipes, pantry, revision]);
   // Discover is sorted for YOUR kitchen: what you can make (and have the protein for) first; it re-sorts as you add food.
   const matches = useMemo(() => {
     if (mode !== 'discover') return ownMatches;
     const list = discoverList.map((recipe) => ({ recipe, match: matchRecipe(recipe, pantry) }));
-    return emptyKitchen ? list : list.sort((a, b) => b.match.score - a.match.score);
-  }, [mode, discoverList, ownMatches, pantry, emptyKitchen]);
+    return emptyKitchen || category === 'new' ? list : list.sort((a, b) => b.match.score - a.match.score);
+  }, [mode, discoverList, ownMatches, pantry, emptyKitchen, category]);
   const visibleAll = matches.filter(({ recipe, match }) => {
     if (mode === 'mine' && source && recipe.source.platform !== source) return false;
     if (mode === 'mine' && book && !book.recipeIds.includes(recipe.id)) return false;
@@ -100,12 +101,15 @@ export default function RecipesScreen() {
   const visible = mode === 'discover' ? visibleAll.slice(0, limit) : visibleAll;
   const CATEGORIES: { id: DiscoverCategory; label: string }[] = [
     { id: 'forYou', label: diets.length ? 'For your style' : 'All dinners' },
+    ...(newItems.length ? [{ id: 'new' as const, label: `✨ New · ${withCommas(newItems.length)}` }] : []),
     ...(diets.length ? [{ id: 'all' as const, label: 'All' }] : []),
     { id: 'dessert', label: '🍰 Desserts' },
     ...DIETS.map((d) => ({ id: d.id as CatalogCategory, label: `${d.emoji} ${d.label}` })),
   ];
   const catLabel = category === 'dessert' ? 'desserts' : (DIETS.find((d) => d.id === category)?.label ?? '');
-  const discoverCountLabel = category === 'forYou'
+  const discoverCountLabel = category === 'new'
+    ? `${withCommas(newItems.length)} new this month · newest first`
+    : category === 'forYou'
     ? `${withCommas(forYouItems.length)} ${diets.length ? 'for your style' : 'dinners'} · ${withCommas(photoItems.length)} in the cookbook`
     : category === 'all'
       ? `${withCommas(photoItems.length)} in the cookbook`

@@ -17,6 +17,7 @@ export interface CatalogItem {
   category: CatalogCategory;
   title: string;
   image: string | null;
+  created_at?: string;
   data: { blurb?: string; servings: number; cookTime: number; cuisine?: string; tags?: string[]; ingredients: Ingredient[]; steps: string[]; nutrition?: Nutrition | null };
 }
 
@@ -39,7 +40,7 @@ export const useCatalog = create<CatalogState>()(
       loading: false,
       setItems: (items) => set({ items, fetchedAt: Date.now(), loading: false }),
     }),
-    { name: 'hd-catalog-v1', storage: createJSONStorage(() => AsyncStorage), partialize: (s) => ({ items: s.items, fetchedAt: s.fetchedAt }) },
+    { name: 'hd-catalog-v2', storage: createJSONStorage(() => AsyncStorage), partialize: (s) => ({ items: s.items, fetchedAt: s.fetchedAt }) },
   ),
 );
 
@@ -55,7 +56,7 @@ export async function refreshCatalog(force = false): Promise<void> {
   try {
     const all: CatalogItem[] = [];
     for (let from = 0; from < 5000; from += 1000) {
-      const res = await fetch(`${base}/rest/v1/hd_catalog?select=id,category,title,image,data&order=category.asc,title.asc`, {
+      const res = await fetch(`${base}/rest/v1/hd_catalog?select=id,category,title,image,created_at,data&order=category.asc,title.asc`, {
         headers: { apikey: anon, authorization: `Bearer ${anon}`, Range: `${from}-${from + 999}` },
       });
       if (!res.ok) break;
@@ -79,6 +80,14 @@ export function useCatalogSync() {
     });
     return () => sub.remove();
   }, []);
+}
+
+/** Recipes added to the cookbook in the last 30 days, newest first. */
+export function newestCatalog(items: CatalogItem[]): CatalogItem[] {
+  const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  return items
+    .filter((c) => c.image && c.created_at && Date.parse(c.created_at) > cutoff)
+    .sort((a, b) => Date.parse(b.created_at ?? '') - Date.parse(a.created_at ?? ''));
 }
 
 /** Only show cookbook recipes once their own dish photo exists — never a stand-in picture. */
