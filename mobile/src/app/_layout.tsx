@@ -51,6 +51,7 @@ function RootLayoutNav() {
   const base = isDark ? DarkTheme : DefaultTheme;
   const navigationTheme = { ...base, colors: { ...base.colors, background: C.cream, card: C.cream, primary: C.leaf, text: C.ink, border: C.hairline, notification: C.alert } };
   const animation = reducedMotion ? 'none' : Platform.OS === 'android' ? 'fade_from_bottom' : 'default'; // iOS: native push with parallax + edge shadow
+  // Sheets with a scrolling list use ONE detent: switching detents left content drawn in the wrong place and taps dead (cookbook-pick, build 86).
   // sheetExpandsWhenScrolledToEdge off: with it on, iOS lays a sheet's list out over its own header/search (seen on plan-add).
   const sheet = { presentation: 'formSheet' as const, sheetGrabberVisible: true, sheetExpandsWhenScrolledToEdge: false, headerShown: false, contentStyle: { backgroundColor: C.cream } };
   return (
@@ -78,10 +79,10 @@ function RootLayoutNav() {
         <Stack.Screen name="plus" options={{ presentation: 'modal' }} />
         <Stack.Screen name="plan" options={{ presentation: 'modal' }} />
         <Stack.Screen name="plan-setup" options={{ presentation: 'fullScreenModal', animation: reducedMotion ? 'none' : 'fade_from_bottom' }} />
-        <Stack.Screen name="plan-add" options={{ ...sheet, sheetAllowedDetents: [0.6, 0.92] }} />
-        <Stack.Screen name="cookbook-pick" options={{ ...sheet, sheetAllowedDetents: [0.6, 0.9] }} />
+        <Stack.Screen name="plan-add" options={{ ...sheet, sheetAllowedDetents: [0.92] }} />
+        <Stack.Screen name="cookbook-pick" options={{ ...sheet, sheetAllowedDetents: [0.85] }} />
         <Stack.Screen name="cookbook-edit" options={{ ...sheet, sheetAllowedDetents: [0.45] }} />
-        <Stack.Screen name="item-edit" options={{ ...sheet, sheetAllowedDetents: [0.75, 0.95] }} />
+        <Stack.Screen name="item-edit" options={{ ...sheet, sheetAllowedDetents: [0.92] }} />
         <Stack.Screen name="kroger" options={{ presentation: 'modal' }} />
       </Stack>
     </NavigationThemeProvider>

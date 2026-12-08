@@ -12,6 +12,13 @@ import { useTheme } from '@/lib/theme-context';
 
 import { COOKBOOK_EMOJIS } from '@/lib/cookbooks';
 
+const MEALS = [
+  { name: 'Breakfast', emoji: '🍳' },
+  { name: 'Lunch', emoji: '🥪' },
+  { name: 'Dinner', emoji: '🍽️' },
+  { name: 'Snacks', emoji: '🍪' },
+];
+
 /** Save one recipe to any of your cookbooks (or a new one). */
 export default function CookbookPick() {
   const { C, inputStyle } = useTheme();
@@ -35,6 +42,12 @@ export default function CookbookPick() {
     haptic.select();
     toast(added ? `Saved to ${cookbookName}` : `Removed from ${cookbookName}`);
   };
+  const quickMeal = (mealName: string, mealEmoji: string) => {
+    const existing = cookbooks.find((c) => c.name.trim().toLowerCase() === mealName.toLowerCase());
+    if (existing) { toggle(existing.id, existing.name); return; }
+    const cb = createCookbook(mealName, mealEmoji);
+    toggle(cb, mealName);
+  };
   const create = () => {
     if (!name.trim()) return;
     const cb = createCookbook(name, emoji);
@@ -45,10 +58,28 @@ export default function CookbookPick() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: C.cream }} testID="cookbook-pick-screen">
-      <SheetHeader title="Save to cookbook" subtitle={recipe?.title} />
-      <View style={{ flex: 1 }}>
-      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 30, gap: 10 }}>
-        {cookbooks.map((cb) => {
+      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}>
+        <SheetHeader title="Save to cookbook" subtitle={recipe?.title} />
+        <View style={{ paddingHorizontal: 20, gap: 10 }}>
+        <Txt label weight="extrabold" className="text-[12px]" style={{ color: C.leafDark, letterSpacing: 1 }}>WHICH MEAL?</Txt>
+        <View className="flex-row" style={{ gap: 8 }}>
+          {MEALS.map((m) => {
+            const cb = cookbooks.find((c) => c.name.trim().toLowerCase() === m.name.toLowerCase());
+            const on = !!recipe && !!cb && cb.recipeIds.includes(recipe.id);
+            return (
+              <PressableScale key={m.name} testID={`cookbook-meal-${m.name}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={{ flex: 1 }} onPress={() => quickMeal(m.name, m.emoji)}>
+                <View className="h-16 items-center justify-center rounded-2xl" style={{ backgroundColor: on ? C.honey : C.paper, borderWidth: 1.5, borderColor: on ? C.ink : C.hairline }}>
+                  <Txt className="text-[20px]">{m.emoji}</Txt>
+                  <Txt weight="extrabold" className="text-[12px]" style={{ color: on ? C.onHoney : C.ink }}>{m.name}</Txt>
+                </View>
+              </PressableScale>
+            );
+          })}
+        </View>
+        {cookbooks.some((c) => !MEALS.some((m) => m.name.toLowerCase() === c.name.trim().toLowerCase())) ? (
+          <Txt label weight="extrabold" className="mt-3 text-[12px]" style={{ color: C.leafDark, letterSpacing: 1 }}>YOUR COOKBOOKS</Txt>
+        ) : null}
+        {cookbooks.filter((c) => !MEALS.some((m) => m.name.toLowerCase() === c.name.trim().toLowerCase())).map((cb) => {
           const on = !!recipe && cb.recipeIds.includes(recipe.id);
           return (
             <PressableScale key={cb.id} testID={`cookbook-pick-${cb.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => toggle(cb.id, cb.name)}>
@@ -80,8 +111,8 @@ export default function CookbookPick() {
             </PressableScale>
           </View>
         </View>
+        </View>
       </ScrollView>
-      </View>
     </View>
   );
 }
