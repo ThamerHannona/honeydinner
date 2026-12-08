@@ -29,7 +29,14 @@ export default function PlanAdd() {
   const recipe = useRecipe(params.recipeId);
   const next14 = useMemo(() => Array.from({ length: 14 }, (_, i) => todayKey(new Date(Date.now() + i * 86400000))), []);
   const [date, setDate] = useState<string>(params.date ?? next14[0]!);
-  const [slot, setSlot] = useState<MealSlot>(asSlot(params.slot));
+  const catalogAll = useCatalog((s) => s.items);
+  const [slot, setSlot] = useState<MealSlot>(() => {
+    if (params.slot) return asSlot(params.slot);
+    // Adding a specific recipe: start on the meal it's for (a parfait → Breakfast, a salad → Lunch).
+    const item = params.recipeId ? catalogAll.find((c) => c.id === params.recipeId) : undefined;
+    const m = item ? mealOf(item) : recipe ? guessMeal(recipe.title) : 'dinner';
+    return m === 'breakfast' || m === 'lunch' ? m : m === 'snack' || m === 'dessert' || m === 'side' ? 'snack' : 'dinner';
+  });
   const [query, setQuery] = useState<string>('');
   const recipes = useApp((s) => s.recipes);
   const pantry = useApp((s) => s.pantry);
@@ -111,14 +118,17 @@ export default function PlanAdd() {
   if (params.recipeId) {
     return (
       <View className="flex-1" style={{ backgroundColor: C.cream }} testID="plan-add-screen">
-        <SheetHeader title="Add to meal plan" subtitle={recipe?.title} />
-        <View className="px-5">
-          {dayChips}
-          {slotChips}
-          <View className="mt-6">
-            <Button testID="plan-add-confirm" label={`Plan for ${dayLabel(date).long === 'Today' ? 'today' : dayLabel(date).long}`} onPress={() => recipe && add(recipe)} disabled={!recipe} />
+        {/* Header and chips live in ONE scroll view: on iOS form sheets a separate header gets drawn over (builds 84–90). */}
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}>
+          <SheetHeader title="Add to meal plan" subtitle={recipe?.title} />
+          <View className="px-5" style={{ gap: 14 }}>
+            {dayChips}
+            {slotChips}
+            <View className="mt-4">
+              <Button testID="plan-add-confirm" label={`Plan ${SLOTS.find((s) => s.id === slot)?.label.toLowerCase()} for ${dayLabel(date).long === 'Today' ? 'today' : dayLabel(date).long}`} onPress={() => recipe && add(recipe)} disabled={!recipe} />
+            </View>
           </View>
-        </View>
+        </ScrollView>
       </View>
     );
   }
