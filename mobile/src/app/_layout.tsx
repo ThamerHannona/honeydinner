@@ -79,7 +79,7 @@ function RootLayoutNav() {
         <Stack.Screen name="plus" options={{ presentation: 'modal' }} />
         <Stack.Screen name="plan" options={{ presentation: 'modal' }} />
         <Stack.Screen name="plan-setup" options={{ presentation: 'fullScreenModal', animation: reducedMotion ? 'none' : 'fade_from_bottom' }} />
-        <Stack.Screen name="plan-add" options={{ ...sheet, sheetAllowedDetents: [0.92] }} />
+        <Stack.Screen name="plan-add" options={{ presentation: 'modal' }} /> {/* standard modal: the form sheet froze / mis-drew here (builds 84–91) */}
         <Stack.Screen name="cookbook-pick" options={{ ...sheet, sheetAllowedDetents: [0.8] }} />
         <Stack.Screen name="cookbook-edit" options={{ ...sheet, sheetAllowedDetents: [0.45] }} />
         <Stack.Screen name="item-edit" options={{ ...sheet, sheetAllowedDetents: [0.92] }} />
