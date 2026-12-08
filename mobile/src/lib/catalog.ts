@@ -132,6 +132,7 @@ export function catalogToRecipe(c: CatalogItem): Recipe {
     saved: false,
     importedAt: null,
     createdAt: '2026-11-23T00:00:00.000Z',
+    meal: mealOf(c),
   };
   toRecipeCache.set(key, r);
   return r;

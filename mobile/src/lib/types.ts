@@ -61,6 +61,8 @@ export interface Recipe {
   saved: boolean;
   importedAt: string | null;
   createdAt: string;
+  /** Which meal it's for (Recipes → meal tiles, meal-plan suggestions). Guessed from the title when unset. */
+  meal?: 'breakfast' | 'lunch' | 'dinner' | 'side' | 'snack' | 'dessert';
 }
 
 export interface GroceryItem {

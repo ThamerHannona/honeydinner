@@ -34,7 +34,7 @@ export default function PlanAdd() {
     if (params.slot) return asSlot(params.slot);
     // Adding a specific recipe: start on the meal it's for (a parfait → Breakfast, a salad → Lunch).
     const item = params.recipeId ? catalogAll.find((c) => c.id === params.recipeId) : undefined;
-    const m = item ? mealOf(item) : recipe ? guessMeal(recipe.title) : 'dinner';
+    const m = item ? mealOf(item) : recipe ? guessMeal(recipe.title, recipe.meal) : 'dinner';
     return m === 'breakfast' || m === 'lunch' ? m : m === 'snack' || m === 'dessert' || m === 'side' ? 'snack' : 'dinner';
   });
   const [query, setQuery] = useState<string>('');
@@ -53,7 +53,7 @@ export default function PlanAdd() {
     // Breakfast slot → breakfast recipes, lunch → lunches, and so on (dinner also takes mains tagged lunch).
     const want: MealType[] = slot === 'breakfast' ? ['breakfast'] : slot === 'lunch' ? ['lunch', 'dinner'] : slot === 'snack' ? ['snack', 'side', 'dessert'] : ['dinner', 'lunch'];
     const mealById = new Map(catalogItems.map((c) => [c.id, mealOf(c)] as const));
-    const fits = (r: Recipe) => want.includes(mealById.get(r.id) ?? guessMeal(r.title));
+    const fits = (r: Recipe) => want.includes(mealById.get(r.id) ?? guessMeal(r.title, r.meal));
     const pool = slot === 'snack' ? catalogItems.filter(hasPhoto).map(catalogToRecipe) : catalogForDiets(catalogItems, diets, ALL_MEALS);
     const book = pool.filter((r) => !ownTitles.has(r.title.toLowerCase()) && hit(r) && (!!q || fits(r)))
       .sort((a, b) => want.indexOf(mealById.get(a.id) ?? 'dinner') - want.indexOf(mealById.get(b.id) ?? 'dinner') || byScore(a, b)).slice(0, 30);

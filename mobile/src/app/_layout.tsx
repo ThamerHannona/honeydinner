@@ -53,7 +53,8 @@ function RootLayoutNav() {
   const animation = reducedMotion ? 'none' : Platform.OS === 'android' ? 'fade_from_bottom' : 'default'; // iOS: native push with parallax + edge shadow
   // Sheets with a scrolling list use ONE detent and keep their header inside the ScrollView (sticky): iOS re-layout between
   // detents left the list drawn over a separate header (plan-add, builds 84–86). sheetExpandsWhenScrolledToEdge stays off.
-  const sheet = { presentation: 'formSheet' as const, sheetGrabberVisible: true, sheetExpandsWhenScrolledToEdge: false, headerShown: false, contentStyle: { backgroundColor: C.cream } };
+  // iOS form sheets froze / drew their content at the bottom on this setup (builds 84–92), so every "sheet" is a standard modal.
+  const sheet = { presentation: 'modal' as const, headerShown: false, contentStyle: { backgroundColor: C.cream } };
   return (
     <NavigationThemeProvider value={navigationTheme}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.cream }, animation, gestureEnabled: true, fullScreenGestureEnabled: Platform.OS === 'ios', animationMatchesGesture: true }}>
@@ -61,8 +62,8 @@ function RootLayoutNav() {
         <Stack.Screen name="onboarding" options={{ animation: reducedMotion ? 'none' : 'fade' }} />
         <Stack.Screen name="invite" />
         <Stack.Screen name="how-to-share" options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="add-sheet" options={{ ...sheet, sheetAllowedDetents: [0.42] }} />
-        <Stack.Screen name="pantry-add" options={{ ...sheet, sheetAllowedDetents: [0.85] }} />
+        <Stack.Screen name="add-sheet" options={sheet} />
+        <Stack.Screen name="pantry-add" options={sheet} />
         <Stack.Screen name="import" options={{ presentation: 'modal' }} />
         <Stack.Screen name="import-loading" options={{ presentation: 'fullScreenModal', animation: reducedMotion ? 'none' : 'fade' }} />
         <Stack.Screen name="import-review" options={{ presentation: 'modal' }} />
@@ -80,9 +81,9 @@ function RootLayoutNav() {
         <Stack.Screen name="plan" options={{ presentation: 'modal' }} />
         <Stack.Screen name="plan-setup" options={{ presentation: 'fullScreenModal', animation: reducedMotion ? 'none' : 'fade_from_bottom' }} />
         <Stack.Screen name="plan-add" options={{ presentation: 'modal' }} /> {/* standard modal: the form sheet froze / mis-drew here (builds 84–91) */}
-        <Stack.Screen name="cookbook-pick" options={{ ...sheet, sheetAllowedDetents: [0.8] }} />
-        <Stack.Screen name="cookbook-edit" options={{ ...sheet, sheetAllowedDetents: [0.45] }} />
-        <Stack.Screen name="item-edit" options={{ ...sheet, sheetAllowedDetents: [0.92] }} />
+        <Stack.Screen name="cookbook-pick" options={sheet} />
+        <Stack.Screen name="cookbook-edit" options={sheet} />
+        <Stack.Screen name="item-edit" options={sheet} />
         <Stack.Screen name="kroger" options={{ presentation: 'modal' }} />
       </Stack>
     </NavigationThemeProvider>

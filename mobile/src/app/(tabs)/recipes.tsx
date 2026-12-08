@@ -94,7 +94,7 @@ export default function RecipesScreen() {
   const visibleAll = matches.filter(({ recipe, match }) => {
     if (mode === 'mine' && source && recipe.source.platform !== source) return false;
     if (mode === 'mine' && book && !book.recipeIds.includes(recipe.id)) return false;
-    if (mode === 'mine' && meal !== 'all' && guessMeal(recipe.title) !== meal) return false;
+    if (mode === 'mine' && meal !== 'all' && guessMeal(recipe.title, recipe.meal) !== meal) return false;
     if (matchFilter === 'ready' && match.missing.length !== 0) return false;
     if (matchFilter === 'missing' && (match.missing.length < 1 || match.missing.length > 2)) return false;
     if (quickOnly && recipe.cookTime >= 30) return false;

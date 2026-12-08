@@ -1,4 +1,4 @@
-import { adoptCatalogRecipe, useRecipe } from '@/lib/catalog';
+import { adoptCatalogRecipe, guessMeal, MEAL_TYPES, useRecipe } from '@/lib/catalog';
 import { reportBrokenPhoto } from '@/lib/use-genie-photos';
 import { useTheme } from '@/lib/theme-context';
 import { goBack } from '@/lib/nav';
@@ -29,6 +29,7 @@ export default function RecipeDetail() {
   const pantry = useApp((s) => s.pantry);
   const groceries = useApp((s) => s.groceries);
   const toggleSaved = useApp((s) => s.toggleSaved);
+  const updateRecipe = useApp((s) => s.updateRecipe);
   const partnerName = useApp((s) => s.members.find((m) => !m.isMe)?.name ?? null);
   const deleteRecipe = useApp((s) => s.deleteRecipe);
   const [confirmDelete, setConfirmDelete] = React.useState<boolean>(false);
@@ -127,6 +128,22 @@ export default function RecipeDetail() {
               </View>
             </PressableScale>
           </View>
+          {/* Which meal this is for — drives the Breakfast / Lunch / Dinner tiles in Recipes and meal-plan suggestions. */}
+          <ScrollView horizontal testID="recipe-meal-type" showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginBottom: 16 }} contentContainerStyle={{ gap: 6, alignItems: 'center' }}>
+            <Txt weight="bold" className="mr-1 text-[12px]" style={{ color: C.inkSoft }}>Meal</Txt>
+            {MEAL_TYPES.map((m) => {
+              const on = guessMeal(recipe.title, recipe.meal) === m.id;
+              return (
+                <PressableScale key={m.id} testID={`recipe-meal-${m.id}`} accessibilityRole="radio" accessibilityLabel={`${m.label}${isOwn ? '' : ' (save the recipe to change)'}`} accessibilityState={{ checked: on }}
+                  onPress={() => { if (!isOwn) { toast('Save this recipe ❤️ first, then you can change its meal.'); return; } haptic.select(); updateRecipe(recipe.id, { meal: m.id }); toast(`Moved to ${m.label}`); }}>
+                  <View className="h-8 flex-row items-center rounded-full px-3" style={{ gap: 4, backgroundColor: on ? C.ink : 'transparent', borderWidth: 1, borderColor: on ? C.ink : C.hairline, opacity: !isOwn && !on ? 0.5 : 1 }}>
+                    <Txt style={{ fontSize: 13 }}>{m.emoji}</Txt>
+                    <Txt weight="extrabold" style={{ fontSize: 12, color: on ? C.cream : C.ink }}>{m.label}</Txt>
+                  </View>
+                </PressableScale>
+              );
+            })}
+          </ScrollView>
 
           <View className="flex-row border-y border-cream-line py-3" testID="recipe-stats">
             <View className="flex-1 justify-center">
