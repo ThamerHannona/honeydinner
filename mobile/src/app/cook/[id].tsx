@@ -260,7 +260,15 @@ export default function CookMode() {
           <Animated.View key={idx} entering={reduceMotion ? undefined : (dir === 1 ? SlideInRight : SlideInLeft).duration(260)}>
             {hideStepImageBox ? null : (
             <View className="mb-5 overflow-hidden rounded-3xl" style={{ aspectRatio: 16 / 10, backgroundColor: C.timerTrack }} testID="cook-step-image">
-              {stepImage ? (
+              {!stepImage && stepImageState.locked ? (
+                <PressableScale testID="cook-step-image-plus" accessibilityRole="button" accessibilityLabel="Step pictures come with Plus. Learn more" style={{ flex: 1 }} onPress={() => router.push('/plus')}>
+                  <View className="flex-1 items-center justify-center px-6" style={{ gap: 6 }}>
+                    <Txt style={{ fontSize: 30 }}>🔒</Txt>
+                    <Txt weight="extrabold" className="text-center text-[15px]" style={{ color: C.onInk }}>Step pictures come with Plus</Txt>
+                    <Txt weight="bold" className="text-center text-[12px]" style={{ color: C.honey }}>Tap to see Plus</Txt>
+                  </View>
+                </PressableScale>
+              ) : stepImage ? (
                 <Image source={{ uri: stepImage }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={250} accessibilityLabel={`Illustration of step ${idx + 1}`} />
               ) : (
                 <View className="flex-1 items-center justify-center" style={{ gap: 8 }}>

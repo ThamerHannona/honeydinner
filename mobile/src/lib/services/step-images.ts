@@ -57,6 +57,8 @@ async function requestStepImage(recipe: Recipe, index: number): Promise<string |
 export type StepImageStatus = {
   url: string | null;
   failed: boolean;
+  /** Not on Plus and no picture saved yet: nothing will load, so show the Plus tile instead of "sketching". */
+  locked: boolean;
 };
 
 /** Loads the illustration for `index` and pre-loads the next one. */
@@ -103,5 +105,5 @@ export function useStepImages(recipe: Recipe | undefined, index: number, enabled
   const fromLocal = local[index];
   const url = (typeof fromLocal === 'string' && fromLocal !== 'failed' ? fromLocal : null) ?? stored ?? null;
   const failed = fromLocal === 'failed' && !url;
-  return { url, failed };
+  return { url, failed, locked: !enabled && !url };
 }
