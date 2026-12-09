@@ -13,6 +13,7 @@ import { INSIGHT_MIN_PANTRY, matchRecipe } from '@/lib/kitchen';
 import { isSampleRecipe } from '@/lib/sample-data';
 import { toast, useApp } from '@/lib/store';
 import { haptic, softShadow } from '@/lib/theme';
+import { WebPicks } from '@/components/WebPicks';
 import { ConfirmDelete } from '@/components/confirm-delete';
 
 import type { Diet, SourcePlatform } from '@/lib/types';
@@ -31,7 +32,7 @@ const SOURCES: { id: SourcePlatform; label: string }[] = [
 ];
 
 type MatchFilter = 'ready' | 'missing' | null;
-type DiscoverCategory = CatalogCategory | 'forYou' | 'all' | 'new';
+type DiscoverCategory = CatalogCategory | 'forYou' | 'all' | 'new' | 'web';
 
 const withCommas = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const idHash = (str: string) => {
@@ -76,7 +77,7 @@ export default function RecipesScreen() {
   const newItems = useMemo(() => newestCatalog(photoItems), [photoItems]);
   const discoverItems = useMemo(() => {
     if (mode !== 'discover') return [];
-    let pool = category === 'new' ? newItems : category === 'forYou' ? forYouItems : category === 'all' ? photoItems : photoItems.filter((c) => c.category === category);
+    let pool = category === 'web' ? [] : category === 'new' ? newItems : category === 'forYou' ? forYouItems : category === 'all' ? photoItems : photoItems.filter((c) => c.category === category);
     if (meal !== 'all') pool = (meal === 'dessert' && category === 'forYou' ? photoItems : pool).filter((c) => mealOf(c) === meal);
     const seen = new Set<string>();
     return pool.filter((c) => { const k = c.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
@@ -102,9 +103,11 @@ export default function RecipesScreen() {
     return !search || [recipe.title, recipe.source.creator ?? '', ...recipe.ingredients.map((ingredient) => ingredient.name)].some((text) => text.toLowerCase().includes(search));
   });
   const visible = mode === 'discover' ? visibleAll.slice(0, limit) : visibleAll;
+  const webMode = mode === 'discover' && category === 'web';
   const CATEGORIES: { id: DiscoverCategory; label: string }[] = [
     { id: 'forYou', label: diets.length ? 'For your style' : 'All recipes' },
     ...(newItems.length ? [{ id: 'new' as const, label: `✨ New · ${withCommas(newItems.length)}` }] : []),
+    { id: 'web', label: '🌐 From the web' },
     ...(diets.length ? [{ id: 'all' as const, label: 'All' }] : []),
     { id: 'dessert', label: '🍰 Desserts' },
     ...DIETS.map((d) => ({ id: d.id as CatalogCategory, label: `${d.emoji} ${d.label}` })),
@@ -214,7 +217,7 @@ export default function RecipesScreen() {
             );
           })}
         </ScrollView>
-        {mode === 'discover' && photoItems.length ? (
+        {mode === 'discover' && !webMode && photoItems.length ? (
           <Txt testID="recipes-discover-count" weight="bold" className="mb-3 px-5" style={{ color: C.inkSoft, fontSize: 13 }}>{discoverCountLabel}</Txt>
         ) : null}
         {filtersActive ? (
@@ -253,12 +256,13 @@ export default function RecipesScreen() {
             </View>
           ))}
         </View>
+        {webMode ? <WebPicks meal={meal} query={query} /> : null}
         {mode === 'discover' && visibleAll.length > visible.length ? (
           <PressableScale testID="recipes-show-more" accessibilityRole="button" onPress={() => setLimit(limit + 40)} style={{ marginHorizontal: 20, marginTop: 20 }}>
             <View className="h-12 items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.ink }}><Txt weight="extrabold" style={{ fontSize: 15 }}>Show more ({visibleAll.length - visible.length})</Txt></View>
           </PressableScale>
         ) : null}
-        {visible.length === 0 ? (
+        {visible.length === 0 && !webMode ? (
           <View testID="recipes-empty-state" className="px-5 py-10">
             <AnimatedFridgeGenie size={88} mood="idle" testID="recipes-empty-genie" />
             <Txt display weight="bold" style={{ fontSize: 25, marginTop: 12 }}>{mode === 'discover' && !catalogItems.length ? 'Loading the cookbook…' : recipes.length ? 'Nothing quite matches.' : 'Your next keeper awaits.'}</Txt>
