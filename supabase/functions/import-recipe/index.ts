@@ -206,12 +206,20 @@ async function genericFromPage(url: string, info: PostInfo) {
   const { html } = page;
   const recipe = findRecipeJsonLd(html);
   if (recipe) {
+    // Flatten HowToSection / HowToStep objects into plain lines so nothing gets lost on the way to the model.
+    const lines = (node: any): string[] => {
+      if (!node) return [];
+      if (typeof node === "string") return [decodeEntities(node.replace(/<[^>]+>/g, " ")).trim()].filter(Boolean);
+      if (Array.isArray(node)) return node.flatMap(lines);
+      if (node.itemListElement) return [...(node.name ? [`${decodeEntities(String(node.name))}:`] : []), ...lines(node.itemListElement)];
+      return lines(node.text ?? node.name ?? "");
+    };
     info.structured = JSON.stringify({
       name: recipe.name,
       recipeYield: recipe.recipeYield,
       totalTime: recipe.totalTime ?? recipe.cookTime,
-      recipeIngredient: recipe.recipeIngredient,
-      recipeInstructions: recipe.recipeInstructions,
+      recipeIngredient: lines(recipe.recipeIngredient),
+      recipeInstructions: lines(recipe.recipeInstructions),
     }).slice(0, 12_000);
     const img = Array.isArray(recipe.image) ? recipe.image[0] : recipe.image;
     if (!info.thumbnail) info.thumbnail = typeof img === "string" ? img : img?.url ?? null;
@@ -342,6 +350,13 @@ function sanitize(raw: any): Extracted | null {
   const title = clean(String(r.title ?? "")).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N})]+$/gu, "");
   const ingredients: Ingredient[] = (Array.isArray(r.ingredients) ? r.ingredients : [])
     .map((i: any) => {
+      // Models sometimes copy a recipe card's lines as plain strings ("1 cup shredded cheddar") — split them.
+      if (typeof i === "string") {
+        const m = i.trim().match(/^(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?|[½¼¾⅓⅔])?\s*(cups?|tbsps?|tsps?|tablespoons?|teaspoons?|oz|lbs?|g|kg|ml|cloves?|cans?|pinch)?\.?\s+(.*)$/i);
+        const frac: Record<string, number> = { "½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 0.33, "⅔": 0.67 };
+        const q = m?.[1] ? (frac[m[1]] ?? m[1].split(/\s+/).reduce((t, p) => t + (p.includes("/") ? Number(p.split("/")[0]) / Number(p.split("/")[1]) : Number(p)), 0)) : null;
+        i = { name: m?.[3] ?? i, qty: q && Number.isFinite(q) ? Math.round(q * 100) / 100 : null, unit: m?.[2] ?? "" };
+      }
       let qty = typeof i?.qty === "number" && Number.isFinite(i.qty) ? i.qty : null;
       let unit = typeof i?.unit === "string" ? i.unit.trim() : "";
       // Models sometimes put the amount in the unit ("3/4 cup", "1 1/2 tbsp") — move it into qty.
@@ -355,10 +370,11 @@ function sanitize(raw: any): Extracted | null {
       return { name: clean(String(i?.name ?? "")), qty, unit };
     })
     .filter((i: Ingredient) => i.name.length > 1 && !/^(cooking|foodie|recipe|food|fyp|viral)$/i.test(i.name));
-  const steps: string[] = (Array.isArray(r.steps) ? r.steps : [])
-    .map((s: any) => clean(String(s ?? "")).replace(/^\d+[.)]\s*/, ""))
+  const flat = (x: any): any[] => Array.isArray(x) ? x.flatMap(flat) : x && typeof x === "object" && (x.itemListElement || x.steps) ? flat(x.itemListElement ?? x.steps) : [x];
+  const steps: string[] = flat(Array.isArray(r.steps) ? r.steps : [])
+    .map((s: any) => clean(String(typeof s === "object" && s ? (s.text ?? s.step ?? s.instruction ?? "") : s ?? "")).replace(/^\d+[.)]\s*/, ""))
     .filter((s: string) => s.length > 3);
-  if (!title || ingredients.length === 0 || steps.length === 0) return null;
+  if (!title || ingredients.length === 0 || steps.length === 0) { log("unusable model output", JSON.stringify(raw).slice(0, 300)); return null; }
   return {
     title,
     servings: typeof r.servings === "number" && r.servings > 0 ? Math.round(r.servings) : null,
@@ -511,10 +527,10 @@ async function persistCover(url: string | null): Promise<string | null> {
 async function withOpenAI(info: PostInfo, transcript: string | null, lang: string, guessing = false): Promise<Extracted | null> {
   const key = Deno.env.get("OPENAI_API_KEY");
   if (!key) return null;
-  const model = guessing ? (Deno.env.get("OPENAI_MODEL_STRONG") ?? "gpt-4o") : (Deno.env.get("OPENAI_MODEL") ?? "gpt-4o-mini");
+  const model = guessing || info.structured ? (Deno.env.get("OPENAI_MODEL_STRONG") ?? "gpt-4o") : (Deno.env.get("OPENAI_MODEL") ?? "gpt-4o-mini");
   const cover = await imageAsDataUrl(info.thumbnail);
   const ask = async (withImage: boolean) => {
-    const content: any[] = [{ type: "text", text: `${describePost(info, transcript)}\n\nThe image (if any) is the video's cover frame — read any text on it.${guessing ? "\n\nThe post gives only the dish name, not the recipe. Look closely at the cover image for how the dish is built, write a complete, reliable version of exactly that dish, and set estimated: true." : ""}` }];
+    const content: any[] = [{ type: "text", text: `${describePost(info, transcript)}\n\nThe image (if any) is the video's cover frame — read any text on it.${guessing ? "\n\nThe post gives only the dish name, not the recipe. Look closely at the cover image for how the dish is built, write a complete, reliable version of exactly that dish, and set estimated: true." : ""}${info.structured ? "\n\nThe RECIPE DATA is the creator's own written recipe. Copy it faithfully: every ingredient with its exact amount and unit, and its steps in order. Do not add, drop or invent steps or techniques, and set estimated: false. If the card's steps are missing, write short clear steps from its ingredients and set estimated: true." : ""}` }];
     if (withImage && (cover ?? info.thumbnail)) content.push({ type: "image_url", image_url: { url: cover ?? info.thumbnail, detail: cover ? "high" : "low" } });
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
@@ -724,6 +740,7 @@ Deno.serve(async (req) => {
         }
       }
       recipe = await withOpenAI(info, transcript, LANG, guessing);
+      if (!recipe && !transcript && !guessing) { guessing = true; info.structured = null; recipe = await withOpenAI(info, null, LANG, true); }
       if (recipe && guessing) recipe.estimated = true;
       if (recipe) method = transcript ? "openai-transcript" : guessing ? "openai-guess" : info.structured ? "creator-site" : "openai-caption";
     }
