@@ -382,6 +382,38 @@ function captionHasRecipe(caption: string): boolean {
   return amounts.length >= 3 || /ingredients?\s*[:\n]|المكونات|ingredientes/i.test(caption);
 }
 
+/**
+ * Many creators keep the full recipe on their own website ("recipe on my site / link in bio").
+ * When the post itself only names the dish, look that page up on the web and use its recipe card.
+ */
+async function findCreatorRecipePage(info: PostInfo): Promise<string | null> {
+  const key = Deno.env.get("OPENAI_API_KEY");
+  if (!key) return null;
+  const dish = info.caption.replace(/^.*? on (Instagram|TikTok|Facebook):\s*/i, "").replace(/["“”]/g, "").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "").split(/\n| — /)[0].trim().slice(0, 120);
+  const who = [info.creator, info.caption.match(/^(.*?) on (Instagram|TikTok|Facebook)/i)?.[1]].filter(Boolean).join(" / ");
+  if (!dish) return null;
+  try {
+    const res = await fetchWithTimeout("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        model: Deno.env.get("OPENAI_SEARCH_MODEL") ?? "gpt-4o-mini",
+        tools: [{ type: "web_search_preview" }],
+        input: `Find the web page with the full written recipe (ingredients and steps) for "${dish}" by the food creator ${who || "who posted it"} (${info.url}). Prefer the creator's own website. Reply with ONLY that page's URL, or NONE if there isn't one.`,
+      }),
+    }, 30_000);
+    if (!res.ok) { log("recipe search http", res.status); return null; }
+    const j = await res.json().catch(() => null) as any;
+    const text: string = j?.output_text ?? (j?.output ?? []).flatMap((o: any) => o?.content ?? []).map((c: any) => c?.text ?? "").join(" ");
+    const url = text.match(/https?:\/\/[^\s)"'<>\]]+/)?.[0]?.replace(/[.,]+$/, "");
+    if (!url || /instagram\.com|tiktok\.com|facebook\.com|youtube\.com|pinterest\./i.test(url)) return null;
+    return url;
+  } catch (e) {
+    log("recipe search failed", String(e));
+    return null;
+  }
+}
+
 function describePost(info: PostInfo, transcript: string | null): string {
   return [
     `LINK: ${info.url}`,
@@ -677,10 +709,23 @@ Deno.serve(async (req) => {
       const transcript = video ? await transcribe(video) : null;
       // Only the dish name to go on (no video, recipe card or ingredient list): the recipe will be
       // FridgeGenie's own version, so use the stronger model and always say it was filled in.
-      const guessing = !transcript && !info.structured && !captionHasRecipe(info.caption);
+      let guessing = !transcript && !info.structured && !captionHasRecipe(info.caption);
+      if (guessing) {
+        // Try the creator's own recipe page before inventing anything.
+        const page = await findCreatorRecipePage(info);
+        if (page) {
+          const site: PostInfo = { ...info, url: page, caption: "", videoUrls: [], structured: null };
+          await genericFromPage(page, site);
+          log("creator page", page, { structured: !!site.structured });
+          if (site.structured) {
+            info.structured = site.structured;
+            guessing = false;
+          }
+        }
+      }
       recipe = await withOpenAI(info, transcript, LANG, guessing);
       if (recipe && guessing) recipe.estimated = true;
-      if (recipe) method = transcript ? "openai-transcript" : guessing ? "openai-guess" : "openai-caption";
+      if (recipe) method = transcript ? "openai-transcript" : guessing ? "openai-guess" : info.structured ? "creator-site" : "openai-caption";
     }
     if (!recipe) throw new UserFacingError("Couldn't find the recipe in that post.");
     log("done", method, LANG, recipe.title, { ingredients: recipe.ingredients.length, steps: recipe.steps.length, estimated: recipe.estimated });
