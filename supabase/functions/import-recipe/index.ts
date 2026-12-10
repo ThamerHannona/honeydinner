@@ -214,13 +214,19 @@ async function genericFromPage(url: string, info: PostInfo) {
       if (node.itemListElement) return [...(node.name ? [`${decodeEntities(String(node.name))}:`] : []), ...lines(node.itemListElement)];
       return lines(node.text ?? node.name ?? "");
     };
+    // Some sites leave amounts or steps out of the recipe card data but show them on the page,
+    // so pass along the page's own text from the ingredients heading on.
+    const text = decodeEntities(html.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ").replace(/<br\s*\/?>|<\/(p|li|h\d|div)>/gi, "\n").replace(/<[^>]+>/g, " "))
+      .replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n");
+    const at = text.search(/\bingredients\b/i);
     info.structured = JSON.stringify({
       name: recipe.name,
       recipeYield: recipe.recipeYield,
       totalTime: recipe.totalTime ?? recipe.cookTime,
       recipeIngredient: lines(recipe.recipeIngredient),
       recipeInstructions: lines(recipe.recipeInstructions),
-    }).slice(0, 12_000);
+      pageText: at >= 0 ? text.slice(at, at + 6_000) : undefined,
+    }).slice(0, 14_000);
     const img = Array.isArray(recipe.image) ? recipe.image[0] : recipe.image;
     if (!info.thumbnail) info.thumbnail = typeof img === "string" ? img : img?.url ?? null;
     if (!info.caption) info.caption = String(recipe.name ?? "");
@@ -530,7 +536,7 @@ async function withOpenAI(info: PostInfo, transcript: string | null, lang: strin
   const model = guessing || info.structured ? (Deno.env.get("OPENAI_MODEL_STRONG") ?? "gpt-4o") : (Deno.env.get("OPENAI_MODEL") ?? "gpt-4o-mini");
   const cover = await imageAsDataUrl(info.thumbnail);
   const ask = async (withImage: boolean) => {
-    const content: any[] = [{ type: "text", text: `${describePost(info, transcript)}\n\nThe image (if any) is the video's cover frame — read any text on it.${guessing ? "\n\nThe post gives only the dish name, not the recipe. Look closely at the cover image for how the dish is built, write a complete, reliable version of exactly that dish, and set estimated: true." : ""}${info.structured ? "\n\nThe RECIPE DATA is the creator's own written recipe. Copy it faithfully: every ingredient with its exact amount and unit, and its steps in order. Do not add, drop or invent steps or techniques, and set estimated: false. If the card's steps are missing, write short clear steps from its ingredients and set estimated: true." : ""}` }];
+    const content: any[] = [{ type: "text", text: `${describePost(info, transcript)}\n\nThe image (if any) is the video's cover frame — read any text on it.${guessing ? "\n\nThe post gives only the dish name, not the recipe. Look closely at the cover image for how the dish is built, write a complete, reliable version of exactly that dish, and set estimated: true." : ""}${info.structured ? "\n\nThe RECIPE DATA is the creator's own written recipe. Copy it faithfully: every ingredient with its exact amount and unit (use pageText for any amount or step the card leaves out), and its steps in order. Do not add, drop or invent steps or techniques, and set estimated: false. If the card's steps are missing, write short clear steps from its ingredients and set estimated: true." : ""}` }];
     if (withImage && (cover ?? info.thumbnail)) content.push({ type: "image_url", image_url: { url: cover ?? info.thumbnail, detail: cover ? "high" : "low" } });
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
