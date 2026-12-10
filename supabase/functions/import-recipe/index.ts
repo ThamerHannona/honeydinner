@@ -322,7 +322,8 @@ Rules:
 - Steps: 4–10 short imperative steps, one action each, with times and heat where relevant ("Cook 5 min over medium-high heat").
 - Every ingredient a step uses must be in the ingredient list with an amount — including water, oil, salt and things like the baking soda for a pretzel bath ("Boil 8 cups water with 1/3 cup baking soda"). Never mention an ingredient in the steps that isn't listed.
 - Steps must make sense on their own for a beginner: say how to shape, fill, fold or assemble things, and how to tell when food is done. Meat, poultry, seafood and eggs get a safe doneness cue (chicken/turkey 165°F, ground meat 160°F, pork and fish 145°F).
-- When the post only names the dish, follow what the cover image shows (e.g. a stuffed pretzel twisted from a filled dough log, not dumplings) and prefer the common shortcut the creator most likely used (store-bought pizza dough, rotisserie chicken).
+- When the post only names the dish, follow what the cover image shows (e.g. a stuffed pretzel twisted from a filled dough log, not dumplings) and write the quick shortcut version the creator most likely made (store-bought pizza dough, rotisserie chicken). Keep it that simple: don't add extra classic techniques the post doesn't mention (no baking-soda bath for store-bought-dough pretzels — brush with egg wash instead; no homemade dough, stock or sauce from scratch).
+- When a step first uses an ingredient, say the amount in the step too ("Mix 8 oz cream cheese with 8 oz crab").
 - cookTime: total minutes. servings: number of people.
 - The post may be in any language — Arabic (any dialect: Gulf, Levantine, Egyptian, Iraqi, Maghrebi), Spanish, or others, sometimes mixed with English. Read and understand all of it; Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩) are numbers.`;
 
