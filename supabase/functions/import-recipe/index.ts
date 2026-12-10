@@ -239,8 +239,11 @@ async function instagramFromEmbed(url: string, info: PostInfo) {
       .replace(/[ \t]+/g, " ").replace(/\n\s+/g, "\n").trim();
     if (text.length > info.caption.length) info.caption = text;
   }
-  const vid = page.html.match(/\\?"video_url\\?":\s*\\?"([^"\\]+(?:\\\/[^"\\]+)*)/)?.[1];
-  if (vid) info.videoUrls.push(vid.replace(/\\\//g, "/").replace(/\\u0026/g, "&"));
+  // The embed page escapes the JSON once or twice ("https:\/\/…" or "https:\\\/\\\/…"): take everything up to
+  // the closing quote, then strip all the escaping.
+  const raw = page.html.match(/video_url\\*"\s*:\s*\\*"(https?:[^"]+?)\\*"/)?.[1];
+  const vid = raw?.replace(/\\+\//g, "/").replace(/\\+u0026/g, "&").replace(/\\+/g, "");
+  if (vid && /^https:\/\/[^/]+\/./.test(vid)) info.videoUrls.push(vid);
   if (!info.creator) {
     const u = page.html.match(/class="UsernameText"[^>]*>([^<]+)</i)?.[1];
     if (u) info.creator = `@${u.trim()}`;
@@ -317,6 +320,9 @@ Rules:
 - Title: the dish name (Title Case for Latin-script languages). No hashtags, emoji, @handles, bullets or "recipe"/"easy" filler.
 - Ingredients: real foods only. Never hashtags, usernames or words like "cooking" or "foodie". qty is a number (0.5 not "1/2") or null; unit is short (g, kg, ml, cup, tbsp, tsp, oz, lb, clove, can, pinch) or "" for whole items.
 - Steps: 4–10 short imperative steps, one action each, with times and heat where relevant ("Cook 5 min over medium-high heat").
+- Every ingredient a step uses must be in the ingredient list with an amount — including water, oil, salt and things like the baking soda for a pretzel bath ("Boil 8 cups water with 1/3 cup baking soda"). Never mention an ingredient in the steps that isn't listed.
+- Steps must make sense on their own for a beginner: say how to shape, fill, fold or assemble things, and how to tell when food is done. Meat, poultry, seafood and eggs get a safe doneness cue (chicken/turkey 165°F, ground meat 160°F, pork and fish 145°F).
+- When the post only names the dish, follow what the cover image shows (e.g. a stuffed pretzel twisted from a filled dough log, not dumplings) and prefer the common shortcut the creator most likely used (store-bought pizza dough, rotisserie chicken).
 - cookTime: total minutes. servings: number of people.
 - The post may be in any language — Arabic (any dialect: Gulf, Levantine, Egyptian, Iraqi, Maghrebi), Spanish, or others, sometimes mixed with English. Read and understand all of it; Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩) are numbers.`;
 
@@ -367,6 +373,12 @@ function parseJson(s: string): any | null {
   const m = s.match(/\{[\s\S]*\}/);
   if (!m) return null;
   try { return JSON.parse(m[0]); } catch { return null; }
+}
+
+/** True when the caption actually carries a recipe (an ingredient list with amounts), not just the dish name. */
+function captionHasRecipe(caption: string): boolean {
+  const amounts = caption.match(/(\d+(?:[.,/]\d+)?|[½¼¾⅓⅔]|[٠-٩]+)\s*(?:cups?|c\b|tbsps?|tablespoons?|tsps?|teaspoons?|oz|ounces?|lbs?|pounds?|g\b|grams?|kg|ml|l\b|cloves?|cans?|pinch|sticks?|كوب|ملعقة|غرام)/gi) ?? [];
+  return amounts.length >= 3 || /ingredients?\s*[:\n]|المكونات|ingredientes/i.test(caption);
 }
 
 function describePost(info: PostInfo, transcript: string | null): string {
@@ -463,13 +475,13 @@ async function persistCover(url: string | null): Promise<string | null> {
   }
 }
 
-async function withOpenAI(info: PostInfo, transcript: string | null, lang: string): Promise<Extracted | null> {
+async function withOpenAI(info: PostInfo, transcript: string | null, lang: string, guessing = false): Promise<Extracted | null> {
   const key = Deno.env.get("OPENAI_API_KEY");
   if (!key) return null;
-  const model = Deno.env.get("OPENAI_MODEL") ?? "gpt-4o-mini";
+  const model = guessing ? (Deno.env.get("OPENAI_MODEL_STRONG") ?? "gpt-4o") : (Deno.env.get("OPENAI_MODEL") ?? "gpt-4o-mini");
   const cover = await imageAsDataUrl(info.thumbnail);
   const ask = async (withImage: boolean) => {
-    const content: any[] = [{ type: "text", text: `${describePost(info, transcript)}\n\nThe image (if any) is the video's cover frame — read any text on it.` }];
+    const content: any[] = [{ type: "text", text: `${describePost(info, transcript)}\n\nThe image (if any) is the video's cover frame — read any text on it.${guessing ? "\n\nThe post gives only the dish name, not the recipe. Look closely at the cover image for how the dish is built, write a complete, reliable version of exactly that dish, and set estimated: true." : ""}` }];
     if (withImage && (cover ?? info.thumbnail)) content.push({ type: "image_url", image_url: { url: cover ?? info.thumbnail, detail: cover ? "high" : "low" } });
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
@@ -662,8 +674,12 @@ Deno.serve(async (req) => {
     }
     if (!recipe) {
       const transcript = video ? await transcribe(video) : null;
-      recipe = await withOpenAI(info, transcript, LANG);
-      if (recipe) method = transcript ? "openai-transcript" : "openai-caption";
+      // Only the dish name to go on (no video, recipe card or ingredient list): the recipe will be
+      // FridgeGenie's own version, so use the stronger model and always say it was filled in.
+      const guessing = !transcript && !info.structured && !captionHasRecipe(info.caption);
+      recipe = await withOpenAI(info, transcript, LANG, guessing);
+      if (recipe && guessing) recipe.estimated = true;
+      if (recipe) method = transcript ? "openai-transcript" : guessing ? "openai-guess" : "openai-caption";
     }
     if (!recipe) throw new UserFacingError("Couldn't find the recipe in that post.");
     log("done", method, LANG, recipe.title, { ingredients: recipe.ingredients.length, steps: recipe.steps.length, estimated: recipe.estimated });
