@@ -50,6 +50,7 @@ type PostInfo = {
   thumbnail: string | null;
   videoUrls: string[];
   structured: string | null; // schema.org Recipe JSON, when the site provides one
+  subtitleUrl?: string | null; // TikTok's own auto-captions (WebVTT) of what is said in the video
 };
 type Extracted = {
   title: string;
@@ -142,12 +143,18 @@ async function tiktokFromPage(url: string, info: PostInfo) {
   const m = page.html.match(/<script[^>]+id=["']__UNIVERSAL_DATA_FOR_REHYDRATION__["'][^>]*>([\s\S]*?)<\/script>/i);
   if (!m?.[1]) return;
   try {
-    const item = JSON.parse(m[1])?.__DEFAULT_SCOPE__?.["webapp.video-detail"]?.itemInfo?.itemStruct;
+    // TikTok serves either layout depending on the device: the desktop one ("webapp.video-detail")
+    // or the mobile share page ("webapp.reflow.video.detail").
+    const scope = JSON.parse(m[1])?.__DEFAULT_SCOPE__ ?? {};
+    const item = (scope["webapp.video-detail"] ?? scope["webapp.reflow.video.detail"])?.itemInfo?.itemStruct;
     if (!item) return;
     if (item.desc && !info.caption) info.caption = String(item.desc);
     if (item.author?.uniqueId && !info.creator) info.creator = `@${item.author.uniqueId}`;
     const v = item.video ?? {};
     if (!info.thumbnail) info.thumbnail = v.cover ?? v.originCover ?? v.dynamicCover ?? null;
+    const subs = Array.isArray(v.subtitleInfos) ? v.subtitleInfos : [];
+    const sub = subs.find((x: any) => /^eng/i.test(x?.LanguageCodeName ?? "")) ?? subs[0];
+    if (typeof sub?.Url === "string" && sub.Url.startsWith("http")) info.subtitleUrl = sub.Url;
     for (const c of [v.playAddr, v.downloadAddr, v.playAddrH264]) {
       if (typeof c === "string" && c.startsWith("http")) info.videoUrls.push(c);
       else if (Array.isArray(c?.urlList) && typeof c.urlList[0] === "string") info.videoUrls.push(c.urlList[0]);
@@ -157,9 +164,14 @@ async function tiktokFromPage(url: string, info: PostInfo) {
 
 async function tiktokFromTikwm(url: string, info: PostInfo) {
   try {
-    const res = await fetchWithTimeout(`https://www.tikwm.com/api/?hd=0&url=${encodeURIComponent(url)}`, {}, 12_000);
-    if (!res.ok) return;
-    const j = await res.json().catch(() => null) as any;
+    // tikwm's free tier allows one request per second across everyone, so wait and retry when busy.
+    let j: any = null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const res = await fetchWithTimeout(`https://www.tikwm.com/api/?hd=0&url=${encodeURIComponent(url)}`, {}, 12_000);
+      j = res.ok ? await res.json().catch(() => null) : null;
+      if (j?.code === 0 || !/limit/i.test(String(j?.msg ?? ""))) break;
+      await new Promise((r) => setTimeout(r, 1_100 + Math.random() * 900));
+    }
     const d = j?.code === 0 ? j.data : null;
     if (!d) return;
     const abs = (p: unknown) => (typeof p === "string" && p ? (p.startsWith("http") ? p : `https://www.tikwm.com${p}`) : null);
@@ -266,7 +278,7 @@ async function instagramFromEmbed(url: string, info: PostInfo) {
 
 async function getPostInfo(url: string): Promise<PostInfo> {
   const platform = detectPlatform(url);
-  const info: PostInfo = { url, platform, caption: "", creator: null, thumbnail: null, videoUrls: [], structured: null };
+  const info: PostInfo = { url, platform, caption: "", creator: null, thumbnail: null, videoUrls: [], structured: null, subtitleUrl: null };
   if (platform === "tiktok") {
     await tiktokFromPage(url, info);
     await tiktokFromTikwm(info.url, info);
@@ -319,6 +331,22 @@ async function transcribe(bytes: Uint8Array): Promise<string | null> {
   }
 }
 
+/** TikTok's own auto-captions: a free transcript when the video itself can't be downloaded. */
+async function fetchSubtitles(url: string | null | undefined): Promise<string | null> {
+  if (!url) return null;
+  try {
+    const res = await fetchWithTimeout(url, { headers: { referer: "https://www.tiktok.com/" } }, 10_000);
+    if (!res.ok) return null;
+    const text = (await res.text())
+      .split(/\r?\n/)
+      .filter((l) => l.trim() && !/^WEBVTT|-->|^\d+$|^NOTE/.test(l.trim()))
+      .join(" ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+    return text.length > 20 ? text : null;
+  } catch {
+    return null;
+  }
+}
+
 // ───────────────────────── Recipe writing ─────────────────────────
 
 const RECIPE_RULES = `
@@ -337,6 +365,8 @@ Rules:
 - Every ingredient a step uses must be in the ingredient list with an amount — including water, oil, salt and things like the baking soda for a pretzel bath ("Boil 8 cups water with 1/3 cup baking soda"). Never mention an ingredient in the steps that isn't listed.
 - Steps must make sense on their own for a beginner: say how to shape, fill, fold or assemble things, and how to tell when food is done. Meat, poultry, seafood and eggs get a safe doneness cue (chicken/turkey 165°F, ground meat 160°F, pork and fish 145°F).
 - When the post only names the dish, follow what the cover image shows (e.g. a stuffed pretzel twisted from a filled dough log, not dumplings) and write the quick shortcut version the creator most likely made (store-bought pizza dough, rotisserie chicken). Keep it that simple: don't add extra classic techniques the post doesn't mention (no baking-soda bath for store-bought-dough pretzels — brush with egg wash instead; no homemade dough, stock or sauce from scratch).
+- If the same ingredient is used in more than one part (marinade and sauce, dough and filling), list it once with the amounts added together (e.g. 2 tsp + 1 tsp garlic powder → 3 tsp).
+- Keep ranges honest: for "2–3 tbsp" use the lower number in qty and keep the range in the step text.
 - When a step first uses an ingredient, say the amount in the step too ("Mix 8 oz cream cheese with 8 oz crab").
 - cookTime: total minutes. servings: number of people.
 - The post may be in any language — Arabic (any dialect: Gulf, Levantine, Egyptian, Iraqi, Maghrebi), Spanish, or others, sometimes mixed with English. Read and understand all of it; Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩) are numbers.`;
@@ -414,6 +444,7 @@ async function findCreatorRecipePage(info: PostInfo): Promise<string | null> {
   const dish = info.caption.replace(/^.*? on (Instagram|TikTok|Facebook):\s*/i, "").replace(/["“”]/g, "").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "").split(/\n| — /)[0].trim().slice(0, 120);
   const who = [info.creator, info.caption.match(/^(.*?) on (Instagram|TikTok|Facebook)/i)?.[1]].filter(Boolean).join(" / ");
   if (!dish) return null;
+  const site = info.caption.match(/\b(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+\.(?:com|net|org|co|blog|kitchen|recipes|food)(?:\/[^\s]*)?)/i)?.[1] ?? null;
   try {
     const res = await fetchWithTimeout("https://api.openai.com/v1/responses", {
       method: "POST",
@@ -421,7 +452,7 @@ async function findCreatorRecipePage(info: PostInfo): Promise<string | null> {
       body: JSON.stringify({
         model: Deno.env.get("OPENAI_SEARCH_MODEL") ?? "gpt-4o-mini",
         tools: [{ type: "web_search_preview" }],
-        input: `Find the web page with the full written recipe (ingredients and steps) for "${dish}" by the food creator ${who || "who posted it"} (${info.url}). Prefer the creator's own website. Reply with ONLY that page's URL, or NONE if there isn't one.`,
+        input: `Find the web page with the full written recipe (ingredients and steps) for "${dish}" by the food creator ${who || "who posted it"} (${info.url}).${site ? ` The post says the recipe is on ${site}.` : ""} Prefer the creator's own website. Reply with ONLY that page's URL, or NONE if there isn't one.`,
       }),
     }, 30_000);
     if (!res.ok) { log("recipe search http", res.status); return null; }
@@ -536,7 +567,7 @@ async function withOpenAI(info: PostInfo, transcript: string | null, lang: strin
   const model = guessing || info.structured ? (Deno.env.get("OPENAI_MODEL_STRONG") ?? "gpt-4o") : (Deno.env.get("OPENAI_MODEL") ?? "gpt-4o-mini");
   const cover = await imageAsDataUrl(info.thumbnail);
   const ask = async (withImage: boolean) => {
-    const content: any[] = [{ type: "text", text: `${describePost(info, transcript)}\n\nThe image (if any) is the video's cover frame — read any text on it.${guessing ? "\n\nThe post gives only the dish name, not the recipe. Look closely at the cover image for how the dish is built, write a complete, reliable version of exactly that dish, and set estimated: true." : ""}${info.structured ? "\n\nThe RECIPE DATA is the creator's own written recipe. Copy it faithfully: every ingredient with its exact amount and unit (use pageText for any amount or step the card leaves out), and its steps in order. Do not add, drop or invent steps or techniques, and set estimated: false. If the card's steps are missing, write short clear steps from its ingredients and set estimated: true." : ""}` }];
+    const content: any[] = [{ type: "text", text: `${describePost(info, transcript)}\n\nThe image (if any) is the video's cover frame — read any text on it.${guessing ? "\n\nThe post gives only the dish name, not the recipe. Look closely at the cover image for how the dish is built, write a complete, reliable version of exactly that dish, and set estimated: true. But if neither the caption nor the cover clearly shows ONE specific dish (e.g. a montage of several meals, a cookbook ad, or no food named), return {\"ok\":false,\"reason\":\"unclear\"} instead of inventing one." : ""}${info.structured ? "\n\nThe RECIPE DATA is the creator's own written recipe. Copy it faithfully: every ingredient with its exact amount and unit (use pageText for any amount or step the card leaves out), and its steps in order. Do not add, drop or invent steps or techniques, and set estimated: false. If the card's steps are missing, write short clear steps from its ingredients and set estimated: true." : ""}` }];
     if (withImage && (cover ?? info.thumbnail)) content.push({ type: "image_url", image_url: { url: cover ?? info.thumbnail, detail: cover ? "high" : "low" } });
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
@@ -554,7 +585,11 @@ async function withOpenAI(info: PostInfo, transcript: string | null, lang: strin
   };
   let parsed = await ask(true).catch(() => null);
   if (!parsed) parsed = await ask(false).catch(() => null); // cover image unreachable → text only
-  if (parsed?.ok === false) throw new UserFacingError("That post doesn't look like a recipe.");
+  if (parsed?.ok === false) {
+    throw new UserFacingError(guessing
+      ? "This post doesn't include a recipe for one specific dish (it may be a montage or an ad). Try the creator's single-recipe video, or paste the recipe in."
+      : "That post doesn't look like a recipe.");
+  }
   return sanitize(parsed);
 }
 
@@ -728,11 +763,20 @@ Deno.serve(async (req) => {
       if (recipe) method = "gemini-video";
     }
     if (!recipe) {
-      const transcript = video ? await transcribe(video) : null;
+      let transcript = video ? await transcribe(video) : null;
+      if (!transcript) transcript = await fetchSubtitles(info.subtitleUrl);
       // Only the dish name to go on (no video, recipe card or ingredient list): the recipe will be
       // FridgeGenie's own version, so use the stronger model and always say it was filled in.
-      let guessing = !transcript && !info.structured && !captionHasRecipe(info.caption);
-      if (guessing) {
+      const hasRecipe = captionHasRecipe(info.caption);
+      let guessing = !transcript && !info.structured && !hasRecipe;
+      // "Full recipe on my blog / link in bio": the written recipe beats what's said in the video.
+      const pointsToSite = !hasRecipe && !info.structured && /recipe[^.\n]{0,40}\b(blog|website|site|link in (my )?bio|bio)\b|link in (my )?bio|\bwww\.|\.com\b/i.test(info.caption);
+      // A montage of several meals or a cookbook plug: there's no single recipe to read, and guessing
+      // from the cover would invent a dish the post never made.
+      if (guessing && /\b(all|these|several|\d+)\s+(meals|recipes|dishes)\b|meals? (shown|in this video)|recipes like these|what i eat in a day|\bcookbooks?\b/i.test(info.caption)) {
+        throw new UserFacingError("This post doesn't include a recipe for one specific dish (it may be a montage or an ad). Try the creator's single-recipe video, or paste the recipe in.");
+      }
+      if (guessing || pointsToSite) {
         // Try the creator's own recipe page before inventing anything.
         const page = await findCreatorRecipePage(info);
         if (page) {
@@ -746,9 +790,14 @@ Deno.serve(async (req) => {
         }
       }
       recipe = await withOpenAI(info, transcript, LANG, guessing);
-      if (!recipe && !transcript && !guessing) { guessing = true; info.structured = null; recipe = await withOpenAI(info, null, LANG, true); }
+      if (!recipe && info.structured) {
+        // The recipe page didn't work out: fall back to what the post itself says (or a labelled guess).
+        info.structured = null;
+        guessing = !transcript && !hasRecipe;
+        recipe = await withOpenAI(info, transcript, LANG, guessing);
+      }
       if (recipe && guessing) recipe.estimated = true;
-      if (recipe) method = transcript ? "openai-transcript" : guessing ? "openai-guess" : info.structured ? "creator-site" : "openai-caption";
+      if (recipe) method = guessing ? "openai-guess" : info.structured ? "creator-site" : transcript ? "openai-transcript" : "openai-caption";
     }
     if (!recipe) throw new UserFacingError("Couldn't find the recipe in that post.");
     log("done", method, LANG, recipe.title, { ingredients: recipe.ingredients.length, steps: recipe.steps.length, estimated: recipe.estimated });
