@@ -3,7 +3,7 @@
     "name": "Honey, Dinner?",
     "slug": "honey-dinner",
     "scheme": "honeydinner",
-    "version": "1.0.4",
+    "version": "1.0.3",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
