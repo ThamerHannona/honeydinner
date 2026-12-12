@@ -10,7 +10,7 @@ import { SheetHeader } from '@/components/app';
 import { PlatformBadge } from '@/components/brand';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
 import { Button, PressableScale, Txt, Highlight, Skeleton } from '@/components/ui';
-import { detectPlatform, IMPORT_STEPS, importRecipe, PLATFORM_LABEL, type ImportInput, type ImportStep } from '@/lib/services/kitchen-ai';
+import { detectPlatform, IMPORT_STEPS, ImportFailedError, importRecipe, PLATFORM_LABEL, type ImportInput, type ImportStep } from '@/lib/services/kitchen-ai';
 import { PlusRequiredError } from '@/lib/plus';
 import { useApp } from '@/lib/store';
 import { haptic } from '@/lib/theme';
@@ -39,7 +39,8 @@ export default function ImportLoading() {
         router.replace({ pathname: '/plus', params: { reason: 'import' } });
         return;
       }
-      router.replace({ pathname: '/import-failed', params: { url: input.kind === 'link' ? input.url : '', platform } });
+      const reason = err instanceof ImportFailedError && err.message !== "Couldn't find the recipe in that post." ? err.message : '';
+      router.replace({ pathname: '/import-failed', params: { url: input.kind === 'link' ? input.url : '', platform, reason } });
     },
   });
   useEffect(() => {

@@ -17,7 +17,7 @@ export default function ImportFailed() {
   const { C } = useTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
-  const { url, platform } = useLocalSearchParams<{ url?: string; platform?: string }>();
+  const { url, platform, reason } = useLocalSearchParams<{ url?: string; platform?: string; reason?: string }>();
   const setImportDraft = useApp((s) => s.setImportDraft);
 
   const pick = async () => {
@@ -47,7 +47,7 @@ export default function ImportFailed() {
             Couldn't find the recipe in that post.
           </Txt>
           <Txt weight="semibold" className="mt-2 text-center text-[15px] leading-[22px]" style={{ color: C.inkSoft }}>
-            FridgeGenie: Some posts hide it in a voiceover or a private comment. Try one of these instead.
+            {reason || 'FridgeGenie: Some posts hide it in a voiceover or a private comment. Try one of these instead.'}
           </Txt>
         </View>
         <View className="mt-7 px-5" style={{ gap: 10 }}>

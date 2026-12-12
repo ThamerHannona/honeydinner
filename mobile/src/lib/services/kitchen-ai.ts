@@ -120,6 +120,8 @@ export async function importRecipe(
       const data = (await res.json().catch(() => null)) as null | { recipe?: RecipeDraft; error?: string; code?: string; feature?: string };
       const plusErr = plusErrorFromResponse(res.status, data, 'import');
       if (plusErr) throw plusErr;
+      // Show the server's own reason (e.g. "This post doesn't include a recipe for one dish…").
+      if (!res.ok && res.status === 422 && data?.error) throw new ImportFailedError(data.error);
       if (!res.ok) throw new Error('Import failed');
       if (!data?.recipe) throw new Error('Import failed');
       onStep('writing');
