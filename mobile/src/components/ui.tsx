@@ -222,8 +222,11 @@ export function SlidingSegments<K extends string>({ options, value, onChange, te
   const idx = Math.max(0, options.findIndex((o) => o.key === value));
   const x = useSharedValue(idx);
   React.useEffect(() => { x.value = reduced ? idx : withSpring(idx, { damping: 26, stiffness: 320, mass: 0.7 }); }, [idx, reduced, x]);
-  const seg = w / options.length;
-  const pillStyle = useAnimatedStyle(() => ({ width: seg, transform: [{ translateX: x.value * seg }, { scaleX: 1 + 0.06 * Math.abs(Math.sin(x.value * Math.PI)) }] }));
+  // Keep the segment width in a shared value: a plain variable captured by the worklet can stay at 0
+  // from the first render, leaving the pill invisible (cream label on a white track).
+  const segW = useSharedValue(0);
+  React.useEffect(() => { segW.value = w / options.length; }, [w, options.length, segW]);
+  const pillStyle = useAnimatedStyle(() => ({ width: segW.value, transform: [{ translateX: x.value * segW.value }, { scaleX: 1 + 0.06 * Math.abs(Math.sin(x.value * Math.PI)) }] }));
   return (
     <View testID={testID} accessibilityRole="tablist" style={[{ borderRadius: 999, padding: 4 }, track]}>
       <View style={{ flexDirection: 'row' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
