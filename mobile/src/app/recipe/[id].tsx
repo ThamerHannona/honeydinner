@@ -19,7 +19,7 @@ import { isSampleRecipe } from '@/lib/sample-data';
 import { toast, useApp } from '@/lib/store';
 import { haptic } from '@/lib/theme';
 import { quip } from '@/lib/quips';
-import { ingredientIcon } from '@/lib/ingredient-icon';
+import { IngredientIcon } from '@/components/ingredient-icon';
 
 export default function RecipeDetail() {
   const { C } = useTheme();
@@ -203,7 +203,7 @@ export default function RecipeDetail() {
                       {have ? <Check size={14} color={assumed ? C.inkSoft : C.ink} strokeWidth={3} /> : null}
                     </View>
                     <View testID={`recipe-ingredient-icon-${i}`} className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }}>
-                      <Txt style={{ fontSize: 19 }}>{ingredientIcon(ing.name)}</Txt>
+                      <IngredientIcon name={ing.name} size={19} />
                     </View>
                     <Txt weight="bold" className="flex-1 text-[15px]">{ing.name}{assumed ? <Txt className="text-[11px] text-ink-soft">{basic ? ' · basic' : ' · staple'}</Txt> : null}</Txt>
                     <Txt weight="semibold" className="text-[13px] text-ink-soft">{formatIngredientAmount(ing, scale, units)}</Txt>

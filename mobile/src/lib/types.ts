@@ -28,6 +28,17 @@ export interface PantryItem {
   /** ISO date, or null when it doesn't really expire */
   expiresAt: string | null;
   addedAt: string;
+  /** When the same ingredient was added more than once: each add, soonest expiry first. */
+  lots?: PantryLot[];
+}
+
+/** One add of an ingredient (a carton of eggs, a bag of spinach) inside a merged Kitchen row. */
+export interface PantryLot {
+  quantity: string;
+  expiresAt: string | null;
+  addedAt: string;
+  /** Where it came from, e.g. the grocery item it was checked off from. */
+  src?: string;
 }
 
 export interface Ingredient {

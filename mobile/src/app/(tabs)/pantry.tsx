@@ -1,4 +1,5 @@
 import { useKitchenRefresh } from '@/lib/use-kitchen-refresh';
+import { IngredientIcon } from '@/components/ingredient-icon';
 import { useTheme } from '@/lib/theme-context';
 import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
@@ -20,7 +21,6 @@ import type { PantryItem, StorageLocation } from '@/lib/types';
 export default function PantryScreen() {
   const { C } = useTheme();
   const { refreshing, onRefresh, revision } = useKitchenRefresh();
-  const PASTELS = [C.plateWheat, C.plateSage, C.plateRose, C.plateLilac];
   const pantry = useApp((s) => s.pantry);
   const recipes = useApp((s) => s.recipes);
   const markUsed = useApp((s) => s.markUsed);
@@ -64,18 +64,18 @@ export default function PantryScreen() {
           {query ? <PressableScale testID="pantry-search-clear" accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><X size={18} color={C.inkSoft} /></PressableScale> : null}
         </View>
         <View className="mb-1 flex-row items-center justify-between">
-          <Txt testID="pantry-item-count" className="text-[13px] text-ink-soft">{items.length} item{items.length === 1 ? '' : 's'}{items.length ? ' · swipe left when used up' : ''}</Txt>
+          <Txt testID="pantry-item-count" className="text-[13px] text-ink-soft">{items.length} item{items.length === 1 ? '' : 's'}{items.length ? ' · swipe left to use up the oldest' : ''}</Txt>
           <PressableScale testID="pantry-add-button" accessibilityRole="button" accessibilityLabel="Add item" onPress={() => router.push({ pathname: '/pantry-add', params: { location } })}><View className="h-11 flex-row items-center" style={{ gap: 4 }}><Plus size={15} color={C.ink} /><Txt weight="extrabold" className="text-[12px]">Add item</Txt></View></PressableScale>
         </View>
       </View>
-      {removed ? <View testID="pantry-used-up-banner" className="mx-5 mb-2 flex-row items-center rounded-xl bg-leaf-soft px-3" style={{ gap: 8 }} accessibilityLiveRegion="polite"><Check size={16} color={C.leafDark} /><Txt weight="bold" className="flex-1 text-[13px] text-leaf-dark">{removed.name} used up</Txt><PressableScale testID="pantry-undo" accessibilityRole="button" onPress={() => { restorePantryItem(removed); setRemoved(null); }} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}><Txt weight="extrabold" className="text-[14px] text-leaf-dark">Undo</Txt></PressableScale></View> : null}
+      {removed ? <View testID="pantry-used-up-banner" className="mx-5 mb-2 flex-row items-center rounded-xl bg-leaf-soft px-3" style={{ gap: 8 }} accessibilityLiveRegion="polite"><Check size={16} color={C.leafDark} /><Txt weight="bold" className="flex-1 text-[13px] text-leaf-dark">{removed.lots && removed.lots.length > 1 ? `Used ${removed.lots[0].quantity} of ${removed.name}` : `${removed.name} used up`}</Txt><PressableScale testID="pantry-undo" accessibilityRole="button" onPress={() => { restorePantryItem(removed); setRemoved(null); }} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}><Txt weight="extrabold" className="text-[14px] text-leaf-dark">Undo</Txt></PressableScale></View> : null}
       <FlatList testID="pantry-list" data={items} refreshing={refreshing} onRefresh={onRefresh} keyExtractor={(item) => item.id} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }} showsVerticalScrollIndicator={false} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" ListEmptyComponent={<View testID="pantry-empty" className="items-center px-6 py-12"><AnimatedFridgeGenie size={88} mood="idle" testID="pantry-empty-genie" /><Txt display weight="bold" className="mt-3 text-center text-[23px]">{query.trim() ? 'No matching ingredients' : `Your ${location} is empty`}</Txt><Txt className="mt-2 text-center text-[15px] text-ink-soft">{query.trim() ? 'Try another search or choose a different location.' : 'Add an item to get your kitchen started.'}</Txt></View>} renderItem={({ item, index }) => {
         const f = freshness(item.expiresAt);
         const color = f === 'expired' ? C.berry : f === 'soon' ? C.honeyDark : f === 'fresh' ? C.leafDark : C.inkSoft;
         return <ListReveal index={index}><ReanimatedSwipeable friction={2} rightThreshold={64} overshootRight={false} onSwipeableWillOpen={() => haptic.rigid()} onSwipeableOpen={() => usedUp(item.id)} renderRightActions={() => <View className="w-24 items-center justify-center rounded-xl bg-leaf" style={{ gap: 3 }}><Check size={23} color={C.white} /><Txt weight="extrabold" className="text-[12px] text-white">Used up</Txt></View>}>
           <PressableScale testID={`pantry-item-${item.id}`} accessibilityRole="button" accessibilityLabel={`${item.name}, ${item.quantity}. Tap to edit, swipe left when used up.`} accessibilityActions={[{ name: 'activate', label: 'Edit' }, { name: 'magicTap', label: 'Mark used up' }]} onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'magicTap' ? usedUp(item.id) : router.push({ pathname: '/item-edit', params: { kind: 'pantry', id: item.id } }))} onPress={() => { haptic.tap(); router.push({ pathname: '/item-edit', params: { kind: 'pantry', id: item.id } }); }} scaleTo={0.99}>
           <View className="min-h-[66px] flex-row items-center border-b border-cream-line bg-cream py-2.5" style={{ gap: 12 }}>
-            <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: PASTELS[index % PASTELS.length] }}><Txt display italic weight="bold" style={{ fontSize: 21, color: C.inkSoft }}>{item.name.charAt(0)}</Txt></View>
+            <View className="h-10 w-10 items-center justify-center"><IngredientIcon testID={`pantry-icon-${item.id}`} name={item.name} /></View>
             <View className="flex-1"><Txt weight="extrabold" className="text-[15px] leading-5">{item.name}</Txt><Txt className="mt-0.5 text-[13px] text-ink-soft">{item.quantity}</Txt></View>
             <View testID={`pantry-expiry-${item.id}`} accessibilityLabel={`${f}: ${expiryLabel(item.expiresAt)}`} className="flex-row items-center" style={{ gap: 5 }}>{f === 'none' ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.muted }} /> : <StatusDot status={f === 'expired' ? 'today' : f} />}<Txt label weight="extrabold" style={{ fontSize: 13, color: f === 'expired' ? C.ink : color }}>{expiryLabel(item.expiresAt)}</Txt></View>
             <ChevronRight size={16} color={C.inkFaint} />

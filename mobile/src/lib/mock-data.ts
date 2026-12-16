@@ -3,7 +3,7 @@ import { fallbackSamples } from './sample-data';
 
 /** Fresh-kitchen defaults for new installs. (The old demo pantry, grocery list and fake TikTok/IG/Facebook
  * starter recipes are gone: new kitchens start with "Sample" recipes from the built-in cookbook.) */
-export const MOCK_DATA_VERSION = 3;
+export const MOCK_DATA_VERSION = 4;
 export const ME_ID = 'm-me';
 export const PARTNER_ID = 'm-partner';
 

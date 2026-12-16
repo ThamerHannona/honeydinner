@@ -66,8 +66,12 @@ const RULES: [RegExp, string][] = [
   [/water|ice/, '💧'],
 ];
 
+/** Generic food icon for anything no rule knows. */
+export const FALLBACK_ICON = '🍽️';
+
+/** Case-insensitive; rules match word stems, so plurals ("eggs", "mandarins") match too. */
 export function ingredientIcon(name: string): string {
   const n = name.toLowerCase();
   for (const [re, icon] of RULES) if (re.test(n)) return icon;
-  return '🥄';
+  return FALLBACK_ICON;
 }

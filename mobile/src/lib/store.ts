@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { todayKey, aisleToLocation, checkOffBoughtGroceries, daysFromNow, defaultShelfLife, formatQty, guessAisle, guessEmoji, mergeIngredients, namesMatch } from './kitchen';
 import type { UnitSystem } from './units';
 import type { PlanPrefs } from './magic-plan';
+import { addToPantry, mergePantry, removeLotBySrc, consumeLot } from './pantry-merge';
 import { createMockData, ME_ID, MOCK_DATA_VERSION, SEED_RECIPE_IDS, starterRecipes } from './mock-data';
 import type {
   DetectedItem,
@@ -246,7 +247,7 @@ export const useApp = create<AppState>()(
       setLastClipboard: (text) => set({ lastClipboard: text }),
 
       addPantryItem: (item) =>
-        set((s) => ({ pantry: [{ ...item, id: uid('p'), addedAt: new Date().toISOString() }, ...s.pantry] })),
+        set((s) => ({ pantry: addToPantry(s.pantry, { ...item, id: uid('p'), addedAt: new Date().toISOString() }) })),
       addDetectedItems: (items) =>
         set((s) => {
           const now = new Date().toISOString();
@@ -262,18 +263,20 @@ export const useApp = create<AppState>()(
               addedAt: now,
             }));
           return {
-            pantry: [...added, ...s.pantry],
+            pantry: added.reduceRight((list, item) => addToPantry(list, item), s.pantry),
             groceries: checkOffBoughtGroceries(s.groceries, added.map((i) => i.name), now),
             scanDraft: [],
           };
         }),
       markUsed: (id) => {
         const item = get().pantry.find((p) => p.id === id);
-        set((s) => ({ pantry: s.pantry.filter((p) => p.id !== id) }));
+        set((s) => ({ pantry: consumeLot(s.pantry, id) }));
         return item;
       },
-      restorePantryItem: (item) => set((s) => ({ pantry: [item, ...s.pantry] })),
-      updatePantryItem: (id, patch) => set((s) => ({ pantry: s.pantry.map((p) => (p.id === id ? { ...p, ...patch, id } : p)) })),
+      // Undo of "used up": put the row back exactly as it was (it may still be there with one lot fewer).
+      restorePantryItem: (item) => set((s) => ({ pantry: s.pantry.some((p) => p.id === item.id) ? s.pantry.map((p) => (p.id === item.id ? item : p)) : [item, ...s.pantry] })),
+      // Editing the amount or date by hand replaces the merged lots with what was typed.
+      updatePantryItem: (id, patch) => set((s) => ({ pantry: mergePantry(s.pantry.map((p) => (p.id === id ? { ...p, ...patch, id, ...('quantity' in patch || 'expiresAt' in patch ? { lots: undefined } : {}) } : p))) })),
       deletePantryItem: (id) => set((s) => ({ pantry: s.pantry.filter((p) => p.id !== id) })),
       updateGrocery: (id, patch) => set((s) => ({ groceries: s.groceries.map((g) => (g.id === id ? { ...g, ...patch, id } : g)) })),
       deleteGrocery: (id) => set((s) => ({ groceries: s.groceries.filter((g) => g.id !== id) })),
@@ -392,9 +395,9 @@ export const useApp = create<AppState>()(
             expiresAt: shelf === null ? null : daysFromNow(shelf),
             addedAt: new Date().toISOString(),
           };
-          return { groceries, pantry: [pantryItem, ...s.pantry.filter((p) => p.id !== pantryItem.id)] };
+          return { groceries, pantry: addToPantry(removeLotBySrc(s.pantry, pantryItem.id), pantryItem) };
         });
-        if (!nowChecked) set((s) => ({ pantry: s.pantry.filter((p) => p.id !== `p-from-${item.id}`) }));
+        if (!nowChecked) set((s) => ({ pantry: removeLotBySrc(s.pantry, `p-from-${item.id}`) }));
         return { ...item, checked: nowChecked };
       },
       clearGotIt: () => set((s) => ({ groceries: s.groceries.filter((g) => !g.checked) })),
@@ -474,7 +477,7 @@ export const useApp = create<AppState>()(
             else if (r.kind === 'plan') plan = upsert(plan, r.id, r.data, r.deleted);
             else if (r.kind === 'cookbook') cookbooks = upsert(cookbooks, r.id, r.data, r.deleted);
           }
-          return { recipes, pantry, groceries, vote, plan, cookbooks };
+          return { recipes, pantry: mergePantry(pantry), groceries, vote, plan, cookbooks };
         }),
       passTonight: (recipeId) =>
         set((s) => {
@@ -590,7 +593,8 @@ export const useApp = create<AppState>()(
         return {
           ...prev,
           recipes,
-          pantry: (prev.pantry ?? []).filter((i) => !/^p-\d+$/.test(i.id)),
+          // v4: merge duplicate Kitchen rows ("eggs", "egg", "Eggs" → one row with the total).
+          pantry: mergePantry((prev.pantry ?? []).filter((i) => !/^p-\d+$/.test(i.id))),
           groceries: (prev.groceries ?? []).filter((g) => !/^g-\d+$/.test(g.id)),
           members: prev.members?.length ? prev.members : seedState().members,
         };
