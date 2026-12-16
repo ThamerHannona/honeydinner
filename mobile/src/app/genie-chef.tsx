@@ -226,12 +226,12 @@ export default function GenieChef() {
           <View style={{ position: 'relative', paddingHorizontal: signature.highlight.padding, marginTop: 2 }}>
             <View pointerEvents="none" style={{ position: 'absolute', top: 4, bottom: 2, left: 0, right: 0, borderRadius: signature.highlight.radius, backgroundColor: C.honey, transform: [{ rotate: signature.highlight.rotate }] }} />
             <Txt weight="extrabold" className="text-[14px]" style={{ color: C.onHoney }}>
-              {counts.fridge} in the fridge · {counts.freezer} in the freezer · {counts.pantry} in the pantry
+              {ask.isPending ? 'Writing 4 fresh dinners · about 15 seconds' : `${counts.fridge} in the fridge · ${counts.freezer} in the freezer · ${counts.pantry} in the pantry`}
             </Txt>
           </View>
         </View>
 
-        <TalkButton listening={dictation.listening} partial={dictation.partial} onStart={() => void dictation.start().then((ok) => { if (!ok) toast('Turn on the microphone for Honey, Dinner? in Settings to talk to FridgeGenie.'); })} onStop={dictation.stop} />
+        {ask.isPending ? null : <TalkButton listening={dictation.listening} partial={dictation.partial} onStart={() => void dictation.start().then((ok) => { if (!ok) toast('Turn on the microphone for Honey, Dinner? in Settings to talk to FridgeGenie.'); })} onStop={dictation.stop} />}
         {request && !dictation.listening ? (
           <View className="mx-5 mt-2 flex-row items-center rounded-2xl px-3 py-2" style={{ backgroundColor: C.paper, gap: 8 }} testID="genie-request">
             <Txt weight="semibold" className="flex-1 text-[13px]" style={{ color: C.inkSoft }} numberOfLines={2}>You said: “{request}”</Txt>
@@ -252,15 +252,6 @@ export default function GenieChef() {
               <Txt className="mt-3 text-center text-[13px]" style={{ color: C.inkSoft }}>Your kitchen is empty — FridgeGenie will suggest easy dinners with a short shopping list. Scan a receipt or your fridge for better matches.</Txt>
             ) : null}
           </View>
-        {ask.isPending ? (
-          <Animated.View entering={FadeIn} className="mx-5 mt-3 flex-row items-center rounded-2xl p-3" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.ink, gap: 10 }} testID="genie-working">
-            <AnimatedFridgeGenie size={44} mood="working" />
-            <View className="flex-1">
-              <Txt weight="extrabold" className="text-[15px]">{THINKING[thinking]}</Txt>
-              <Txt weight="semibold" className="text-[12px]" style={{ color: C.inkSoft }}>Writing 4 fresh dinners for your kitchen. Usually about 15 seconds. Your ready-now dinners are just below.</Txt>
-            </View>
-          </Animated.View>
-        ) : null}
 
         {useUp.length ? (
           <View testID="genie-use-up" className="mx-5 mt-6 rounded-[22px] p-4" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.ink }}>
@@ -284,9 +275,7 @@ export default function GenieChef() {
                 </View>
               </PressableScale>
             ) : null}
-            {ask.isPending ? (
-              <Txt weight="semibold" className="mt-3 text-[13px]" style={{ color: C.inkSoft }} testID="genie-use-up-pending">FridgeGenie is cooking up dinners that use them…</Txt>
-            ) : ideas.length ? (
+            {ask.isPending ? null : ideas.length ? (
               <PressableScale testID="genie-use-up-see-ideas" accessibilityRole="button" onPress={() => { haptic.tap(); scrollToIdeas(); }} className="mt-3 self-start">
                 <View className="h-10 flex-row items-center rounded-full px-4" style={{ backgroundColor: C.ink, gap: 6 }}>
                   <Sparkles size={15} color={C.honey} />
