@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { groupFoodNames } from '@/lib/group-names';
 import { ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -84,7 +85,7 @@ export default function GenieChef() {
   const ideasStale = ideas.length > 0 && !!ideasFor && ideasFor !== pantryKey;
   // Opened from an expiry nudge: "use these up"
   const params = useLocalSearchParams<{ use?: string; recipe?: string }>();
-  const useUp = useMemo(() => (params.use ? String(params.use).split('|').map((x) => x.trim()).filter(Boolean) : []), [params.use]);
+  const useUp = useMemo(() => groupFoodNames(params.use ? String(params.use).split('|').map((x) => x.trim()).filter(Boolean) : []), [params.use]);
   const nudgeRecipe = useMemo(() => (params.recipe ? recipes.find((r) => r.id === String(params.recipe)) : undefined), [params.recipe, recipes]);
 
   const counts = useMemo(() => ({

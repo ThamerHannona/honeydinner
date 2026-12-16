@@ -49,6 +49,23 @@ export function GenieDrawing({ shadow = false, armless = false, doorOpen = false
           <Stop offset="0" stopColor="#FFF8D6" />
           <Stop offset="1" stopColor="#FFD86B" />
         </RadialGradient>
+        <LinearGradient id="gSide" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor="#1E5E33" />
+          <Stop offset="1" stopColor="#2F7A45" />
+        </LinearGradient>
+        <LinearGradient id="gShade" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.18" />
+          <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity="0" />
+          <Stop offset="1" stopColor="#0B2B16" stopOpacity="0.28" />
+        </LinearGradient>
+        <RadialGradient id="gEye" cx="0.38" cy="0.32" r="0.75">
+          <Stop offset="0" stopColor="#4A4740" />
+          <Stop offset="1" stopColor={INK} />
+        </RadialGradient>
+        <RadialGradient id="gCheek" cx="0.5" cy="0.5" r="0.5">
+          <Stop offset="0" stopColor="#F49A7A" stopOpacity="0.95" />
+          <Stop offset="1" stopColor="#F49A7A" stopOpacity="0" />
+        </RadialGradient>
         <LinearGradient id="gLeaf" x1="0" y1="1" x2="1" y2="0">
           <Stop offset="0" stopColor="#3E8A52" />
           <Stop offset="1" stopColor="#9BD7A8" />
@@ -73,27 +90,33 @@ export function GenieDrawing({ shadow = false, armless = false, doorOpen = false
         <Path d="M103 35Q101 14 131 16Q128 37 103 35Z" fill="url(#gLeaf)" />
         <Path d="M103 39Q93 24 77 28Q83 42 103 39Z" fill="url(#gLeaf)" />
 
-        {/* body */}
+        {/* body: back slab gives it depth (right side + top), then the front */}
+        <Rect x="63" y="39" width="90" height="151" rx="22" fill="url(#gSide)" />
         <Rect x="55" y="45" width="90" height="151" rx="22" fill="url(#gBody)" />
+        <Rect x="55" y="45" width="90" height="151" rx="22" fill="url(#gShade)" stroke="none" />
         {doorOpen ? <Rect x="60" y="52" width="80" height="42" rx="12" fill="url(#gInside)" stroke="none" /> : null}
+        <Path d="M57 101.5H143" fill="none" stroke="#0B2B16" strokeOpacity="0.25" strokeWidth="2.5" />
         <Path d="M56 99H144" fill="none" />
         {/* glossy highlight */}
         <Rect x="63" y="54" width="12" height="134" rx="6" fill="url(#gShine)" stroke="none" />
+        <Path d="M80 52Q100 49 124 51" fill="none" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="3" />
 
         {/* handles */}
+        <Rect x="130" y="66" width="6" height="27" rx="3" fill="#0B2B16" fillOpacity="0.22" stroke="none" />
+        <Rect x="130" y="113" width="6" height="36" rx="3" fill="#0B2B16" fillOpacity="0.22" stroke="none" />
         <Rect x="133" y="63" width="6" height="27" rx="3" fill="url(#gHandle)" strokeWidth="2" />
         <Rect x="133" y="110" width="6" height="36" rx="3" fill="url(#gHandle)" strokeWidth="2" />
       </G>
 
       {/* face */}
-      <Ellipse cx="84" cy="128" rx="7.5" ry="8.5" fill={INK} />
-      <Ellipse cx="114" cy="128" rx="7.5" ry="8.5" fill={INK} />
+      <Ellipse cx="84" cy="128" rx="7.5" ry="8.5" fill="url(#gEye)" />
+      <Ellipse cx="114" cy="128" rx="7.5" ry="8.5" fill="url(#gEye)" />
       <Circle cx="86.5" cy="124.5" r="2.4" fill="#FFFFFF" />
       <Circle cx="116.5" cy="124.5" r="2.4" fill="#FFFFFF" />
       <Circle cx="82" cy="131" r="1.1" fill="#FFFFFF" opacity="0.8" />
       <Circle cx="112" cy="131" r="1.1" fill="#FFFFFF" opacity="0.8" />
-      <Ellipse cx="75" cy="144" rx="6" ry="4" fill="#F49A7A" opacity="0.75" />
-      <Ellipse cx="124" cy="144" rx="6" ry="4" fill="#F49A7A" opacity="0.75" />
+      <Ellipse cx="75" cy="144" rx="8" ry="5.5" fill="url(#gCheek)" />
+      <Ellipse cx="124" cy="144" rx="8" ry="5.5" fill="url(#gCheek)" />
       <Path d="M86 147Q100 163 114 147Z" fill={INK} stroke={INK} strokeWidth="2.4" strokeLinejoin="round" />
       <Path d="M93 154Q100 158 107 154" fill="none" stroke="#F49A7A" strokeWidth="3" strokeLinecap="round" />
     </G>
@@ -226,6 +249,7 @@ export function AnimatedFridgeGenie({
   const blink = useSharedValue(0);
   const glow = useSharedValue(0);
   const pop = useSharedValue(0.85);
+  const sway = useSharedValue(0); // -1..1 gentle 3D turn
 
   // entrance pop
   useEffect(() => {
@@ -236,13 +260,16 @@ export function AnimatedFridgeGenie({
     cancelAnimation(float);
     cancelAnimation(wave);
     cancelAnimation(glow);
+    cancelAnimation(sway);
     if (reduced) {
       float.value = 0.5;
+      sway.value = 0;
       wave.value = 0;
       glow.value = working ? 0.7 : 0;
       return;
     }
     float.value = withRepeat(withTiming(1, { duration: working ? 520 : 1500, easing: Easing.inOut(Easing.sin) }), -1, true);
+    sway.value = withSequence(withTiming(-1, { duration: 1600, easing: Easing.inOut(Easing.sin) }), withRepeat(withTiming(1, { duration: working ? 1400 : 3200, easing: Easing.inOut(Easing.sin) }), -1, true));
     if (working) {
       wave.value = withRepeat(withSequence(withTiming(-28, { duration: 260 }), withTiming(8, { duration: 260 })), -1, true);
       glow.value = withRepeat(withTiming(1, { duration: 900, easing: Easing.inOut(Easing.sin) }), -1, true);
@@ -265,8 +292,9 @@ export function AnimatedFridgeGenie({
       cancelAnimation(float);
       cancelAnimation(wave);
       cancelAnimation(glow);
+      cancelAnimation(sway);
     };
-  }, [working, reduced, float, wave, glow]);
+  }, [working, reduced, float, wave, glow, sway]);
 
   useEffect(() => {
     cancelAnimation(blink);
@@ -284,11 +312,21 @@ export function AnimatedFridgeGenie({
     // squash at the bottom of the float, stretch at the top
     const sy = interpolate(float.value, [0, 0.5, 1], [0.97, 1, 1.025]);
     const sx = interpolate(float.value, [0, 0.5, 1], [1.025, 1, 0.985]);
-    return { transform: [{ translateY: y }, { scale: pop.value }, { scaleX: sx }, { scaleY: sy }] };
+    return {
+      transform: [
+        { perspective: 700 },
+        { translateY: y },
+        { rotateY: `${sway.value * 9}deg` },
+        { rotateZ: `${sway.value * 1.8}deg` },
+        { scale: pop.value },
+        { scaleX: sx },
+        { scaleY: sy },
+      ],
+    };
   });
   const shadowStyle = useAnimatedStyle(() => ({
     opacity: interpolate(float.value, [0, 1], [0.9, 0.55]),
-    transform: [{ scaleX: interpolate(float.value, [0, 1], [1, 0.82]) }],
+    transform: [{ translateX: sway.value * size * 0.03 }, { scaleX: interpolate(float.value, [0, 1], [1, 0.82]) }],
   }));
   const armStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${wave.value}deg` }] }));
   const lidStyle = useAnimatedStyle(() => ({ opacity: blink.value > 0.05 ? 1 : 0, transform: [{ scaleY: blink.value }] }));
@@ -331,7 +369,18 @@ export function AnimatedFridgeGenie({
       </Animated.View>
 
       {/* ground shadow */}
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: size * 0.21, top: height * 0.885, width: size * 0.58, height: height * 0.05, borderRadius: 999, backgroundColor: C.creamDeep }, shadowStyle]} />
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: size * 0.14, top: height * 0.86, width: size * 0.72, height: height * 0.1 }, shadowStyle]}>
+        <Svg width="100%" height="100%" viewBox="0 0 100 20">
+          <Defs>
+            <RadialGradient id="gGround" cx="0.5" cy="0.5" r="0.5">
+              <Stop offset="0" stopColor="#3A2E14" stopOpacity="0.32" />
+              <Stop offset="0.6" stopColor="#3A2E14" stopOpacity="0.12" />
+              <Stop offset="1" stopColor="#3A2E14" stopOpacity="0" />
+            </RadialGradient>
+          </Defs>
+          <Ellipse cx="50" cy="10" rx="50" ry="10" fill="url(#gGround)" />
+        </Svg>
+      </Animated.View>
 
       <Animated.View style={[{ width: size, height, transformOrigin: 'bottom' }, bodyStyle]}>
         <Svg width={size} height={height} viewBox="0 0 200 260">
