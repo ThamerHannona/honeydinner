@@ -270,6 +270,10 @@ export interface KitchenInsight {
   buy?: string;
   /** How many more dinners that buy opens up (0 when unknown). */
   unlocks?: number;
+  /** Ids of the recipes counted as "you can make right now". */
+  readyIds?: string[];
+  /** Ids of the recipes the suggested buy opens up. */
+  unlockIds?: string[];
 }
 
 /**
@@ -283,37 +287,41 @@ export function kitchenInsight(pool: Recipe[], pantry: PantryItem[], diets: stri
   if (fresh.length < INSIGHT_MIN_PANTRY) return null;
   const proteinsOnHand = fresh.filter((p) => isProtein(p.name));
   // Which single missing ingredient would unlock the most dinners?
-  const unlock = new Map<string, { name: string; count: number; protein: boolean }>();
-  let ready = 0;
+  const unlock = new Map<string, { name: string; count: number; protein: boolean; ids: string[] }>();
+  const readyIds: string[] = [];
   for (const r of pool) {
     const m = matchRecipe(r, fresh);
     if (m.total < 2) continue; // a one-ingredient "recipe" (just eggs, just a steak) isn't a real unlock
-    if (m.missing.length === 0) ready++;
+    if (m.missing.length === 0) readyIds.push(r.id);
     if (m.missing.length !== 1) continue;
     const name = plainBuyName(m.missing[0].name.replace(/\s*\(.*?\)\s*/g, ' ').split(',')[0].trim().toLowerCase());
     const key = coreName(name);
-    const cur = unlock.get(key) ?? { name, count: 0, protein: isProtein(name) };
+    const cur = unlock.get(key) ?? { name, count: 0, protein: isProtein(name), ids: [] };
     if (name.length < cur.name.length) cur.name = name; // keep the plainest wording ("chicken thighs" over "bone-in chicken thighs")
     cur.count++;
+    cur.ids.push(r.id);
     unlock.set(key, cur);
   }
+  const ready = readyIds.length;
   const best = [...unlock.values()].sort((a, b) => b.count - a.count || Number(b.protein) - Number(a.protein))[0];
   const bestProtein = [...unlock.values()].filter((u) => u.protein).sort((a, b) => b.count - a.count)[0];
   if (fresh.length && !proteinsOnHand.length) {
     const plant = diets.some((d) => d === 'vegan' || d === 'plant-based' || d === 'vegetarian');
-    const pick = bestProtein ?? { name: plant ? 'tofu' : 'chicken thighs', count: 0 };
+    const pick = bestProtein ?? { name: plant ? 'tofu' : 'chicken thighs', count: 0, ids: [] as string[] };
     return {
       text: pick.count
         ? `You're out of protein. Grab ${pick.name} and you can make ${pick.count} more dinner${pick.count === 1 ? '' : 's'}.`
         : `You're out of protein. Add ${plant ? 'tofu, beans or lentils' : 'chicken, beef or shrimp'} and I'll have way more dinners for you.`,
       buy: pick.name,
       unlocks: pick.count,
+      readyIds,
+      unlockIds: pick.ids,
     };
   }
   if (best && best.count >= 2) {
-    return { text: `${ready ? `You can make ${ready} dinner${ready === 1 ? '' : 's'} right now. ` : ''}Grab ${best.name} and ${best.count} more dinners open up.`, buy: best.name, unlocks: best.count };
+    return { text: `${ready ? `You can make ${ready} dinner${ready === 1 ? '' : 's'} right now. ` : ''}Grab ${best.name} and ${best.count} more dinners open up.`, buy: best.name, unlocks: best.count, readyIds, unlockIds: best.ids };
   }
-  if (ready) return { text: `You can make ${ready} dinner${ready === 1 ? '' : 's'} with what you have right now.` };
+  if (ready) return { text: `You can make ${ready} dinner${ready === 1 ? '' : 's'} with what you have right now.`, readyIds };
   return null;
 }
 

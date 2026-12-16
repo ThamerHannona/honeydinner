@@ -180,6 +180,7 @@ Deno.serve(async (req) => {
       "- macros: honest per-serving estimate (kcal and grams) from the ingredient amounts you list. If macro targets are given, every recipe MUST hit them per serving: size the protein portion, swap starches, and adjust fats until it does, then estimate truthfully.\n" +
       "- If the cook picked specific ingredients, build every dinner around them. If the request text says what they want (an ingredient, a flavor, a cuisine, a time limit), follow it.\n" +
       "- uses: names of inventory items the recipe uses. tags: 1–3 short labels like the diet, 'One pan', '20 min'.\n" +
+      "- Consistency: every ingredient a step uses is in the ingredient list, and every listed ingredient is used. Times and heat are realistic for the cut and size, and cookTime matches the steps.\n" +
       "- Never repeat a dish from the 'avoid' list.\n" +
       "- Kitchen items may be named in English, Arabic or Spanish — treat them as the same foods.";
 
@@ -201,7 +202,9 @@ Deno.serve(async (req) => {
 
     let parsed: any = null;
     // Macro math needs the stronger model; plain ideas are fine on mini.
-    for (const model of macroRules.length || request ? ["gpt-4.1", "gpt-4.1-mini"] : ["gpt-4.1-mini", "gpt-4o-mini"]) {
+    // Speed matters here (people wait on this screen): the mini model writes these well and fast; the big model only does macro math.
+    const t0 = Date.now();
+    for (const model of macroRules.length ? ["gpt-4.1", "gpt-4.1-mini"] : ["gpt-4.1-mini", "gpt-4o-mini"]) {
       const res = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
         headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
@@ -225,7 +228,8 @@ Deno.serve(async (req) => {
     if (!parsed) return json({ error: "FridgeGenie is stuck. Try again." }, 502);
 
     // Second pass: a food-safety / diet / timing inspector reviews and corrects the drafts before anyone sees them.
-    parsed = await inspect(key, parsed, diets.map((d) => DIET_RULES[d]).join(" "), lang).catch(() => parsed);
+    // It rewrites all 4 recipes, which doubled the wait, so only for strict eating styles; safe temperatures are enforced below either way.
+    if (diets.length) parsed = await inspect(key, parsed, diets.map((d) => DIET_RULES[d]).join(" "), lang).catch(() => parsed);
 
     const recipes = (Array.isArray(parsed?.recipes) ? parsed.recipes : []).slice(0, 4).map((r: any) => ({
       title: clean(r?.title, 80),
@@ -250,7 +254,7 @@ Deno.serve(async (req) => {
     })).filter((r: any) => r.title && r.ingredients.length && r.steps.length).map((r: any) => enforceSafeTemps(r, lang));
 
     if (!recipes.length) return json({ error: "FridgeGenie couldn't think of anything. Add a few items and try again." }, 422);
-    console.log("[genie-recipes] ok", diets.join(",") || "none", lang, pantry.length, "items →", recipes.map((r: any) => r.title).join(" | "));
+    console.log("[genie-recipes] ok", `${Date.now() - t0}ms`, diets.join(",") || "none", lang, pantry.length, "items →", recipes.map((r: any) => r.title).join(" | "));
     if (!onboarding) await consumeUsage(req, "genie").catch(() => {});
     return json({ recipes });
   } catch (e) {

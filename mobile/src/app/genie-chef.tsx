@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useMutation } from '@tanstack/react-query';
-import { Check, ChefHat, Clock, Plus, RefreshCw, Sparkles, X } from 'lucide-react-native';
+import { Check, ChefHat, ChevronDown, Clock, Plus, RefreshCw, SlidersHorizontal, Sparkles, X } from 'lucide-react-native';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
 import { Button, PressableScale, Txt, StatusScrim } from '@/components/ui';
 import { goBack } from '@/lib/nav';
@@ -13,7 +13,7 @@ import { toast, useApp } from '@/lib/store';
 import { haptic, signature } from '@/lib/theme';
 import { useTheme } from '@/lib/theme-context';
 import { DIETS, GENIE_PLACEHOLDER, askGenieForRecipes, dishPhoto, ideaToDraft, type GenieIdea } from '@/lib/services/genie-recipes';
-import type { Diet } from '@/lib/types';
+import type { Diet, Recipe } from '@/lib/types';
 import { kitchenInsight, pantryHas, matchRecipe } from '@/lib/kitchen';
 import { RecipeImage } from '@/components/recipe-image';
 import { catalogForDiets, useCatalog } from '@/lib/catalog';
@@ -62,10 +62,19 @@ export default function GenieChef() {
   const ideasY = useRef(0);
   const scrollToIdeas = () => setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, ideasY.current - 16), animated: true }), 300);
   // FridgeGenie's live read of your kitchen (out of protein? one buy away from more dinners?)
-  const insight = useMemo(() => {
+  const pool = useMemo(() => {
     const own = new Set(recipes.map((r) => r.title.toLowerCase()));
-    return kitchenInsight([...recipes, ...catalogForDiets(catalogItems, diets).filter((r) => !own.has(r.title.toLowerCase()))], pantry, diets);
-  }, [recipes, catalogItems, diets, pantry]);
+    return [...recipes, ...catalogForDiets(catalogItems, diets).filter((r) => !own.has(r.title.toLowerCase()))] as Recipe[];
+  }, [recipes, catalogItems, diets]);
+  const insight = useMemo(() => kitchenInsight(pool, pantry, diets), [pool, pantry, diets]);
+  // The dinners behind "You can make N right now" (and the ones the suggested buy opens up), quickest first.
+  const byId = useMemo(() => new Map(pool.map((r) => [r.id, r])), [pool]);
+  const readyList = useMemo(() => (insight?.readyIds ?? []).map((id) => byId.get(id)).filter(Boolean).sort((a, b) => a!.cookTime - b!.cookTime) as Recipe[], [insight, byId]);
+  const unlockList = useMemo(() => (insight?.unlockIds ?? []).map((id) => byId.get(id)).filter(Boolean) as Recipe[], [insight, byId]);
+  const [showReady, setShowReady] = useState(false);
+  const [showUnlock, setShowUnlock] = useState(false);
+  const [tuneOpen, setTuneOpen] = useState(false);
+  const readyY = useRef(0);
   const addGrocery = useApp((s) => s.addGrocery);
   const groceries = useApp((s) => s.groceries);
   const onList = (name: string) => groceries.some((g) => !g.checked && g.name.toLowerCase() === name.toLowerCase());
@@ -170,6 +179,33 @@ export default function GenieChef() {
     else toast(`Saved ${idea.title}`);
   };
 
+  const ReadyRow = ({ r }: { r: Recipe }) => {
+    const m = matchRecipe(r, pantry);
+    return (
+      <PressableScale testID={`genie-ready-${r.id}`} accessibilityRole="button" accessibilityLabel={`Open ${r.title}`} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: r.id } })}>
+        <View className="flex-row items-center rounded-2xl bg-white p-2.5" style={{ gap: 12, borderWidth: 1, borderColor: C.hairline }}>
+          <RecipeImage source={{ uri: r.image }} style={{ width: 56, height: 56, borderRadius: 14 }} contentFit="cover" />
+          <View className="flex-1">
+            <Txt weight="extrabold" className="text-[15px]" numberOfLines={2}>{r.title}</Txt>
+            <Txt weight="semibold" className="text-[12px]" style={{ color: C.inkSoft }}>{r.cookTime} min · {m.have}/{m.total} in your kitchen</Txt>
+            {m.missing.length ? (
+              <Txt weight="bold" className="text-[12px]" numberOfLines={1} style={{ color: C.ink }}>Need: {m.missing.slice(0, 3).map((x) => x.name).join(', ')}</Txt>
+            ) : (
+              <Txt weight="extrabold" className="text-[12px]" style={{ color: C.leafDark }}>You have everything ✓</Txt>
+            )}
+          </View>
+          <Txt weight="extrabold" className="text-[13px]" style={{ color: C.leafDark }}>Open ›</Txt>
+        </View>
+      </PressableScale>
+    );
+  };
+  const tuneSummary = [
+    picked.length ? `${picked.length} ingredient${picked.length === 1 ? '' : 's'}` : '',
+    macroSummary(macros) || '',
+    diets.length ? DIETS.filter((d) => diets.includes(d.id)).map((d) => d.label).join(', ') : '',
+    mood ?? '',
+  ].filter(Boolean).join(' · ') || 'Ingredients, protein and calories, diet, mood';
+
   const dietLabel = diets.length ? DIETS.filter((d) => diets.includes(d.id)).map((d) => d.label).join(' + ') : 'anything goes';
 
   return (
@@ -183,7 +219,7 @@ export default function GenieChef() {
 
         {/* hero */}
         <View className="items-center px-6">
-          <AnimatedFridgeGenie size={ask.isPending ? 132 : 118} mood={ask.isPending ? 'working' : 'idle'} testID="genie-chef-mascot" />
+          <AnimatedFridgeGenie size={ask.isPending ? 110 : 96} mood={ask.isPending ? 'working' : 'idle'} testID="genie-chef-mascot" />
           <Text accessibilityRole="header" style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 36, lineHeight: 42, letterSpacing: -1.2, color: C.ink, marginTop: 6, textAlign: 'center' }}>
             What can I make?
           </Text>
@@ -201,6 +237,29 @@ export default function GenieChef() {
             <Txt weight="semibold" className="flex-1 text-[13px]" style={{ color: C.inkSoft }} numberOfLines={2}>You said: “{request}”</Txt>
             <PressableScale testID="genie-request-clear" accessibilityRole="button" accessibilityLabel="Clear request" onPress={() => setRequest('')}><X size={16} color={C.inkSoft} /></PressableScale>
           </View>
+        ) : null}
+
+        <View className="mt-4 px-5">
+            <Button
+              testID="genie-chef-go"
+              variant="primary"
+              loading={ask.isPending}
+              icon={ideas.length ? <RefreshCw size={18} color={C.cream} /> : <Sparkles size={18} color={C.cream} />}
+              label={ask.isPending ? THINKING[thinking] : ideas.length ? 'Show me different ideas' : picked.length || macroSummary(macros) ? `Make the best dinner${picked.length ? ` with ${picked.length} pick${picked.length === 1 ? '' : 's'}` : ''}${macroSummary(macros) ? ` · ${macroSummary(macros)}` : ''}` : `Make me dinner · ${dietLabel}`}
+              onPress={() => ask.mutate(undefined)}
+            />
+            {pantry.length === 0 ? (
+              <Txt className="mt-3 text-center text-[13px]" style={{ color: C.inkSoft }}>Your kitchen is empty — FridgeGenie will suggest easy dinners with a short shopping list. Scan a receipt or your fridge for better matches.</Txt>
+            ) : null}
+          </View>
+        {ask.isPending ? (
+          <Animated.View entering={FadeIn} className="mx-5 mt-3 flex-row items-center rounded-2xl p-3" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.ink, gap: 10 }} testID="genie-working">
+            <AnimatedFridgeGenie size={44} mood="working" />
+            <View className="flex-1">
+              <Txt weight="extrabold" className="text-[15px]">{THINKING[thinking]}</Txt>
+              <Txt weight="semibold" className="text-[12px]" style={{ color: C.inkSoft }}>Writing 4 fresh dinners for your kitchen. Usually about 15 seconds. Your ready-now dinners are just below.</Txt>
+            </View>
+          </Animated.View>
         ) : null}
 
         {useUp.length ? (
@@ -245,109 +304,6 @@ export default function GenieChef() {
           </View>
         ) : null}
 
-        {insight ? (
-          <Animated.View key={insight.text} entering={FadeIn} testID="genie-insight" className="mx-5 mt-6 rounded-3xl p-4" style={{ backgroundColor: C.forest }}>
-            <View className="flex-row items-start" style={{ gap: 10 }}>
-              <Sparkles size={18} color={C.honey} style={{ marginTop: 2 }} />
-              <Txt weight="semibold" className="flex-1 text-[15px] leading-[21px]" style={{ color: C.onGreen }}>{insight.text}</Txt>
-            </View>
-            {insight.buy ? (
-              <PressableScale
-                testID="genie-insight-add"
-                accessibilityRole="button"
-                accessibilityLabel={`Add ${insight.buy} to the list`}
-                onPress={() => {
-                  if (onList(insight.buy!)) return;
-                  haptic.success();
-                  addGrocery(insight.buy!);
-                  toast(`Added ${insight.buy} to the list`);
-                }}
-                className="mt-3 self-start"
-              >
-                <View className="h-10 flex-row items-center rounded-full px-4" style={{ backgroundColor: C.honey, gap: 6 }}>
-                  {onList(insight.buy) ? <Check size={16} color={C.ink} /> : <Plus size={16} color={C.ink} />}
-                  <Txt weight="extrabold" className="text-[14px]">{onList(insight.buy) ? 'On your list' : `Add ${insight.buy} to the list`}</Txt>
-                </View>
-              </PressableScale>
-            ) : null}
-          </Animated.View>
-        ) : null}
-
-        {fromCookbook.length ? (
-          <View testID="genie-cookbook" className="mt-6 px-5">
-            <Txt label weight="extrabold" className="mb-3 text-[13px] uppercase tracking-widest" style={{ color: C.inkSoft }}>From the cookbook · best for your kitchen</Txt>
-            <View style={{ gap: 10 }}>
-              {fromCookbook.map(({ r, m }) => (
-                <PressableScale key={r.id} testID={`genie-cookbook-${r.id}`} accessibilityRole="button" accessibilityLabel={`Open ${r.title}`} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: r.id } })}>
-                  <View className="flex-row items-center rounded-2xl bg-white p-2.5" style={{ gap: 12, borderWidth: 1, borderColor: C.hairline }}>
-                    <RecipeImage source={{ uri: r.image }} style={{ width: 56, height: 56, borderRadius: 14 }} contentFit="cover" />
-                    <View className="flex-1">
-                      <Txt weight="extrabold" className="text-[15px]" numberOfLines={2}>{r.title}</Txt>
-                      <Txt weight="semibold" className="text-[12px]" style={{ color: C.inkSoft }}>{r.cookTime} min · {m.have}/{m.total} in your kitchen</Txt>
-                      {m.missing.length ? (
-                        <Txt weight="bold" className="text-[12px]" numberOfLines={1} style={{ color: m.proteinMissing ? C.berry : C.ink }}>Need: {m.missing.slice(0, 3).map((x) => x.name).join(', ')}{m.missing.length > 3 ? '…' : ''}</Txt>
-                      ) : (
-                        <Txt weight="extrabold" className="text-[12px]" style={{ color: C.leafDark }}>You have everything ✓</Txt>
-                      )}
-                    </View>
-                    <Txt weight="extrabold" className="text-[13px]" style={{ color: C.leafDark }}>Open ›</Txt>
-                  </View>
-                </PressableScale>
-              ))}
-            </View>
-          </View>
-        ) : null}
-
-        <CookWithPicker pantry={pantry} picked={picked} onChange={setPicked} only={onlyThese} onOnly={setOnlyThese} />
-        <MacroPicker value={macros} onChange={setMacros} />
-
-        {/* eating style */}
-        <View className="mt-7 px-5">
-          <Txt label weight="extrabold" className="mb-3 text-[13px] uppercase tracking-widest" style={{ color: C.inkSoft }}>Your eating style</Txt>
-          <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-            {DIETS.map((d) => {
-              const on = diets.includes(d.id);
-              return (
-                <PressableScale key={d.id} testID={`diet-${d.id}`} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={d.label} onPress={() => toggleDiet(d.id)}>
-                  <Animated.View layout={LinearTransition.springify().damping(16)} className="flex-row items-center rounded-full px-3.5 py-2.5" style={{ gap: 6, backgroundColor: on ? C.ink : C.paper, borderWidth: 1.5, borderColor: on ? C.ink : C.hairline }}>
-                    <Txt className="text-[15px]">{d.emoji}</Txt>
-                    <Txt weight="extrabold" className="text-[14px]" style={{ color: on ? C.cream : C.ink }}>{d.label}</Txt>
-                    {on ? <Check size={14} color={C.honey} strokeWidth={3} /> : null}
-                  </Animated.View>
-                </PressableScale>
-              );
-            })}
-          </View>
-
-          <Txt label weight="extrabold" className="mb-3 mt-6 text-[13px] uppercase tracking-widest" style={{ color: C.inkSoft }}>In the mood for</Txt>
-          <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-            {MOODS.map((m) => {
-              const on = mood === m;
-              return (
-                <PressableScale key={m} testID={`mood-${m}`} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { haptic.tap(); setMood(on ? null : m); }}>
-                  <View className="rounded-full px-3.5 py-2" style={{ backgroundColor: on ? C.honey : 'transparent', borderWidth: 1.5, borderColor: on ? C.honey : C.hairline }}>
-                    <Txt weight="bold" className="text-[13px]" style={{ color: on ? C.onHoney : C.ink }}>{m}</Txt>
-                  </View>
-                </PressableScale>
-              );
-            })}
-          </View>
-
-          <View className="mt-7">
-            <Button
-              testID="genie-chef-go"
-              variant="primary"
-              loading={ask.isPending}
-              icon={ideas.length ? <RefreshCw size={18} color={C.cream} /> : <Sparkles size={18} color={C.cream} />}
-              label={ask.isPending ? THINKING[thinking] : ideas.length ? 'Show me different ideas' : picked.length || macroSummary(macros) ? `Make the best dinner${picked.length ? ` with ${picked.length} pick${picked.length === 1 ? '' : 's'}` : ''}${macroSummary(macros) ? ` · ${macroSummary(macros)}` : ''}` : `Make me dinner · ${dietLabel}`}
-              onPress={() => ask.mutate(undefined)}
-            />
-            {pantry.length === 0 ? (
-              <Txt className="mt-3 text-center text-[13px]" style={{ color: C.inkSoft }}>Your kitchen is empty — FridgeGenie will suggest easy dinners with a short shopping list. Scan a receipt or your fridge for better matches.</Txt>
-            ) : null}
-          </View>
-        </View>
-
         {/* ideas */}
         {ideasStale && !ask.isPending ? (
           <Animated.View entering={FadeIn} className="mx-5 mt-6 flex-row items-center rounded-2xl p-3" style={{ backgroundColor: C.honey, gap: 10 }} testID="genie-ideas-stale">
@@ -361,7 +317,7 @@ export default function GenieChef() {
           </Animated.View>
         ) : null}
 
-        <View className="mt-8 px-5" style={{ gap: 16 }} testID="genie-ideas" onLayout={(e) => { ideasY.current = e.nativeEvent.layout.y; }}>
+        <View className={ideas.length ? "mt-5 px-5" : "px-5"} style={{ gap: 16 }} testID="genie-ideas" onLayout={(e) => { ideasY.current = e.nativeEvent.layout.y; }}>
           {ideas.map((idea, i) => {
             // Same rules as the recipe screen: basics and staples (oil, butter, spices) count as had.
             const missing = idea.ingredients.filter((x) => !x.have && !pantryHas(pantry, x.name));
@@ -408,12 +364,141 @@ export default function GenieChef() {
               </Animated.View>
             );
           })}
-          {ask.isPending && !ideas.length ? (
-            <Animated.View entering={FadeIn} className="items-center py-6">
-              <Txt weight="bold" className="text-[14px]" style={{ color: C.inkSoft }}>{THINKING[thinking]}</Txt>
-            </Animated.View>
-          ) : null}
         </View>
+        {insight ? (
+          <Animated.View key={insight.text} entering={FadeIn} testID="genie-insight" className="mx-5 mt-6 rounded-3xl p-4" style={{ backgroundColor: C.forest }} onLayout={(e) => { readyY.current = e.nativeEvent.layout.y; }}>
+            <PressableScale testID="genie-insight-open" accessibilityRole="button" accessibilityLabel={readyList.length ? `See the ${readyList.length} dinners you can make now` : insight.text} onPress={() => { haptic.tap(); if (readyList.length) setShowReady(true); else if (unlockList.length) setShowUnlock(true); }}>
+              <View className="flex-row items-start" style={{ gap: 10 }}>
+                <Sparkles size={18} color={C.honey} style={{ marginTop: 2 }} />
+                <Txt weight="semibold" className="flex-1 text-[15px] leading-[21px]" style={{ color: C.onGreen }}>{insight.text}</Txt>
+                {readyList.length || unlockList.length ? <ChevronDown size={18} color={C.onGreen} style={{ marginTop: 2 }} /> : null}
+              </View>
+            </PressableScale>
+            {insight.buy ? (
+              <PressableScale
+                testID="genie-insight-add"
+                accessibilityRole="button"
+                accessibilityLabel={`Add ${insight.buy} to the list`}
+                onPress={() => {
+                  if (onList(insight.buy!)) return;
+                  haptic.success();
+                  addGrocery(insight.buy!);
+                  toast(`Added ${insight.buy} to the list`);
+                }}
+                className="mt-3 self-start"
+              >
+                <View className="h-10 flex-row items-center rounded-full px-4" style={{ backgroundColor: C.honey, gap: 6 }}>
+                  {onList(insight.buy) ? <Check size={16} color={C.ink} /> : <Plus size={16} color={C.ink} />}
+                  <Txt weight="extrabold" className="text-[14px]">{onList(insight.buy) ? 'On your list' : `Add ${insight.buy} to the list`}</Txt>
+                </View>
+              </PressableScale>
+            ) : null}
+          </Animated.View>
+        ) : null}
+
+        {readyList.length || unlockList.length ? (
+          <View testID="genie-ready" className="mt-4 px-5" style={{ gap: 10 }}>
+            {readyList.length ? (
+              <>
+                <Txt label weight="extrabold" className="text-[13px] uppercase tracking-widest" style={{ color: C.inkSoft }}>Ready now · {readyList.length} dinner{readyList.length === 1 ? '' : 's'}</Txt>
+                {(showReady ? readyList : readyList.slice(0, 3)).map((r) => <ReadyRow key={r.id} r={r} />)}
+                {readyList.length > 3 ? (
+                  <PressableScale testID="genie-ready-toggle" accessibilityRole="button" onPress={() => { haptic.tap(); setShowReady((v) => !v); }} className="self-start">
+                    <Txt weight="extrabold" className="py-2 text-[14px]" style={{ color: C.leafDark }}>{showReady ? 'Show fewer' : `Show all ${readyList.length} ›`}</Txt>
+                  </PressableScale>
+                ) : null}
+              </>
+            ) : null}
+            {unlockList.length && insight?.buy ? (
+              <>
+                <PressableScale testID="genie-unlock-toggle" accessibilityRole="button" onPress={() => { haptic.tap(); setShowUnlock((v) => !v); }}>
+                  <View className="mt-2 flex-row items-center justify-between">
+                    <Txt label weight="extrabold" className="text-[13px] uppercase tracking-widest" style={{ color: C.inkSoft }}>Add {insight.buy} · {unlockList.length} more</Txt>
+                    <Txt weight="extrabold" className="text-[14px]" style={{ color: C.leafDark }}>{showUnlock ? 'Hide' : 'Show ›'}</Txt>
+                  </View>
+                </PressableScale>
+                {showUnlock ? unlockList.map((r) => <ReadyRow key={r.id} r={r} />) : null}
+              </>
+            ) : null}
+          </View>
+        ) : null}
+
+        {!readyList.length && fromCookbook.length ? (
+          <View testID="genie-cookbook" className="mt-6 px-5">
+            <Txt label weight="extrabold" className="mb-3 text-[13px] uppercase tracking-widest" style={{ color: C.inkSoft }}>Closest matches in the cookbook</Txt>
+            <View style={{ gap: 10 }}>
+              {fromCookbook.map(({ r, m }) => (
+                <PressableScale key={r.id} testID={`genie-cookbook-${r.id}`} accessibilityRole="button" accessibilityLabel={`Open ${r.title}`} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: r.id } })}>
+                  <View className="flex-row items-center rounded-2xl bg-white p-2.5" style={{ gap: 12, borderWidth: 1, borderColor: C.hairline }}>
+                    <RecipeImage source={{ uri: r.image }} style={{ width: 56, height: 56, borderRadius: 14 }} contentFit="cover" />
+                    <View className="flex-1">
+                      <Txt weight="extrabold" className="text-[15px]" numberOfLines={2}>{r.title}</Txt>
+                      <Txt weight="semibold" className="text-[12px]" style={{ color: C.inkSoft }}>{r.cookTime} min · {m.have}/{m.total} in your kitchen</Txt>
+                      {m.missing.length ? (
+                        <Txt weight="bold" className="text-[12px]" numberOfLines={1} style={{ color: m.proteinMissing ? C.berry : C.ink }}>Need: {m.missing.slice(0, 3).map((x) => x.name).join(', ')}{m.missing.length > 3 ? '…' : ''}</Txt>
+                      ) : (
+                        <Txt weight="extrabold" className="text-[12px]" style={{ color: C.leafDark }}>You have everything ✓</Txt>
+                      )}
+                    </View>
+                    <Txt weight="extrabold" className="text-[13px]" style={{ color: C.leafDark }}>Open ›</Txt>
+                  </View>
+                </PressableScale>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        {/* fine-tune: collapsed so the answer stays near the top */}
+        <PressableScale testID="genie-tune-toggle" accessibilityRole="button" accessibilityState={{ expanded: tuneOpen }} onPress={() => { haptic.tap(); setTuneOpen((v) => !v); }} className="mx-5 mt-7">
+          <View className="flex-row items-center rounded-2xl px-4 py-3.5" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.hairline, gap: 10 }}>
+            <SlidersHorizontal size={18} color={C.ink} />
+            <View className="flex-1">
+              <Txt weight="extrabold" className="text-[15px]">Fine-tune FridgeGenie</Txt>
+              <Txt weight="semibold" className="text-[12px]" style={{ color: C.inkSoft }} numberOfLines={1}>{tuneSummary}</Txt>
+            </View>
+            <ChevronDown size={18} color={C.ink} style={{ transform: [{ rotate: tuneOpen ? '180deg' : '0deg' }] }} />
+          </View>
+        </PressableScale>
+        {tuneOpen ? (
+          <Animated.View entering={FadeIn}>
+        <CookWithPicker pantry={pantry} picked={picked} onChange={setPicked} only={onlyThese} onOnly={setOnlyThese} />
+        <MacroPicker value={macros} onChange={setMacros} />
+
+        {/* eating style */}
+        <View className="mt-7 px-5">
+          <Txt label weight="extrabold" className="mb-3 text-[13px] uppercase tracking-widest" style={{ color: C.inkSoft }}>Your eating style</Txt>
+          <View className="flex-row flex-wrap" style={{ gap: 8 }}>
+            {DIETS.map((d) => {
+              const on = diets.includes(d.id);
+              return (
+                <PressableScale key={d.id} testID={`diet-${d.id}`} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={d.label} onPress={() => toggleDiet(d.id)}>
+                  <Animated.View layout={LinearTransition.springify().damping(16)} className="flex-row items-center rounded-full px-3.5 py-2.5" style={{ gap: 6, backgroundColor: on ? C.ink : C.paper, borderWidth: 1.5, borderColor: on ? C.ink : C.hairline }}>
+                    <Txt className="text-[15px]">{d.emoji}</Txt>
+                    <Txt weight="extrabold" className="text-[14px]" style={{ color: on ? C.cream : C.ink }}>{d.label}</Txt>
+                    {on ? <Check size={14} color={C.honey} strokeWidth={3} /> : null}
+                  </Animated.View>
+                </PressableScale>
+              );
+            })}
+          </View>
+
+          <Txt label weight="extrabold" className="mb-3 mt-6 text-[13px] uppercase tracking-widest" style={{ color: C.inkSoft }}>In the mood for</Txt>
+          <View className="flex-row flex-wrap" style={{ gap: 8 }}>
+            {MOODS.map((m) => {
+              const on = mood === m;
+              return (
+                <PressableScale key={m} testID={`mood-${m}`} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { haptic.tap(); setMood(on ? null : m); }}>
+                  <View className="rounded-full px-3.5 py-2" style={{ backgroundColor: on ? C.honey : 'transparent', borderWidth: 1.5, borderColor: on ? C.honey : C.hairline }}>
+                    <Txt weight="bold" className="text-[13px]" style={{ color: on ? C.onHoney : C.ink }}>{m}</Txt>
+                  </View>
+                </PressableScale>
+              );
+            })}
+          </View>
+
+        </View>
+          </Animated.View>
+        ) : null}
       </ScrollView>
       <StatusScrim />
     </View>
