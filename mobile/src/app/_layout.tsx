@@ -77,6 +77,7 @@ function RootLayoutNav() {
         <Stack.Screen name="ask-honey" options={{ presentation: 'modal' }} />
         <Stack.Screen name="partner-vote" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="profile" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="eating-style" options={{ presentation: 'modal' }} />
         <Stack.Screen name="plus" options={{ presentation: 'modal' }} />
         <Stack.Screen name="plan" options={{ presentation: 'modal' }} />
         <Stack.Screen name="plan-setup" options={{ presentation: 'fullScreenModal', animation: reducedMotion ? 'none' : 'fade_from_bottom' }} />

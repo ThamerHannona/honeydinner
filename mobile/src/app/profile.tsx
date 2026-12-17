@@ -96,7 +96,7 @@ export default function Profile() {
 
         <Section>Recipes</Section>
         <Card padded={false}>
-          <Row testID="profile-diet" icon={<Sparkles size={19} color={C.ink} />} label="Eating style" value={diets.length ? diets.map((d) => DIETS.find((x) => x.id === d)?.label ?? d).join(', ') : 'Any'} onPress={() => router.push('/genie-chef')} first />
+          <Row testID="profile-diet" icon={<Sparkles size={19} color={C.ink} />} label="Eating style" value={diets.length ? diets.map((d) => DIETS.find((x) => x.id === d)?.label ?? d).join(', ') : 'Any'} onPress={() => router.push('/eating-style')} first />
           <Row testID="profile-how-to-share" icon={<Share2 size={19} color={C.ink} />} label="Save from TikTok & Instagram" onPress={() => router.push('/how-to-share')} />
           <Row testID="profile-tour" icon={<RotateCcw size={19} color={C.ink} />} label="Replay the tour" onPress={() => router.push('/onboarding')} />
         </Card>

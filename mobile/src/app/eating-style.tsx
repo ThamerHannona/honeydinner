@@ -1,0 +1,112 @@
+import React from 'react';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { LinearTransition } from 'react-native-reanimated';
+import { Check } from 'lucide-react-native';
+import { SheetHeader } from '@/components/app';
+import { Button, PressableScale, Txt } from '@/components/ui';
+import { DIETS } from '@/lib/services/genie-recipes';
+import { DEFAULT_PREFS, type Allergy } from '@/lib/magic-plan';
+import { goBack } from '@/lib/nav';
+import { useApp } from '@/lib/store';
+import { haptic } from '@/lib/theme';
+import { useTheme } from '@/lib/theme-context';
+import type { Diet } from '@/lib/types';
+
+const GROUPS: { title: string; sub: string; ids: Diet[] }[] = [
+  { title: 'How you eat', sub: 'Pick one, or none', ids: ['mediterranean', 'keto', 'carnivore', 'paleo', 'atkins', 'whole30', 'vegetarian', 'vegan', 'plant-based', 'pescatarian'] },
+  { title: 'Goals', sub: 'Add as many as you like', ids: ['high-protein', 'low-carb', 'low-fat', 'low-sugar', 'low-sodium'] },
+  { title: 'Free from', sub: '', ids: ['gluten-free', 'dairy-free', 'nut-free'] },
+  { title: 'Faith', sub: '', ids: ['halal', 'kosher'] },
+];
+const STYLE_IDS = GROUPS[0].ids;
+
+const ALLERGIES: { id: Allergy; label: string; emoji: string }[] = [
+  { id: 'gluten', label: 'Gluten', emoji: '🌾' }, { id: 'dairy', label: 'Dairy', emoji: '🥛' }, { id: 'peanut', label: 'Peanuts', emoji: '🥜' },
+  { id: 'treenut', label: 'Tree nuts', emoji: '🌰' }, { id: 'egg', label: 'Eggs', emoji: '🥚' }, { id: 'shellfish', label: 'Shellfish', emoji: '🦐' },
+  { id: 'fish', label: 'Fish', emoji: '🐟' }, { id: 'soy', label: 'Soy', emoji: '🫘' }, { id: 'sesame', label: 'Sesame', emoji: '🌱' },
+];
+
+function Tile({ emoji, label, on, onPress, testID, danger }: { emoji: string; label: string; on: boolean; onPress: () => void; testID: string; danger?: boolean }) {
+  const { C } = useTheme();
+  const bg = on ? (danger ? '#B3261E' : C.ink) : C.paper;
+  return (
+    <PressableScale testID={testID} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={onPress} style={{ width: '48.5%' }}>
+      <Animated.View layout={LinearTransition.springify().damping(18)} className="flex-row items-center rounded-2xl px-3.5" style={{ height: 56, gap: 10, backgroundColor: bg, borderWidth: 1.5, borderColor: on ? bg : C.hairline }}>
+        <Txt className="text-[20px]">{emoji}</Txt>
+        <Txt weight="extrabold" className="flex-1 text-[15px]" numberOfLines={1} style={{ color: on ? C.cream : C.ink }}>{label}</Txt>
+        {on ? <Check size={16} color={danger ? '#FFFFFF' : C.honey} strokeWidth={3} /> : null}
+      </Animated.View>
+    </PressableScale>
+  );
+}
+
+export default function EatingStyle() {
+  const { C } = useTheme();
+  const insets = useSafeAreaInsets();
+  const diets = useApp((s) => s.diets);
+  const setDiets = useApp((s) => s.setDiets);
+  const planPrefs = useApp((s) => s.planPrefs);
+  const setPlanPrefs = useApp((s) => s.setPlanPrefs);
+  const allergies = planPrefs?.allergies ?? [];
+
+  const toggleDiet = (d: Diet) => {
+    haptic.tap();
+    if (diets.includes(d)) return setDiets(diets.filter((x) => x !== d));
+    // one main style at a time: picking Keto replaces Paleo
+    const rest = STYLE_IDS.includes(d) ? diets.filter((x) => !STYLE_IDS.includes(x)) : diets;
+    setDiets([...rest, d]);
+  };
+  const toggleAllergy = (a: Allergy) => {
+    haptic.tap();
+    const base = planPrefs ?? DEFAULT_PREFS;
+    setPlanPrefs({ ...base, allergies: allergies.includes(a) ? allergies.filter((x) => x !== a) : [...allergies, a] });
+  };
+  const anything = diets.length === 0 && allergies.length === 0;
+
+  return (
+    <View className="flex-1" style={{ backgroundColor: C.cream }} testID="eating-style-screen">
+      <SheetHeader title="Eating style" subtitle="FridgeGenie and your weekly plan follow this for every dinner." />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 110 }}>
+        <PressableScale testID="eating-style-anything" accessibilityRole="button" accessibilityState={{ selected: anything }} onPress={() => { haptic.tap(); setDiets([]); if (planPrefs) setPlanPrefs({ ...planPrefs, allergies: [] }); }}>
+          <View className="mt-2 flex-row items-center rounded-2xl p-4" style={{ gap: 12, backgroundColor: anything ? C.forest : C.paper, borderWidth: 1.5, borderColor: anything ? C.forest : C.hairline }}>
+            <Txt className="text-[24px]">🍽️</Txt>
+            <View className="flex-1">
+              <Txt weight="extrabold" className="text-[16px]" style={{ color: anything ? '#FFFFFF' : C.ink }}>Anything goes</Txt>
+              <Txt weight="semibold" className="text-[13px]" style={{ color: anything ? '#FFFFFFCC' : C.inkSoft }}>No rules. Clears everything below.</Txt>
+            </View>
+            {anything ? <Check size={18} color={C.honey} strokeWidth={3} /> : null}
+          </View>
+        </PressableScale>
+
+        {GROUPS.map((g) => (
+          <View key={g.title} className="mt-7">
+            <View className="mb-3 flex-row items-baseline justify-between">
+              <Txt label weight="extrabold" className="text-[13px] uppercase tracking-widest" style={{ color: C.inkSoft }}>{g.title}</Txt>
+              {g.sub ? <Txt weight="semibold" className="text-[12px]" style={{ color: C.inkSoft }}>{g.sub}</Txt> : null}
+            </View>
+            <View className="flex-row flex-wrap justify-between" style={{ rowGap: 8 }}>
+              {g.ids.map((id) => {
+                const d = DIETS.find((x) => x.id === id);
+                return d ? <Tile key={id} testID={`eating-style-${id}`} emoji={d.emoji} label={d.label} on={diets.includes(id)} onPress={() => toggleDiet(id)} /> : null;
+              })}
+            </View>
+          </View>
+        ))}
+
+        <View className="mt-7">
+          <View className="mb-3 flex-row items-baseline justify-between">
+            <Txt label weight="extrabold" className="text-[13px] uppercase tracking-widest" style={{ color: C.inkSoft }}>Allergies</Txt>
+            <Txt weight="semibold" className="text-[12px]" style={{ color: C.inkSoft }}>Always left out</Txt>
+          </View>
+          <View className="flex-row flex-wrap justify-between" style={{ rowGap: 8 }}>
+            {ALLERGIES.map((a) => <Tile key={a.id} danger testID={`eating-style-allergy-${a.id}`} emoji={a.emoji} label={a.label} on={allergies.includes(a.id)} onPress={() => toggleAllergy(a.id)} />)}
+          </View>
+        </View>
+      </ScrollView>
+      <View className="absolute bottom-0 left-0 right-0 px-5 pt-3" style={{ paddingBottom: Math.max(16, insets.bottom), backgroundColor: C.cream }}>
+        <Button testID="eating-style-done" label="Done" onPress={goBack} />
+      </View>
+    </View>
+  );
+}

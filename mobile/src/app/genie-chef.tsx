@@ -3,7 +3,7 @@ import { groupFoodNames } from '@/lib/group-names';
 import { ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
 import { useMutation } from '@tanstack/react-query';
 import { Check, ChefHat, ChevronDown, Clock, Plus, RefreshCw, SlidersHorizontal, Sparkles, X } from 'lucide-react-native';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
@@ -14,7 +14,7 @@ import { toast, useApp } from '@/lib/store';
 import { haptic, signature } from '@/lib/theme';
 import { useTheme } from '@/lib/theme-context';
 import { DIETS, GENIE_PLACEHOLDER, askGenieForRecipes, dishPhoto, ideaToDraft, type GenieIdea } from '@/lib/services/genie-recipes';
-import type { Diet, Recipe } from '@/lib/types';
+import type { Recipe } from '@/lib/types';
 import { kitchenInsight, pantryHas, matchRecipe } from '@/lib/kitchen';
 import { RecipeImage } from '@/components/recipe-image';
 import { catalogForDiets, useCatalog } from '@/lib/catalog';
@@ -37,7 +37,6 @@ export default function GenieChef() {
   const recipes = useApp((s) => s.recipes);
   const members = useApp((s) => s.members);
   const diets = useApp((s) => s.diets);
-  const setDiets = useApp((s) => s.setDiets);
   const saveRecipe = useApp((s) => s.saveRecipe);
   const updateRecipe = useApp((s) => s.updateRecipe);
   const [mood, setMood] = useState<string | null>(null);
@@ -157,11 +156,6 @@ export default function GenieChef() {
     const t = setInterval(() => setThinking((n) => (n + 1) % THINKING.length), 1600);
     return () => clearInterval(t);
   }, [ask.isPending]);
-
-  const toggleDiet = (d: Diet) => {
-    haptic.tap();
-    setDiets(diets.includes(d) ? diets.filter((x) => x !== d) : [...diets, d]);
-  };
 
   const keep = (idea: GenieIdea, andCook: boolean) => {
     let id = saved[idea.title];
@@ -456,21 +450,16 @@ export default function GenieChef() {
 
         {/* eating style */}
         <View className="mt-7 px-5">
-          <Txt label weight="extrabold" className="mb-3 text-[13px] uppercase tracking-widest" style={{ color: C.inkSoft }}>Your eating style</Txt>
-          <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-            {DIETS.map((d) => {
-              const on = diets.includes(d.id);
-              return (
-                <PressableScale key={d.id} testID={`diet-${d.id}`} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={d.label} onPress={() => toggleDiet(d.id)}>
-                  <Animated.View layout={LinearTransition.springify().damping(16)} className="flex-row items-center rounded-full px-3.5 py-2.5" style={{ gap: 6, backgroundColor: on ? C.ink : C.paper, borderWidth: 1.5, borderColor: on ? C.ink : C.hairline }}>
-                    <Txt className="text-[15px]">{d.emoji}</Txt>
-                    <Txt weight="extrabold" className="text-[14px]" style={{ color: on ? C.cream : C.ink }}>{d.label}</Txt>
-                    {on ? <Check size={14} color={C.honey} strokeWidth={3} /> : null}
-                  </Animated.View>
-                </PressableScale>
-              );
-            })}
-          </View>
+          <PressableScale testID="genie-eating-style" accessibilityRole="button" accessibilityLabel="Change eating style" onPress={() => router.push('/eating-style')}>
+            <View className="flex-row items-center rounded-2xl px-4 py-3.5" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.hairline, gap: 10 }}>
+              <Txt className="text-[18px]">{diets.length ? (DIETS.find((d) => d.id === diets[0])?.emoji ?? '🍽️') : '🍽️'}</Txt>
+              <View className="flex-1">
+                <Txt label weight="extrabold" className="text-[11px] uppercase tracking-widest" style={{ color: C.inkSoft }}>Eating style</Txt>
+                <Txt weight="extrabold" className="text-[15px]" numberOfLines={1}>{diets.length ? DIETS.filter((d) => diets.includes(d.id)).map((d) => d.label).join(', ') : 'Anything goes'}</Txt>
+              </View>
+              <Txt weight="extrabold" className="text-[13px]" style={{ color: C.leafDark }}>Change ›</Txt>
+            </View>
+          </PressableScale>
 
           <Txt label weight="extrabold" className="mb-3 mt-6 text-[13px] uppercase tracking-widest" style={{ color: C.inkSoft }}>In the mood for</Txt>
           <View className="flex-row flex-wrap" style={{ gap: 8 }}>
