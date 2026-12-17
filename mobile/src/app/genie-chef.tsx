@@ -42,7 +42,9 @@ export default function GenieChef() {
   const [mood, setMood] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [onlyThese, setOnlyThese] = useState<boolean>(false);
-  const [macros, setMacros] = useState<MacroTargets>({});
+  const macroGoals = useApp((s) => s.macroGoals);
+  const [macros, setMacros] = useState<MacroTargets>(macroGoals ?? {});
+  useEffect(() => { setMacros(macroGoals ?? {}); }, [macroGoals]);
   const [request, setRequest] = useState<string>('');
   const [ideas, setIdeas] = useState<GenieIdea[]>([]);
   // Dish photos start drawing as soon as ideas arrive, so a saved recipe already has its real photo.

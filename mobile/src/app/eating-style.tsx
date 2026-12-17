@@ -1,10 +1,11 @@
-import React from 'react';
-import { ScrollView, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { LinearTransition } from 'react-native-reanimated';
 import { Check } from 'lucide-react-native';
 import { SheetHeader } from '@/components/app';
 import { Button, PressableScale, Txt } from '@/components/ui';
+import { MacroPicker } from '@/components/genie-builder';
+import type { MacroTargets } from '@/lib/use-dictation';
 import { DIETS } from '@/lib/services/genie-recipes';
 import { DEFAULT_PREFS, type Allergy } from '@/lib/magic-plan';
 import { goBack } from '@/lib/nav';
@@ -31,44 +32,54 @@ function Tile({ emoji, label, on, onPress, testID, danger }: { emoji: string; la
   const { C } = useTheme();
   const bg = on ? (danger ? '#B3261E' : C.ink) : C.paper;
   return (
-    <PressableScale testID={testID} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={onPress} style={{ width: '48.5%' }}>
-      <Animated.View layout={LinearTransition.springify().damping(18)} className="flex-row items-center rounded-2xl px-3.5" style={{ height: 56, gap: 10, backgroundColor: bg, borderWidth: 1.5, borderColor: on ? bg : C.hairline }}>
+    <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPressIn={onPress} style={({ pressed }) => ({ width: '48.5%', opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+      <View className="flex-row items-center rounded-2xl px-3.5" style={{ height: 56, gap: 10, backgroundColor: bg, borderWidth: 1.5, borderColor: on ? bg : C.hairline }}>
         <Txt className="text-[20px]">{emoji}</Txt>
-        <Txt weight="extrabold" className="flex-1 text-[15px]" numberOfLines={1} style={{ color: on ? C.cream : C.ink }}>{label}</Txt>
-        {on ? <Check size={16} color={danger ? '#FFFFFF' : C.honey} strokeWidth={3} /> : null}
-      </Animated.View>
-    </PressableScale>
+        <Txt weight="extrabold" className="flex-1 text-[15px]" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: on ? C.cream : C.ink }}>{label}</Txt>
+        <View style={{ width: 16 }}>{on ? <Check size={16} color={danger ? '#FFFFFF' : C.honey} strokeWidth={3} /> : null}</View>
+      </View>
+    </Pressable>
   );
 }
 
 export default function EatingStyle() {
   const { C } = useTheme();
   const insets = useSafeAreaInsets();
-  const diets = useApp((s) => s.diets);
-  const setDiets = useApp((s) => s.setDiets);
-  const planPrefs = useApp((s) => s.planPrefs);
-  const setPlanPrefs = useApp((s) => s.setPlanPrefs);
-  const allergies = planPrefs?.allergies ?? [];
+  // Edit locally (instant taps); save to the app once, when the page closes.
+  const [diets, setDiets] = useState<Diet[]>(() => useApp.getState().diets);
+  const [allergies, setAllergies] = useState<Allergy[]>(() => useApp.getState().planPrefs?.allergies ?? []);
+  const [macros, setMacros] = useState<MacroTargets>(() => useApp.getState().macroGoals ?? {});
+  const latest = useRef({ diets, allergies, macros });
+  latest.current = { diets, allergies, macros };
+  useEffect(() => () => {
+    const st = useApp.getState();
+    const { diets: d, allergies: a, macros: m } = latest.current;
+    if (d.join() !== st.diets.join()) st.setDiets(d);
+    if (JSON.stringify(m) !== JSON.stringify(st.macroGoals ?? {})) st.setMacroGoals(m);
+    const prev = st.planPrefs?.allergies ?? [];
+    if (a.join() !== prev.join()) st.setPlanPrefs({ ...(st.planPrefs ?? DEFAULT_PREFS), allergies: a });
+  }, []);
 
   const toggleDiet = (d: Diet) => {
     haptic.tap();
-    if (diets.includes(d)) return setDiets(diets.filter((x) => x !== d));
-    // one main style at a time: picking Keto replaces Paleo
-    const rest = STYLE_IDS.includes(d) ? diets.filter((x) => !STYLE_IDS.includes(x)) : diets;
-    setDiets([...rest, d]);
+    setDiets((cur) => {
+      if (cur.includes(d)) return cur.filter((x) => x !== d);
+      // one main style at a time: picking Keto replaces Paleo
+      const rest = STYLE_IDS.includes(d) ? cur.filter((x) => !STYLE_IDS.includes(x)) : cur;
+      return [...rest, d];
+    });
   };
   const toggleAllergy = (a: Allergy) => {
     haptic.tap();
-    const base = planPrefs ?? DEFAULT_PREFS;
-    setPlanPrefs({ ...base, allergies: allergies.includes(a) ? allergies.filter((x) => x !== a) : [...allergies, a] });
+    setAllergies((cur) => (cur.includes(a) ? cur.filter((x) => x !== a) : [...cur, a]));
   };
-  const anything = diets.length === 0 && allergies.length === 0;
+  const anything = diets.length === 0 && allergies.length === 0 && Object.keys(macros).length === 0;
 
   return (
     <View className="flex-1" style={{ backgroundColor: C.cream }} testID="eating-style-screen">
       <SheetHeader title="Eating style" subtitle="FridgeGenie and your weekly plan follow this for every dinner." />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 110 }}>
-        <PressableScale testID="eating-style-anything" accessibilityRole="button" accessibilityState={{ selected: anything }} onPress={() => { haptic.tap(); setDiets([]); if (planPrefs) setPlanPrefs({ ...planPrefs, allergies: [] }); }}>
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 110 }}>
+        <PressableScale testID="eating-style-anything" accessibilityRole="button" accessibilityState={{ selected: anything }} onPress={() => { haptic.tap(); setDiets([]); setAllergies([]); setMacros({}); }}>
           <View className="mt-2 flex-row items-center rounded-2xl p-4" style={{ gap: 12, backgroundColor: anything ? C.forest : C.paper, borderWidth: 1.5, borderColor: anything ? C.forest : C.hairline }}>
             <Txt className="text-[24px]">🍽️</Txt>
             <View className="flex-1">
@@ -93,6 +104,8 @@ export default function EatingStyle() {
             </View>
           </View>
         ))}
+
+        <View style={{ marginHorizontal: -20 }} testID="eating-style-macros"><MacroPicker value={macros} onChange={setMacros} /></View>
 
         <View className="mt-7">
           <View className="mb-3 flex-row items-baseline justify-between">

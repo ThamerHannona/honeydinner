@@ -222,15 +222,14 @@ export function SlidingSegments<K extends string>({ options, value, onChange, te
   const idx = Math.max(0, options.findIndex((o) => o.key === value));
   const x = useSharedValue(idx);
   React.useEffect(() => { x.value = reduced ? idx : withSpring(idx, { damping: 26, stiffness: 320, mass: 0.7 }); }, [idx, reduced, x]);
-  // Keep the segment width in a shared value: a plain variable captured by the worklet can stay at 0
-  // from the first render, leaving the pill invisible (cream label on a white track).
-  const segW = useSharedValue(0);
-  React.useEffect(() => { segW.value = w / options.length; }, [w, options.length, segW]);
-  const pillStyle = useAnimatedStyle(() => ({ width: segW.value, transform: [{ translateX: x.value * segW.value }, { scaleX: 1 + 0.06 * Math.abs(Math.sin(x.value * Math.PI)) }] }));
+  // Width comes from plain React state (never a worklet value that can stay 0 after a remount, which left the
+  // pill invisible: cream label on a white track). Only the slide is animated, and it re-runs when width changes.
+  const seg = w / Math.max(1, options.length);
+  const pillStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * seg }, { scaleX: 1 + 0.06 * Math.abs(Math.sin(x.value * Math.PI)) }] }), [seg]);
   return (
     <View testID={testID} accessibilityRole="tablist" style={[{ borderRadius: 999, padding: 4 }, track]}>
       <View style={{ flexDirection: 'row' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      {w ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, height, borderRadius: 999, backgroundColor: pill ?? C.ink }, pillStyle]} /> : null}
+      {w ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, height, borderRadius: 999, width: seg, backgroundColor: pill ?? C.ink }, pillStyle]} /> : null}
       {options.map((o) => {
         const on = o.key === value;
         return (

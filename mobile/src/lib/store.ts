@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { todayKey, aisleToLocation, checkOffBoughtGroceries, daysFromNow, defaultShelfLife, formatQty, guessAisle, guessEmoji, mergeIngredients, namesMatch } from './kitchen';
 import type { UnitSystem } from './units';
 import type { PlanPrefs } from './magic-plan';
+import type { MacroTargets } from './use-dictation';
 import { addToPantry, mergePantry, removeLotBySrc, consumeLot } from './pantry-merge';
 import { createMockData, ME_ID, MOCK_DATA_VERSION, SEED_RECIPE_IDS, starterRecipes } from './mock-data';
 import type {
@@ -47,6 +48,9 @@ interface AppState {
   lastClipboard: string | null;
   household: Household | null;
   diets: Diet[];
+  /** Standing macro targets per serving (Eating style page). */
+  macroGoals: MacroTargets;
+  setMacroGoals: (m: MacroTargets) => void;
   expiryNudges: boolean;
   /** "When my partner votes" alerts. */
   voteNudges: boolean;
@@ -179,6 +183,7 @@ export const useApp = create<AppState>()(
       lastClipboard: null,
       household: null,
       diets: [],
+      macroGoals: {},
       expiryNudges: true,
       voteNudges: true,
       recipeLanguage: 'en',
@@ -420,6 +425,7 @@ export const useApp = create<AppState>()(
       clearVote: () => set({ vote: null }),
 
       setDiets: (d) => set({ diets: d }),
+      setMacroGoals: (m) => set({ macroGoals: m }),
       setExpiryNudges: (on) => set({ expiryNudges: on }),
       setVoteNudges: (on) => set({ voteNudges: on }),
       setRecipeLanguage: (l) => set({ recipeLanguage: l }),
@@ -616,6 +622,7 @@ export const useApp = create<AppState>()(
         lastClipboard: s.lastClipboard,
         household: s.household,
         diets: s.diets,
+        macroGoals: s.macroGoals,
         expiryNudges: s.expiryNudges,
         voteNudges: s.voteNudges,
         recipeLanguage: s.recipeLanguage,
