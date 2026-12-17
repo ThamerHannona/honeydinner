@@ -32,13 +32,17 @@ function Tile({ emoji, label, on, onPress, testID, danger }: { emoji: string; la
   const { C } = useTheme();
   const bg = on ? (danger ? '#B3261E' : C.ink) : C.paper;
   return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPressIn={onPress} style={({ pressed }) => ({ width: '48.5%', opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-      <View className="flex-row items-center rounded-2xl px-3.5" style={{ height: 56, gap: 10, backgroundColor: bg, borderWidth: 1.5, borderColor: on ? bg : C.hairline }}>
-        <Txt className="text-[20px]">{emoji}</Txt>
-        <Txt weight="extrabold" className="flex-1 text-[15px]" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: on ? C.cream : C.ink }}>{label}</Txt>
-        <View style={{ width: 16 }}>{on ? <Check size={16} color={danger ? '#FFFFFF' : C.honey} strokeWidth={3} /> : null}</View>
-      </View>
-    </Pressable>
+    <View style={{ width: '48.5%' }}>
+      <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPressIn={onPress}>
+        {({ pressed }) => (
+          <View className="flex-row items-center rounded-2xl px-3.5" style={{ height: 56, gap: 10, backgroundColor: bg, borderWidth: 1.5, borderColor: on ? bg : C.hairline, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }}>
+            <Txt className="text-[20px]">{emoji}</Txt>
+            <Txt weight="extrabold" className="text-[15px]" numberOfLines={1} style={{ flex: 1, color: on ? C.cream : C.ink }}>{label}</Txt>
+            <View style={{ width: 16 }}>{on ? <Check size={16} color={danger ? '#FFFFFF' : C.honey} strokeWidth={3} /> : null}</View>
+          </View>
+        )}
+      </Pressable>
+    </View>
   );
 }
 
