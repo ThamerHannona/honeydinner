@@ -1,3 +1,4 @@
+import { findRecipe } from '@/lib/catalog';
 import { useApp } from '@/lib/store';
 import type { Diet, PantryItem, RecipeDraft } from '@/lib/types';
 import { plusErrorFromResponse, plusHeaders } from '@/lib/plus';
@@ -44,6 +45,17 @@ const headers = () => {
   return { 'content-type': 'application/json', apikey: anon, authorization: `Bearer ${anon}` };
 };
 
+/** Titles this household rated after cooking, newest first. */
+function tasteMemory(): { loved: string[]; disliked: string[] } {
+  const st = useApp.getState();
+  const title = (id: string) => st.recipes.find((r) => r.id === id)?.title ?? findRecipe(id)?.title ?? '';
+  const ids = Object.keys(st.ratings ?? {});
+  return {
+    loved: ids.filter((id) => st.ratings[id] === 1).map(title).filter(Boolean).slice(-12),
+    disliked: ids.filter((id) => st.ratings[id] === -1).map(title).filter(Boolean).slice(-12),
+  };
+}
+
 const daysLeft = (iso: string | null) => (iso ? Math.round((new Date(iso).getTime() - Date.now()) / 86400000) : null);
 
 export async function askGenieForRecipes(opts: { diets: Diet[]; pantry: PantryItem[]; servings: number; avoid: string[]; mood?: string; lang?: string; onboarding?: boolean; must?: string[]; only?: boolean; request?: string; macros?: { proteinMin?: number; carbsMax?: number; caloriesMax?: number; fatMax?: number } }): Promise<GenieIdea[]> {
@@ -59,6 +71,7 @@ export async function askGenieForRecipes(opts: { diets: Diet[]; pantry: PantryIt
         return a.length ? `Allergies in this household (never use these, not even as a garnish): ${a.join(', ')}.` : '';
       })()].filter(Boolean).join(' '),
       macros: opts.macros ?? {},
+      ...tasteMemory(),
       diets: opts.diets,
       servings: opts.servings,
       avoid: opts.avoid.slice(0, 50),

@@ -250,3 +250,4 @@ export async function consumeUsage(req: Request, feature: Feature, opts?: { reci
   if (used >= limit) return;
   await upsert(appUserId, period, { [COL[feature]]: used + 1 });
 }
+

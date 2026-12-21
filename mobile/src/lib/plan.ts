@@ -100,9 +100,9 @@ export function autoPlanWeek(days: string[]): number {
   const recent = new Set(st.plan.filter((e) => e.date >= todayKey(new Date(Date.now() - 14 * 86400000))).map((e) => e.recipeId));
   const pool = [...st.recipes, ...catalogForDiets(useCatalog.getState().items, st.diets)]
     .filter((r, i, a) => a.findIndex((x) => x.title.toLowerCase() === r.title.toLowerCase()) === i)
-    .filter((r) => !recent.has(r.id) && r.ingredients.length >= 3);
+    .filter((r) => !recent.has(r.id) && r.ingredients.length >= 3 && st.ratings?.[r.id] !== -1);
   const ranked = pool
-    .map((r) => ({ r, score: matchRecipe(r, st.pantry).score + (st.recipes.includes(r) ? 0.25 : 0) + Math.random() * 0.35 }))
+    .map((r) => ({ r, score: matchRecipe(r, st.pantry).score + (st.recipes.includes(r) ? 0.25 : 0) + (st.ratings?.[r.id] === 1 ? 0.4 : 0) + Math.random() * 0.35 }))
     .sort((a, b) => b.score - a.score);
   let placed = 0;
   let lastProtein = '';

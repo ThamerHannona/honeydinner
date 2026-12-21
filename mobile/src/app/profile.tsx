@@ -5,11 +5,12 @@ import React, { useState } from 'react';
 import { Alert, Keyboard, Modal, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bell, Crown, Share2, ChevronRight, LogOut, RotateCcw, Sparkles, Trash2, UserPlus } from 'lucide-react-native';
+import { Bell, Crown, Share2, ChevronRight, LogOut, RotateCcw, Sparkles, Trash2, UserPlus, Bot, CalendarClock } from 'lucide-react-native';
 import Constants from 'expo-constants';
 import { SheetHeader } from '@/components/app';
 import { Logo } from '@/components/brand';
 import { Avatar, Card, PressableScale, SectionHeader, Txt } from '@/components/ui';
+import { autoPlanLabel } from '@/lib/auto-plan';
 import { toast, useApp } from '@/lib/store';
 import { leaveKitchen } from '@/lib/household';
 import { openPaywall } from '@/lib/plus';
@@ -26,6 +27,8 @@ export default function Profile() {
   const members = useApp((s) => s.members);
   const household = useApp((s) => s.household);
   const diets = useApp((s) => s.diets);
+  const autoPlan = useApp((s) => s.autoPlan);
+  const aiLinked = useApp((s) => !!s.aiLink);
   const renameMember = useApp((s) => s.renameMember);
   const clearKitchen = useApp((s) => s.clearKitchen);
   const signOut = useApp((s) => s.signOut);
@@ -97,6 +100,8 @@ export default function Profile() {
         <Section>Recipes</Section>
         <Card padded={false}>
           <Row testID="profile-diet" icon={<Sparkles size={19} color={C.ink} />} label="Eating style" value={diets.length ? diets.map((d) => DIETS.find((x) => x.id === d)?.label ?? d).join(', ') : 'Any'} onPress={() => router.push('/eating-style')} first />
+          <Row testID="profile-auto-plan" icon={<CalendarClock size={19} color={C.ink} />} label="Auto-Plan" value={autoPlan.on ? autoPlanLabel(autoPlan) : 'Off'} onPress={() => router.push('/auto-plan')} />
+          <Row testID="profile-ai-connect" icon={<Bot size={19} color={C.ink} />} label="ChatGPT & Claude" value={aiLinked ? 'Connected' : 'Connect'} onPress={() => router.push('/ai-connect')} />
           <Row testID="profile-how-to-share" icon={<Share2 size={19} color={C.ink} />} label="Save from TikTok & Instagram" onPress={() => router.push('/how-to-share')} />
           <Row testID="profile-tour" icon={<RotateCcw size={19} color={C.ink} />} label="Replay the tour" onPress={() => router.push('/onboarding')} />
         </Card>

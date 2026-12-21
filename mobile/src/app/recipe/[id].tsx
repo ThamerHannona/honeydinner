@@ -230,6 +230,7 @@ export default function RecipeDetail() {
               ))}
             </View>
           )}
+          <RecipeRating recipeId={recipe.id} />
         </View>
       </ScrollView>
       <StatusScrim visible={scrolledPast} />
@@ -256,6 +257,33 @@ export default function RecipeDetail() {
           }, 50);
         }}
       />
+    </View>
+  );
+}
+
+/** Made it before? Thumbs up / down feeds the weekly plan and FridgeGenie. */
+function RecipeRating({ recipeId }: { recipeId: string }) {
+  const { C } = useTheme();
+  const rating = useApp((s) => s.ratings?.[recipeId] ?? 0);
+  const opt = (v: 1 | -1, emoji: string, label: string) => {
+    const on = rating === v;
+    return (
+      <PressableScale testID={v === 1 ? 'recipe-rate-loved' : 'recipe-rate-not-again'} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} style={{ flex: 1 }}
+        onPress={() => { haptic.tap(); useApp.getState().rateRecipe(recipeId, on ? 0 : v); }}>
+        <View className="flex-row items-center justify-center rounded-2xl py-3" style={{ gap: 6, backgroundColor: on ? C.ink : C.paper, borderWidth: 1.5, borderColor: on ? C.ink : C.hairline }}>
+          <Txt className="text-[17px]">{emoji}</Txt>
+          <Txt weight="extrabold" className="text-[14px]" style={{ color: on ? C.cream : C.ink }}>{label}</Txt>
+        </View>
+      </PressableScale>
+    );
+  };
+  return (
+    <View className="mt-8" testID="recipe-rating">
+      <Txt label weight="extrabold" className="mb-3 text-[13px] uppercase tracking-widest" style={{ color: C.inkSoft }}>Made it? How was it</Txt>
+      <View className="flex-row" style={{ gap: 10 }}>
+        {opt(1, '😍', 'Loved it')}
+        {opt(-1, '🙅', 'Not again')}
+      </View>
     </View>
   );
 }

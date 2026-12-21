@@ -235,6 +235,7 @@ export default function CookMode() {
             <Txt weight="semibold" className="mt-3 text-center text-[17px]" style={{ color: C.onInk + 'b3' }}>
               FridgeGenie: That smells amazing from here. Enjoy, you two.
             </Txt>
+            <RateDinner recipeId={recipe.id} />
             {usedCandidates.length ? (
               <View className="mt-8 w-full" testID="cook-used-up">
                 <Txt label weight="extrabold" className="mb-1 text-center text-[13px] uppercase tracking-widest" style={{ color: C.honey }}>Used anything up?</Txt>
@@ -328,6 +329,40 @@ export default function CookMode() {
         )}
       </View>
       <Confetti burst={done && total > 0 ? 1 : 0} />
+    </View>
+  );
+}
+
+function RateDinner({ recipeId }: { recipeId: string }) {
+  const { C } = useTheme();
+  const rating = useApp((s) => s.ratings?.[recipeId] ?? 0);
+  const rate = (v: 1 | -1) => {
+    haptic.tap();
+    useApp.getState().rateRecipe(recipeId, rating === v ? 0 : v);
+  };
+  const opt = (v: 1 | -1, emoji: string, label: string) => {
+    const on = rating === v;
+    return (
+      <PressableScale testID={v === 1 ? 'cook-rate-loved' : 'cook-rate-not-again'} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => rate(v)} style={{ flex: 1 }}>
+        <View className="flex-row items-center justify-center rounded-2xl py-3.5" style={{ gap: 8, backgroundColor: on ? C.honey : C.timerTrack }}>
+          <Txt className="text-[20px]">{emoji}</Txt>
+          <Txt weight="extrabold" className="text-[15px]" style={{ color: on ? C.onHoney : C.onInk }}>{label}</Txt>
+        </View>
+      </PressableScale>
+    );
+  };
+  return (
+    <View className="mt-8 w-full" testID="cook-rate">
+      <Txt label weight="extrabold" className="mb-3 text-center text-[13px] uppercase tracking-widest" style={{ color: C.honey }}>How was it?</Txt>
+      <View className="flex-row" style={{ gap: 10 }}>
+        {opt(1, '😍', 'Loved it')}
+        {opt(-1, '🙅', 'Not again')}
+      </View>
+      {rating ? (
+        <Txt weight="semibold" className="mt-3 text-center text-[13px]" style={{ color: C.onInk + '99' }}>
+          {rating === 1 ? "Noted. I'll plan more like this." : "Got it. It won't come back in your plans."}
+        </Txt>
+      ) : null}
     </View>
   );
 }

@@ -136,6 +136,9 @@ Deno.serve(async (req) => {
     const servings = Math.min(12, Math.max(1, Math.round(Number(body.servings) || 2)));
     const avoid = (Array.isArray(body.avoid) ? body.avoid : []).slice(0, 60).map((t) => clean(t, 80)).filter(Boolean);
     const mood = clean(body.mood, 140);
+    // Taste memory: dishes this household rated after cooking
+    const loved = (Array.isArray(body.loved) ? body.loved : []).slice(0, 12).map((t) => clean(t, 80)).filter(Boolean);
+    const disliked = (Array.isArray(body.disliked) ? body.disliked : []).slice(0, 12).map((t) => clean(t, 80)).filter(Boolean);
     // Cook-with picks, spoken/typed request and macro targets (all optional)
     const must = (Array.isArray(body.must) ? body.must : []).slice(0, 20).map((t) => clean(t, 60)).filter(Boolean);
     const onlyThese = body.only === true && must.length > 0;
@@ -197,6 +200,8 @@ Deno.serve(async (req) => {
       `FREEZER: ${byLoc("freezer")}`,
       `PANTRY: ${byLoc("pantry")}`,
       avoid.length ? `Avoid these dishes: ${avoid.join("; ")}` : "",
+      loved.length ? `Dishes this household LOVED (lean toward similar flavors and styles, but don't repeat them): ${loved.join("; ")}` : "",
+      disliked.length ? `Dishes they did NOT like (don't make these or close variations): ${disliked.join("; ")}` : "",
       LANG_RULE[lang] ? `Language: ${LANG_RULE[lang]}` : "Language: English.",
     ].filter(Boolean).join("\n");
 

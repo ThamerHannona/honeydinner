@@ -48,6 +48,18 @@ interface AppState {
   lastClipboard: string | null;
   household: Household | null;
   diets: Diet[];
+  /** recipeId -> 1 loved it, -1 not again. Feeds plans and FridgeGenie. */
+  ratings: Record<string, 1 | -1>;
+  rateRecipe: (recipeId: string, v: 1 | -1 | 0) => void;
+  /** Sunday Auto-Plan: weekly, at this weekday (0 = Sunday) and time. */
+  autoPlan: { on: boolean; day: number; hour: number; minute: number };
+  /** ISO time of the last scheduled run that was carried out. */
+  autoPlanLast: string | null;
+  setAutoPlan: (a: { on: boolean; day: number; hour: number; minute: number }) => void;
+  setAutoPlanLast: (iso: string) => void;
+  /** ChatGPT / Claude link: secret token for the personal connector URL. */
+  aiLink: { token: string; url: string; createdAt: string } | null;
+  setAiLink: (l: { token: string; url: string; createdAt: string } | null) => void;
   /** Standing macro targets per serving (Eating style page). */
   macroGoals: MacroTargets;
   setMacroGoals: (m: MacroTargets) => void;
@@ -184,6 +196,10 @@ export const useApp = create<AppState>()(
       household: null,
       diets: [],
       macroGoals: {},
+      ratings: {},
+      autoPlan: { on: false, day: 0, hour: 9, minute: 0 },
+      autoPlanLast: null,
+      aiLink: null,
       expiryNudges: true,
       voteNudges: true,
       recipeLanguage: 'en',
@@ -426,6 +442,14 @@ export const useApp = create<AppState>()(
 
       setDiets: (d) => set({ diets: d }),
       setMacroGoals: (m) => set({ macroGoals: m }),
+      rateRecipe: (id, v) => set((s) => {
+        const next = { ...s.ratings };
+        if (v === 0) delete next[id]; else next[id] = v;
+        return { ratings: next };
+      }),
+      setAutoPlan: (a) => set({ autoPlan: a }),
+      setAutoPlanLast: (iso) => set({ autoPlanLast: iso }),
+      setAiLink: (l) => set({ aiLink: l }),
       setExpiryNudges: (on) => set({ expiryNudges: on }),
       setVoteNudges: (on) => set({ voteNudges: on }),
       setRecipeLanguage: (l) => set({ recipeLanguage: l }),
@@ -623,6 +647,10 @@ export const useApp = create<AppState>()(
         household: s.household,
         diets: s.diets,
         macroGoals: s.macroGoals,
+        ratings: s.ratings,
+        autoPlan: s.autoPlan,
+        autoPlanLast: s.autoPlanLast,
+        aiLink: s.aiLink,
         expiryNudges: s.expiryNudges,
         voteNudges: s.voteNudges,
         recipeLanguage: s.recipeLanguage,

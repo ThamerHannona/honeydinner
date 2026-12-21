@@ -162,7 +162,7 @@ export function candidatePool(prefs: PlanPrefs): Recipe[] {
     const k = normalizeName(r.title);
     if (seen.has(k)) return false;
     seen.add(k);
-    return r.ingredients.length >= 3 && r.steps.length >= 2 && !breaksAllergy(r, prefs.allergies) && !needsMissingAppliance(r, prefs.appliances);
+    return st.ratings?.[r.id] !== -1 && r.ingredients.length >= 3 && r.steps.length >= 2 && !breaksAllergy(r, prefs.allergies) && !needsMissingAppliance(r, prefs.appliances);
   });
 }
 
@@ -173,7 +173,7 @@ export function buildMagicWeek(prefs: PlanPrefs, exclude: Set<string> = new Set(
   const recent = new Set(st.plan.filter((e) => e.date >= todayKey(new Date(Date.now() - 14 * 86400000))).map((e) => e.recipeId));
   const ranked = candidatePool(prefs)
     .filter((r) => !exclude.has(r.id))
-    .map((r) => ({ r, s: score(r, prefs, st.pantry, own.has(r.id)) - (recent.has(r.id) ? 0.6 : 0) + Math.random() * 0.3 }))
+    .map((r) => ({ r, s: score(r, prefs, st.pantry, own.has(r.id)) + (st.ratings?.[r.id] === 1 ? 0.6 : 0) - (recent.has(r.id) ? 0.6 : 0) + Math.random() * 0.3 }))
     .sort((a, b) => b.s - a.s);
   const used = new Set<string>();
   const out: { date: string; recipe: Recipe }[] = [];
@@ -201,7 +201,7 @@ export function swapFor(prefs: PlanPrefs, week: { recipe: Recipe }[], index: num
   const avoidP = new Set([prev && mainProteinOf(prev), next && mainProteinOf(next)].filter(Boolean));
   const ranked = candidatePool(prefs)
     .filter((r) => !inWeek.has(r.id) && !tried.has(r.id))
-    .map((r) => ({ r, s: score(r, prefs, st.pantry, own.has(r.id)) - (avoidP.has(mainProteinOf(r)) ? 0.5 : 0) + Math.random() * 0.4 }))
+    .map((r) => ({ r, s: score(r, prefs, st.pantry, own.has(r.id)) + (st.ratings?.[r.id] === 1 ? 0.5 : 0) - (avoidP.has(mainProteinOf(r)) ? 0.5 : 0) + Math.random() * 0.4 }))
     .sort((a, b) => b.s - a.s);
   return ranked[0]?.r ?? null;
 }

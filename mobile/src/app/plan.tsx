@@ -10,6 +10,7 @@ import { RecipeImage } from '@/components/recipe-image';
 import { HardShadow, PressableScale, Txt } from '@/components/ui';
 import { findRecipe } from '@/lib/catalog';
 import { matchRecipe } from '@/lib/kitchen';
+import { autoPlanLabel } from '@/lib/auto-plan';
 import { SLOTS, addPlanToGroceries, autoPlanWeek, dayLabel, weekDays, weekTitle } from '@/lib/plan';
 import { toast, useApp } from '@/lib/store';
 import { haptic } from '@/lib/theme';
@@ -17,6 +18,7 @@ import { useTheme } from '@/lib/theme-context';
 import type { MealSlot, PlanEntry } from '@/lib/types';
 
 export default function PlanScreen() {
+  const autoPlan = useApp((s) => s.autoPlan);
   const { C } = useTheme();
   const insets = useSafeAreaInsets();
   const plan = useApp((s) => s.plan);
@@ -101,7 +103,12 @@ export default function PlanScreen() {
             </View>
           </HardShadow>
         </PressableScale>
-        <View className="h-2" />
+        <PressableScale testID="plan-auto-plan" accessibilityRole="button" accessibilityLabel="Auto-Plan settings" onPress={() => { haptic.tap(); router.push('/auto-plan'); }} style={{ alignSelf: 'flex-start' }}>
+          <View className="mb-4 mt-1 flex-row items-center rounded-full px-3.5 py-2" style={{ gap: 6, backgroundColor: autoPlan.on ? C.ink : C.paper, borderWidth: 1.5, borderColor: C.ink }}>
+            <Txt style={{ fontSize: 14 }}>🔁</Txt>
+            <Txt weight="extrabold" className="text-[13px]" style={{ color: autoPlan.on ? C.cream : C.ink }}>{autoPlan.on ? `Auto-Plan · ${autoPlanLabel(autoPlan)}` : 'Plan my week automatically'}</Txt>
+          </View>
+        </PressableScale>
         {emptyDinners > 0 ? (
           <PressableScale testID="plan-autofill" accessibilityRole="button" accessibilityLabel="Let FridgeGenie plan the empty dinners" onPress={fill}>
             <View className="mb-5 flex-row items-center rounded-[20px] p-4" style={{ backgroundColor: C.honey, borderWidth: 1.5, borderColor: C.ink, gap: 12 }}>
