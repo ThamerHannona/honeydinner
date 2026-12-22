@@ -28,12 +28,17 @@ function b64ToBytes(b64: string): Uint8Array {
   return out;
 }
 
-async function generate(prompt: string, key: string): Promise<{ bytes: Uint8Array; type: string } | null> {
+async function generate(prompt: string, key: string, cover = false): Promise<{ bytes: Uint8Array; type: string } | null> {
   // OpenAI retired gpt-image-1 / gpt-image-1-mini on Dec 1, 2026. Try the newest models first, then
   // fall back; each model is tried with our size/format settings, then with bare settings in case a
   // newer model rejects one of the options. OPENAI_IMAGE_MODEL (secret) overrides the first choice.
   const preferred = Deno.env.get("OPENAI_IMAGE_MODEL")?.trim();
-  const models = [...new Set([preferred, "gpt-image-2.6-flare", "gpt-image-2.6-sunburst", "gpt-image-2"].filter(Boolean) as string[])];
+  // Step pictures use 2.5 Flare: at low quality it's ~4x cheaper than 2.6 (about half a cent vs ~2¢ per
+  // wide image) and the difference doesn't show at cook-mode size. Cover photos keep the newer model.
+  const order = cover
+    ? [preferred, "gpt-image-2.6-flare", "gpt-image-2.6-sunburst", "gpt-image-2.5-flare", "gpt-image-2"]
+    : ["gpt-image-2.5-flare", preferred, "gpt-image-2.6-flare", "gpt-image-2"];
+  const models = [...new Set(order.filter(Boolean) as string[])];
   const attempts: Record<string, unknown>[] = models.flatMap((model) => [
     { model, quality: "low", size: "1536x1024", output_format: "jpeg", output_compression: 75 },
     { model, size: "1536x1024" },
@@ -102,7 +107,7 @@ Deno.serve(async (req) => {
       `Show the pan, bowl or board and the food at exactly this stage, close-up, from a slightly overhead angle. ` +
       (ingredients ? `Ingredients in this recipe: ${ingredients}. ` : "") +
       `Cozy home kitchen, cream and wood tones. No text, no labels, no logos, no faces.`;
-    const img = await generate(prompt, key);
+    const img = await generate(prompt, key, isCover);
     if (!img) {
       // Don't charge the user's weekly photo allowance for our failure.
       if (isCover && (req.headers.get("authorization") ?? "") !== `Bearer ${service}`) await refundCover(req);
