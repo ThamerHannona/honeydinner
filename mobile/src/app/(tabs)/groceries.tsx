@@ -167,7 +167,7 @@ export default function GroceriesScreen() {
                       <IngredientIcon testID={`grocery-icon-${item.id}`} name={item.name} size={storeMode ? 24 : 20} dim={item.checked} />
                       <View className="flex-1">
                         <Txt testID={`grocery-name-${item.id}`} weight="bold" style={{ fontSize: storeMode ? 19 : 16, lineHeight: storeMode ? 25 : 21, color: item.checked ? C.inkSoft : C.ink, textDecorationLine: item.checked ? 'line-through' : 'none' }}>{item.name}{quantity ? ` × ${quantity}` : null}</Txt>
-                        {context || attribution ? <Txt testID={`grocery-context-${item.id}`} style={{ marginTop: 1, fontSize: 13, lineHeight: 17, color: C.inkSoft }}>{context}{attribution}</Txt> : null}
+                        {context || attribution ? <Txt testID={`grocery-context-${item.id}`} numberOfLines={1} style={{ marginTop: 1, fontSize: 13, lineHeight: 17, color: C.inkSoft }}>{context}{attribution}</Txt> : null}
                       </View>
                       <MemberInitial member={member} testID={`grocery-member-${item.id}`} />
                       {!storeMode ? (
@@ -254,8 +254,8 @@ export default function GroceriesScreen() {
         ) : null}
         {remaining > 0 && !storeMode && kroger.data ? (
           <PressableScale testID="groceries-kroger" accessibilityRole="button" accessibilityLabel="Add these to your Kroger cart" onPress={() => router.push('/kroger')}>
-            <View className="mb-3 h-12 flex-row items-center justify-center rounded-full" style={{ gap: 8, backgroundColor: C.ink }}>
-              <Txt weight="extrabold" style={{ fontSize: 15, color: C.cream }}>{`Add ${remaining} item${remaining === 1 ? '' : 's'} to your Kroger cart`}</Txt>
+            <View className="mb-3 h-12 flex-row items-center justify-center rounded-full" style={{ gap: 8, backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }}>
+              <Txt weight="extrabold" style={{ fontSize: 15, color: C.ink }}>{`Add ${remaining} item${remaining === 1 ? '' : 's'} to your Kroger cart`}</Txt>
             </View>
           </PressableScale>
         ) : null}
