@@ -246,7 +246,7 @@ export default function RecipeDetail() {
           <View className="h-[54px] flex-row items-center justify-center rounded-full" style={{ backgroundColor: C.ink, gap: 8 }}><Play size={15} color={C.honey} fill={C.honey} /><Txt weight="extrabold" className="text-[16px]" style={{ color: C.cream }}>Start cooking</Txt></View>
         </PressableScale>
         <PressableScale testID="recipe-footer-plan" accessibilityRole="button" accessibilityLabel="Add to meal plan" onPress={() => { haptic.tap(); router.push({ pathname: '/plan-add', params: { recipeId: recipe.id } }); }}>
-          <View className="h-[54px] w-[54px] items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.hairline }}><CalendarPlus size={20} color={C.ink} /></View>
+          <View className="h-[54px] w-[54px] items-center justify-center rounded-full" style={{ borderWidth: 1, borderColor: C.hairline }}><CalendarPlus size={20} color={C.ink} /></View>
         </PressableScale>
       </View>
       <ConfirmDelete

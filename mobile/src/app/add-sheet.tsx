@@ -50,8 +50,8 @@ const OPTIONS = [
             <Animated.View key={o.key} style={{ flex: 1 }} entering={reduceMotion ? undefined : FadeInDown.delay(i * 45).duration(240)}>
               <PressableScale testID={`add-${o.key}`} onPress={o.go} accessibilityRole="button" accessibilityLabel={`${o.title}. ${o.sub}`}>
                 <HardShadow radius={24}>
-                  <View className="items-center rounded-[24px] bg-white px-2 pb-4 pt-5" style={{ borderWidth: 1.5, borderColor: C.ink, minHeight: 178 }}>
-                    <View className="items-center justify-center rounded-[22px]" style={{ width: 72, height: 72, backgroundColor: o.bg, borderWidth: 1.5, borderColor: C.ink }}>
+                  <View className="items-center rounded-[24px] bg-white px-2 pb-4 pt-5" style={{ borderWidth: 1, borderColor: C.hairline, minHeight: 178 }}>
+                    <View className="items-center justify-center rounded-[22px]" style={{ width: 72, height: 72, backgroundColor: o.bg, borderWidth: 1, borderColor: C.hairline }}>
                       <Icon size={36} color={fg} strokeWidth={2.2} />
                     </View>
                     <Txt weight="extrabold" className="mt-3 text-center text-[16px] leading-[19px]">{o.title}</Txt>

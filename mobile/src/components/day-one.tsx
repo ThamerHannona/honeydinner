@@ -41,11 +41,11 @@ export function DayOneChecklist() {
         <PressableScale key={i.id} testID={`day-one-${i.id}`} accessibilityRole="button" accessibilityLabel={i.label} disabled={i.done} onPress={i.go}>
           <View className="flex-row items-center py-2" style={{ gap: 10, opacity: i.done ? 0.55 : 1 }}>
             {i.done ? (
-              <Animated.View entering={ZoomIn.springify().damping(9)} className="items-center justify-center rounded-full bg-honey" style={{ width: 24, height: 24, borderWidth: 1.5, borderColor: C.ink }}>
+              <Animated.View entering={ZoomIn.springify().damping(9)} className="items-center justify-center rounded-full bg-honey" style={{ width: 24, height: 24, borderWidth: 1, borderColor: C.hairline }}>
                 <Check size={13} strokeWidth={3} color={C.onHoney} />
               </Animated.View>
             ) : (
-              <View className="rounded-full" style={{ width: 24, height: 24, borderWidth: 1.5, borderColor: C.ink }} />
+              <View className="rounded-full" style={{ width: 24, height: 24, borderWidth: 1, borderColor: C.hairline }} />
             )}
             <View className="flex-1">
               <Txt weight="bold" className="text-[15px]" style={{ textDecorationLine: i.done ? 'line-through' : 'none' }}>{i.label}</Txt>

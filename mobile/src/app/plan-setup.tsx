@@ -160,7 +160,7 @@ export default function PlanSetup() {
       return (
         <View className="flex-row items-center justify-center py-10" style={{ gap: 34 }}>
           <PressableScale testID="setup-people-minus" accessibilityLabel="Fewer people" haptics={false} onPress={() => set(prefs.people - 1)}>
-            <View className="h-14 w-14 items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.ink }}><Minus size={22} color={C.ink} /></View>
+            <View className="h-14 w-14 items-center justify-center rounded-full" style={{ borderWidth: 1, borderColor: C.hairline }}><Minus size={22} color={C.ink} /></View>
           </PressableScale>
           <Animated.View key={prefs.people} entering={FadeIn.duration(160)} style={{ minWidth: 90, alignItems: 'center' }}>
             <Txt display weight="bold" style={{ fontSize: 84, lineHeight: 92 }} testID="setup-people-count">{prefs.people}</Txt>
@@ -295,7 +295,7 @@ export default function PlanSetup() {
                 <Txt label weight="extrabold" className="mb-1.5" style={{ fontSize: 12, color: C.leafDark, letterSpacing: 1 }}>{lbl.long.toUpperCase()} · {lbl.date.toUpperCase()}</Txt>
                 <Animated.View key={w.recipe.id} entering={FadeIn.duration(220)}>
                   <View className="flex-row items-center rounded-2xl p-2.5" style={{ gap: 12, backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }} testID={`plan-review-${k}`}>
-                    <RecipeImage source={{ uri: w.recipe.image }} style={{ width: 62, height: 62, borderRadius: 31, borderWidth: 1, borderColor: C.ink }} contentFit="cover" />
+                    <RecipeImage source={{ uri: w.recipe.image }} style={{ width: 62, height: 62, borderRadius: 31, borderWidth: 1, borderColor: C.hairline }} contentFit="cover" />
                     <View className="flex-1">
                       <Txt weight="extrabold" numberOfLines={2} style={{ fontSize: 15 }}>{w.recipe.title}</Txt>
                       <Txt weight="semibold" style={{ fontSize: 12, color: C.inkSoft }}>
@@ -317,7 +317,7 @@ export default function PlanSetup() {
         </ScrollView>
         <View className="absolute left-0 right-0 flex-row px-5" style={{ bottom: insets.bottom + 14, gap: 10 }}>
           <PressableScale testID="plan-review-redo" accessibilityRole="button" haptics={false} onPress={redo} style={{ flex: 1 }}>
-            <View className="h-[56px] flex-row items-center justify-center rounded-full" style={{ gap: 7, backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.ink }}>
+            <View className="h-[56px] flex-row items-center justify-center rounded-full" style={{ gap: 7, backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }}>
               <RefreshCw size={17} color={C.ink} />
               <Txt weight="extrabold" style={{ fontSize: 15 }}>Redo all</Txt>
             </View>

@@ -47,7 +47,7 @@ export function TonightCard({
     toast(quip.locked(recipe.title, partner));
   };
 
-  const circle = { width: 52, height: 52, borderRadius: 26, borderWidth: 1.5, borderColor: C.hairline, alignItems: 'center' as const, justifyContent: 'center' as const };
+  const circle = { width: 52, height: 52, borderRadius: 26, borderWidth: 1, borderColor: C.hairline, alignItems: 'center' as const, justifyContent: 'center' as const };
   const cook = () => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(recipe.servings) } });
   const addMissing = () => {
     haptic.tap();

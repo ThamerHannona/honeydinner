@@ -122,7 +122,7 @@ export function CookWithPicker({
         })}
         {options.length > 14 ? (
           <PressableScale testID="cook-with-more" accessibilityRole="button" onPress={() => setShowAll(!showAll)}>
-            <View className="rounded-full px-3 py-2" style={{ borderWidth: 1.5, borderColor: C.hairline }}>
+            <View className="rounded-full px-3 py-2" style={{ borderWidth: 1, borderColor: C.hairline }}>
               <Txt weight="extrabold" className="text-[13px]" style={{ color: C.leafDark }}>{showAll ? 'Less' : `+${options.length - 14} more`}</Txt>
             </View>
           </PressableScale>
@@ -149,7 +149,7 @@ export function CookWithPicker({
         <Animated.View entering={FadeIn} exiting={FadeOut}>
           <PressableScale testID="cook-with-only" accessibilityRole="switch" accessibilityState={{ checked: only }} onPress={() => { haptic.tap(); onOnly(!only); }} className="mt-3 self-start">
             <View className="flex-row items-center rounded-full px-3 py-2" style={{ gap: 8, backgroundColor: only ? C.honey : 'transparent', borderWidth: 1.5, borderColor: only ? C.honey : C.hairline }}>
-              <View className="h-5 w-5 items-center justify-center rounded-md" style={{ backgroundColor: only ? C.ink : 'transparent', borderWidth: 1.5, borderColor: C.ink }}>
+              <View className="h-5 w-5 items-center justify-center rounded-md" style={{ backgroundColor: only ? C.ink : 'transparent', borderWidth: 1, borderColor: C.hairline }}>
                 {only ? <Check size={12} color={C.honey} strokeWidth={3} /> : null}
               </View>
               <Txt weight="bold" className="text-[13px]" style={{ color: only ? C.onHoney : C.ink }}>Only these (plus salt, oil & spices)</Txt>

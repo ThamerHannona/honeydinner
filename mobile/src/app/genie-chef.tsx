@@ -11,7 +11,8 @@ import { Button, PressableScale, Txt, StatusScrim } from '@/components/ui';
 import { goBack } from '@/lib/nav';
 import { openPaywall, PlusRequiredError } from '@/lib/plus';
 import { toast, useApp } from '@/lib/store';
-import { haptic, signature } from '@/lib/theme';
+import { haptic } from '@/lib/theme';
+import { GenieIcon } from '@/components/genie-icon';
 import { useTheme } from '@/lib/theme-context';
 import { DIETS, GENIE_PLACEHOLDER, askGenieForRecipes, dishPhoto, ideaToDraft, type GenieIdea } from '@/lib/services/genie-recipes';
 import type { Recipe } from '@/lib/types';
@@ -180,7 +181,7 @@ export default function GenieChef() {
     const m = matchRecipe(r, pantry);
     return (
       <PressableScale testID={`genie-ready-${r.id}`} accessibilityRole="button" accessibilityLabel={`Open ${r.title}`} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: r.id } })}>
-        <View className="flex-row items-center rounded-2xl bg-white p-2.5" style={{ gap: 12, borderWidth: 1, borderColor: C.hairline }}>
+        <View className="flex-row items-center rounded-[18px] p-2.5" style={{ backgroundColor: C.paper, gap: 12, borderWidth: 1, borderColor: C.hairline }}>
           <RecipeImage source={{ uri: r.image }} style={{ width: 56, height: 56, borderRadius: 14 }} contentFit="cover" />
           <View className="flex-1">
             <Txt weight="extrabold" className="text-[15px]" numberOfLines={2}>{r.title}</Txt>
@@ -220,9 +221,8 @@ export default function GenieChef() {
           <Text accessibilityRole="header" style={{ fontFamily: 'Fraunces_600SemiBold', fontSize: 36, lineHeight: 42, letterSpacing: -1.2, color: C.ink, marginTop: 6, textAlign: 'center' }}>
             What can I make?
           </Text>
-          <View style={{ position: 'relative', paddingHorizontal: signature.highlight.padding, marginTop: 2 }}>
-            <View pointerEvents="none" style={{ position: 'absolute', top: 4, bottom: 2, left: 0, right: 0, borderRadius: signature.highlight.radius, backgroundColor: C.honey, transform: [{ rotate: signature.highlight.rotate }] }} />
-            <Txt weight="extrabold" className="text-[14px]" style={{ color: C.onHoney }}>
+          <View style={{ marginTop: 6 }}>
+            <Txt label weight="extrabold" style={{ fontSize: 12, letterSpacing: 1.4, textTransform: 'uppercase', color: C.muted, textAlign: 'center' }}>
               {ask.isPending ? 'Writing 4 fresh dinners · about 15 seconds' : `${counts.fridge} in the fridge · ${counts.freezer} in the freezer · ${counts.pantry} in the pantry`}
             </Txt>
           </View>
@@ -251,18 +251,18 @@ export default function GenieChef() {
           </View>
 
         {useUp.length ? (
-          <View testID="genie-use-up" className="mx-5 mt-6 rounded-[22px] p-4" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.hairline }}>
-            <Txt label weight="extrabold" className="text-[12px]" style={{ color: C.leafDark, letterSpacing: 1.2 }}>USE THESE UP SOON</Txt>
+          <View testID="genie-use-up" className="mx-5 mt-6 rounded-[22px] p-4" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }}>
+            <Txt label weight="extrabold" className="text-[12px]" style={{ color: C.muted, letterSpacing: 1.6 }}>USE THESE UP SOON</Txt>
             <View className="mt-2 flex-row flex-wrap" style={{ gap: 6 }}>
               {useUp.map((n) => (
-                <View key={n} className="rounded-full px-3 py-1.5" style={{ backgroundColor: C.honey }}>
-                  <Txt weight="extrabold" className="text-[13px]" style={{ color: C.onHoney }}>{n}</Txt>
+                <View key={n} className="rounded-full px-3 py-1.5" style={{ backgroundColor: C.selectedCard }}>
+                  <Txt weight="extrabold" className="text-[13px]" style={{ color: C.honeyText }}>{n}</Txt>
                 </View>
               ))}
             </View>
             {nudgeRecipe ? (
               <PressableScale testID="genie-use-up-recipe" accessibilityRole="button" accessibilityLabel={`Open ${nudgeRecipe.title}`} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: nudgeRecipe.id } })}>
-                <View className="mt-3 flex-row items-center rounded-2xl bg-white p-2.5" style={{ gap: 12 }}>
+                <View className="mt-3 flex-row items-center rounded-[18px] p-2.5" style={{ backgroundColor: C.paper, gap: 12 }}>
                   <RecipeImage source={{ uri: nudgeRecipe.image }} style={{ width: 56, height: 56, borderRadius: 14 }} contentFit="cover" />
                   <View className="flex-1">
                     <Txt weight="extrabold" className="text-[15px]" numberOfLines={2}>{nudgeRecipe.title}</Txt>
@@ -275,14 +275,14 @@ export default function GenieChef() {
             {ask.isPending ? null : ideas.length ? (
               <PressableScale testID="genie-use-up-see-ideas" accessibilityRole="button" onPress={() => { haptic.tap(); scrollToIdeas(); }} className="mt-3 self-start">
                 <View className="h-10 flex-row items-center rounded-full px-4" style={{ backgroundColor: C.ink, gap: 6 }}>
-                  <Sparkles size={15} color={C.honey} />
+                  <Sparkles size={15} color={C.cream} />
                   <Txt weight="extrabold" className="text-[14px]" style={{ color: C.cream }}>See {ideas.length} dinners that use them</Txt>
                 </View>
               </PressableScale>
             ) : (
               <PressableScale testID="genie-use-up-make" accessibilityRole="button" onPress={() => { haptic.tap(); ask.mutate(undefined); }} className="mt-3 self-start">
                 <View className="h-10 flex-row items-center rounded-full px-4" style={{ backgroundColor: C.ink, gap: 6 }}>
-                  <Sparkles size={15} color={C.honey} />
+                  <Sparkles size={15} color={C.cream} />
                   <Txt weight="extrabold" className="text-[14px]" style={{ color: C.cream }}>Make dinners that use them</Txt>
                 </View>
               </PressableScale>
@@ -292,8 +292,9 @@ export default function GenieChef() {
 
         {/* ideas */}
         {ideasStale && !ask.isPending ? (
-          <Animated.View entering={FadeIn} className="mx-5 mt-6 flex-row items-center rounded-2xl p-3" style={{ backgroundColor: C.honey, gap: 10 }} testID="genie-ideas-stale">
-            <Txt weight="bold" className="flex-1 text-[14px]" style={{ color: C.onHoney }}>Your kitchen changed since these ideas. Want new ones?</Txt>
+          <Animated.View entering={FadeIn} className="mx-5 mt-6 flex-row items-center rounded-[20px] p-3" style={{ backgroundColor: C.selectedCard, gap: 10 }} testID="genie-ideas-stale">
+            <GenieIcon size={34} face={false} />
+            <Txt weight="bold" className="flex-1 text-[14px]" style={{ color: C.ink }}>Your kitchen changed since these ideas. Want new ones?</Txt>
             <PressableScale testID="genie-ideas-refresh" accessibilityRole="button" accessibilityLabel="Get new ideas" onPress={() => ask.mutate(undefined)}>
               <View className="h-10 flex-row items-center rounded-full px-3.5" style={{ backgroundColor: C.ink, gap: 6 }}>
                 <RefreshCw size={15} color={C.cream} />
@@ -310,29 +311,30 @@ export default function GenieChef() {
             const isSaved = !!saved[idea.title];
             return (
               <Animated.View key={idea.title} entering={FadeInDown.delay(i * 110).springify().damping(16)} exiting={FadeOut} testID={`genie-idea-${i}`}>
-                <View className="rounded-[26px] p-5" style={{ backgroundColor: i === 0 ? C.honey : C.paper, borderWidth: 1.5, borderColor: C.hairline }}>
-                  <View className="flex-row flex-wrap" style={{ gap: 6 }}>
+                <View className="rounded-[26px] p-5" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: i === 0 ? C.honey : C.hairline }}>
+                  <View className="flex-row flex-wrap items-center" style={{ gap: 6 }}>
+                    {i === 0 ? <View className="flex-row items-center rounded-full py-0.5 pl-1 pr-2.5" style={{ backgroundColor: C.selectedCard, gap: 4 }}><GenieIcon size={18} face={false} /><Txt weight="extrabold" className="text-[11px] uppercase tracking-wider" style={{ color: C.honeyText }}>Top pick</Txt></View> : null}
                     {idea.tags.map((t) => (
-                      <View key={t} className="rounded-full px-2.5 py-1" style={{ backgroundColor: i === 0 ? '#FFFFFF99' : C.cream }}>
-                        <Txt weight="extrabold" className="text-[11px] uppercase tracking-wider">{t}</Txt>
+                      <View key={t} className="rounded-full px-2.5 py-1" style={{ backgroundColor: C.quietFill }}>
+                        <Txt weight="extrabold" className="text-[11px] uppercase tracking-wider" style={{ color: C.muted }}>{t}</Txt>
                       </View>
                     ))}
                   </View>
                   <View className="mt-3 flex-row items-center" style={{ gap: 12 }}>
-                    <RecipeImage source={{ uri: photos[idea.title] ?? GENIE_PLACEHOLDER }} style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 1.5, borderColor: C.hairline }} contentFit="cover" />
-                    <Txt display weight="bold" className="flex-1 text-[24px] leading-[27px]" style={{ color: i === 0 ? C.onHoney : C.ink }}>{idea.title}</Txt>
+                    <RecipeImage source={{ uri: photos[idea.title] ?? GENIE_PLACEHOLDER }} style={{ width: 72, height: 72, borderRadius: 18 }} contentFit="cover" />
+                    <Txt display weight="bold" className="flex-1 text-[22px] leading-[26px]" style={{ color: C.ink }}>{idea.title}</Txt>
                   </View>
-                  <Txt weight="semibold" className="mt-1.5 text-[14px] leading-5" style={{ color: i === 0 ? C.onHoney : C.inkSoft }}>{idea.blurb}</Txt>
+                  <Txt weight="semibold" className="mt-1.5 text-[14px] leading-5" style={{ color: C.inkSoft }}>{idea.blurb}</Txt>
                   <View className="mt-3 flex-row items-center" style={{ gap: 14 }}>
                     <View className="flex-row items-center" style={{ gap: 5 }}><Clock size={14} color={C.ink} /><Txt weight="bold" className="text-[13px]">{idea.cookTime} min</Txt></View>
                     <Txt weight="bold" className="text-[13px]">{idea.ingredients.length - missing.length}/{idea.ingredients.length} in your kitchen</Txt>
                   </View>
                   {missing.length ? (
-                    <Txt weight="semibold" className="mt-1.5 text-[13px]" style={{ color: i === 0 ? C.onHoney : C.inkSoft }}>Need: {missing.map((m) => m.name).join(', ')}</Txt>
+                    <Txt weight="semibold" className="mt-1.5 text-[13px]" style={{ color: C.inkSoft }}>Need: {missing.map((m) => m.name).join(', ')}</Txt>
                   ) : (
                     <Txt weight="extrabold" className="mt-1.5 text-[13px]" style={{ color: C.leafDark }}>You have everything ✓</Txt>
                   )}
-                  <MacroRow macros={idea.macros} onHoney={i === 0} />
+                  <MacroRow macros={idea.macros} onHoney={false} />
                   <View className="mt-4 flex-row" style={{ gap: 10 }}>
                     <PressableScale testID={`genie-idea-cook-${i}`} accessibilityRole="button" accessibilityLabel={`Cook ${idea.title}`} style={{ flex: 1.3 }} onPress={() => keep(idea, true)}>
                       <View className="h-12 flex-row items-center justify-center rounded-full" style={{ backgroundColor: C.ink, gap: 7 }}>
@@ -340,7 +342,7 @@ export default function GenieChef() {
                       </View>
                     </PressableScale>
                     <PressableScale testID={`genie-idea-save-${i}`} accessibilityRole="button" accessibilityLabel={isSaved ? 'Saved' : `Save ${idea.title}`} style={{ flex: 1 }} onPress={() => !isSaved && keep(idea, false)}>
-                      <View className="h-12 flex-row items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.hairline, backgroundColor: i === 0 ? '#FFFFFF80' : 'transparent', gap: 6 }}>
+                      <View className="h-12 flex-row items-center justify-center rounded-full" style={{ borderWidth: 1, borderColor: C.hairline, backgroundColor: 'transparent', gap: 6 }}>
                         {isSaved ? <Check size={17} color={C.ink} /> : <Plus size={17} color={C.ink} />}
                         <Txt weight="extrabold" className="text-[14px]">{isSaved ? 'Saved' : 'Save'}</Txt>
                       </View>
@@ -352,12 +354,12 @@ export default function GenieChef() {
           })}
         </View>
         {insight ? (
-          <Animated.View key={insight.text} entering={FadeIn} testID="genie-insight" className="mx-5 mt-6 rounded-3xl p-4" style={{ backgroundColor: C.forest }} onLayout={(e) => { readyY.current = e.nativeEvent.layout.y; }}>
+          <Animated.View key={insight.text} entering={FadeIn} testID="genie-insight" className="mx-5 mt-6 rounded-[24px] p-4" style={{ backgroundColor: C.selectedCard }} onLayout={(e) => { readyY.current = e.nativeEvent.layout.y; }}>
             <PressableScale testID="genie-insight-open" accessibilityRole="button" accessibilityLabel={readyList.length ? `See the ${readyList.length} dinners you can make now` : insight.text} onPress={() => { haptic.tap(); if (readyList.length) setShowReady(true); else if (unlockList.length) setShowUnlock(true); }}>
-              <View className="flex-row items-start" style={{ gap: 10 }}>
-                <Sparkles size={18} color={C.honey} style={{ marginTop: 2 }} />
-                <Txt weight="semibold" className="flex-1 text-[15px] leading-[21px]" style={{ color: C.onGreen }}>{insight.text}</Txt>
-                {readyList.length || unlockList.length ? <ChevronDown size={18} color={C.onGreen} style={{ marginTop: 2 }} /> : null}
+              <View className="flex-row items-center" style={{ gap: 12 }}>
+                <GenieIcon size={44} />
+                <Txt weight="semibold" className="flex-1 text-[15px] leading-[21px]" style={{ color: C.ink }}>{insight.text}</Txt>
+                {readyList.length || unlockList.length ? <ChevronDown size={18} color={C.ink} /> : null}
               </View>
             </PressableScale>
             {insight.buy ? (
@@ -373,9 +375,9 @@ export default function GenieChef() {
                 }}
                 className="mt-3 self-start"
               >
-                <View className="h-10 flex-row items-center rounded-full px-4" style={{ backgroundColor: C.honey, gap: 6 }}>
-                  {onList(insight.buy) ? <Check size={16} color={C.ink} /> : <Plus size={16} color={C.ink} />}
-                  <Txt weight="extrabold" className="text-[14px]">{onList(insight.buy) ? 'On your list' : `Add ${insight.buy} to the list`}</Txt>
+                <View className="h-10 flex-row items-center rounded-full px-4" style={{ backgroundColor: C.ink, gap: 6 }}>
+                  {onList(insight.buy) ? <Check size={16} color={C.cream} /> : <Plus size={16} color={C.cream} />}
+                  <Txt weight="extrabold" className="text-[14px]" style={{ color: C.cream }}>{onList(insight.buy) ? 'On your list' : `Add ${insight.buy} to the list`}</Txt>
                 </View>
               </PressableScale>
             ) : null}
@@ -386,7 +388,7 @@ export default function GenieChef() {
           <View testID="genie-ready" className="mt-4 px-5" style={{ gap: 10 }}>
             {readyList.length ? (
               <>
-                <Txt label weight="extrabold" className="text-[13px] uppercase tracking-widest" style={{ color: C.inkSoft }}>Ready now · {readyList.length} dinner{readyList.length === 1 ? '' : 's'}</Txt>
+                <Txt label weight="extrabold" className="text-[12px] uppercase tracking-widest" style={{ color: C.muted }}>Ready now · {readyList.length} dinner{readyList.length === 1 ? '' : 's'}</Txt>
                 {(showReady ? readyList : readyList.slice(0, 3)).map((r) => <ReadyRow key={r.id} r={r} />)}
                 {readyList.length > 3 ? (
                   <PressableScale testID="genie-ready-toggle" accessibilityRole="button" onPress={() => { haptic.tap(); setShowReady((v) => !v); }} className="self-start">
@@ -399,7 +401,7 @@ export default function GenieChef() {
               <>
                 <PressableScale testID="genie-unlock-toggle" accessibilityRole="button" onPress={() => { haptic.tap(); setShowUnlock((v) => !v); }}>
                   <View className="mt-2 flex-row items-center justify-between">
-                    <Txt label weight="extrabold" className="text-[13px] uppercase tracking-widest" style={{ color: C.inkSoft }}>Add {insight.buy} · {unlockList.length} more</Txt>
+                    <Txt label weight="extrabold" className="text-[12px] uppercase tracking-widest" style={{ color: C.muted }}>Add {insight.buy} · {unlockList.length} more</Txt>
                     <Txt weight="extrabold" className="text-[14px]" style={{ color: C.leafDark }}>{showUnlock ? 'Hide' : 'Show ›'}</Txt>
                   </View>
                 </PressableScale>
@@ -411,11 +413,11 @@ export default function GenieChef() {
 
         {!readyList.length && fromCookbook.length ? (
           <View testID="genie-cookbook" className="mt-6 px-5">
-            <Txt label weight="extrabold" className="mb-3 text-[13px] uppercase tracking-widest" style={{ color: C.inkSoft }}>Closest matches in the cookbook</Txt>
+            <Txt label weight="extrabold" className="mb-3 text-[12px] uppercase tracking-widest" style={{ color: C.muted }}>Closest matches in the cookbook</Txt>
             <View style={{ gap: 10 }}>
               {fromCookbook.map(({ r, m }) => (
                 <PressableScale key={r.id} testID={`genie-cookbook-${r.id}`} accessibilityRole="button" accessibilityLabel={`Open ${r.title}`} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: r.id } })}>
-                  <View className="flex-row items-center rounded-2xl bg-white p-2.5" style={{ gap: 12, borderWidth: 1, borderColor: C.hairline }}>
+                  <View className="flex-row items-center rounded-[18px] p-2.5" style={{ backgroundColor: C.paper, gap: 12, borderWidth: 1, borderColor: C.hairline }}>
                     <RecipeImage source={{ uri: r.image }} style={{ width: 56, height: 56, borderRadius: 14 }} contentFit="cover" />
                     <View className="flex-1">
                       <Txt weight="extrabold" className="text-[15px]" numberOfLines={2}>{r.title}</Txt>
@@ -436,7 +438,7 @@ export default function GenieChef() {
 
         {/* fine-tune: collapsed so the answer stays near the top */}
         <PressableScale testID="genie-tune-toggle" accessibilityRole="button" accessibilityState={{ expanded: tuneOpen }} onPress={() => { haptic.tap(); setTuneOpen((v) => !v); }} className="mx-5 mt-7">
-          <View className="flex-row items-center rounded-2xl px-4 py-3.5" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.hairline, gap: 10 }}>
+          <View className="flex-row items-center rounded-2xl px-4 py-3.5" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline, gap: 10 }}>
             <SlidersHorizontal size={18} color={C.ink} />
             <View className="flex-1">
               <Txt weight="extrabold" className="text-[15px]">Fine-tune FridgeGenie</Txt>
@@ -453,7 +455,7 @@ export default function GenieChef() {
         {/* eating style */}
         <View className="mt-7 px-5">
           <PressableScale testID="genie-eating-style" accessibilityRole="button" accessibilityLabel="Change eating style" onPress={() => router.push('/eating-style')}>
-            <View className="flex-row items-center rounded-2xl px-4 py-3.5" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.hairline, gap: 10 }}>
+            <View className="flex-row items-center rounded-2xl px-4 py-3.5" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline, gap: 10 }}>
               <Txt className="text-[18px]">{diets.length ? (DIETS.find((d) => d.id === diets[0])?.emoji ?? '🍽️') : '🍽️'}</Txt>
               <View className="flex-1">
                 <Txt label weight="extrabold" className="text-[11px] uppercase tracking-widest" style={{ color: C.inkSoft }}>Eating style</Txt>

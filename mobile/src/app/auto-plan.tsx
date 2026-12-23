@@ -21,7 +21,7 @@ function Chip({ label, on, onPress, testID }: { label: string; on: boolean; onPr
   const { C } = useTheme();
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ selected: on }} onPressIn={onPress}>
-      <View className="rounded-full px-4 py-2.5" style={{ backgroundColor: on ? C.ink : C.paper, borderWidth: 1.5, borderColor: on ? C.ink : C.hairline }}>
+      <View className="rounded-full px-4 py-2.5" style={{ backgroundColor: on ? C.ink : C.paper, borderWidth: 1, borderColor: on ? C.ink : C.hairline }}>
         <Txt weight="extrabold" className="text-[14px]" style={{ color: on ? C.cream : C.ink }}>{label}</Txt>
       </View>
     </Pressable>
@@ -62,12 +62,12 @@ export default function AutoPlanScreen() {
         <View className="items-center py-2"><AnimatedFridgeGenie size={96} mood="idle" testID="auto-plan-genie" /></View>
 
         <Pressable testID="auto-plan-toggle" accessibilityRole="switch" accessibilityState={{ checked: a.on }} onPress={() => set({ on: !a.on })}>
-          <View className="mt-3 flex-row items-center rounded-2xl p-4" style={{ gap: 12, backgroundColor: a.on ? C.forest : C.paper, borderWidth: 1.5, borderColor: a.on ? C.forest : C.hairline }}>
+          <View className="mt-3 flex-row items-center rounded-[22px] p-4" style={{ gap: 12, backgroundColor: a.on ? C.selectedCard : C.paper, borderWidth: 1, borderColor: a.on ? C.selectedCard : C.hairline }}>
             <View className="flex-1">
-              <Txt weight="extrabold" className="text-[17px]" style={{ color: a.on ? '#FFFFFF' : C.ink }}>{a.on ? `On · ${autoPlanLabel(a)}` : 'Plan my week automatically'}</Txt>
-              <Txt weight="semibold" className="mt-0.5 text-[13px]" style={{ color: a.on ? '#FFFFFFCC' : C.inkSoft }}>{days} dinners + your grocery list, ready and waiting.</Txt>
+              <Txt weight="extrabold" className="text-[17px]" style={{ color: C.ink }}>{a.on ? `On · ${autoPlanLabel(a)}` : 'Plan my week automatically'}</Txt>
+              <Txt weight="semibold" className="mt-0.5 text-[13px]" style={{ color: C.inkSoft }}>{days} dinners + your grocery list, ready and waiting.</Txt>
             </View>
-            <Switch accessible={false} value={a.on} onValueChange={(v) => set({ on: v })} trackColor={{ true: C.honey, false: C.line }} />
+            <Switch accessible={false} value={a.on} onValueChange={(v) => set({ on: v })} trackColor={{ true: C.forest, false: C.line }} />
           </View>
         </Pressable>
 

@@ -75,7 +75,7 @@ export function WebPicks({ meal, query }: { meal: MealType | 'all'; query: strin
             <View className="flex-row" style={{ gap: 8 }}>
               <PressableScale testID={`web-pick-read-${i}`} accessibilityRole="link" accessibilityLabel={`Read ${p.title} on ${p.site}`} style={{ flex: 1 }}
                 onPress={() => { haptic.tap(); WebBrowser.openBrowserAsync(p.url).catch(() => null); }}>
-                <View className="h-10 items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.ink }}>
+                <View className="h-10 items-center justify-center rounded-full" style={{ borderWidth: 1, borderColor: C.hairline }}>
                   <Txt weight="extrabold" style={{ fontSize: 14 }}>Read</Txt>
                 </View>
               </PressableScale>

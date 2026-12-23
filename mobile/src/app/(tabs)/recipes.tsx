@@ -259,7 +259,7 @@ export default function RecipesScreen() {
         {webMode ? <WebPicks meal={meal} query={query} /> : null}
         {mode === 'discover' && visibleAll.length > visible.length ? (
           <PressableScale testID="recipes-show-more" accessibilityRole="button" onPress={() => setLimit(limit + 40)} style={{ marginHorizontal: 20, marginTop: 20 }}>
-            <View className="h-12 items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.hairline }}><Txt weight="extrabold" style={{ fontSize: 15 }}>Show more ({visibleAll.length - visible.length})</Txt></View>
+            <View className="h-12 items-center justify-center rounded-full" style={{ borderWidth: 1, borderColor: C.hairline }}><Txt weight="extrabold" style={{ fontSize: 15 }}>Show more ({visibleAll.length - visible.length})</Txt></View>
           </PressableScale>
         ) : null}
         {visible.length === 0 && !webMode ? (

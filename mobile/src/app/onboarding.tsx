@@ -381,7 +381,7 @@ export default function Onboarding() {
         <AnimatedFridgeGenie size={104} mood="working" testID="onboarding-plus-genie" />
         <Txt display weight="bold" className="mt-3 text-center text-[30px] leading-[34px]" style={{ letterSpacing: -1 }}>Try Plus free</Txt>
         <View className="mt-1"><Highlight style={{ fontSize: 30, lineHeight: 34 }}>for a whole week.</Highlight></View>
-        <View className="mt-5 w-full overflow-hidden rounded-3xl" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.ink }}>
+        <View className="mt-5 w-full overflow-hidden rounded-3xl" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }}>
           {[
             goals.includes('save') || !goals.length ? 'Save every recipe you find, no weekly limit' : 'Unlimited recipe imports',
             goals.includes('fridge') || goals.includes('waste') ? 'Scan your fridge and receipts as often as you like' : 'Unlimited fridge and receipt scans',
@@ -397,7 +397,7 @@ export default function Onboarding() {
         <View className="mt-4 w-full" style={{ gap: 8 }}>
           {[['Today', 'Everything unlocked. No charge.'], ['Day 5', 'We send you a reminder.'], ['Day 7', 'Plus starts, unless you cancel. Takes 10 seconds in Settings.']].map(([d, t], i) => (
             <View key={d} className="flex-row items-center" style={{ gap: 12 }}>
-              <View className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: i === 0 ? C.ink : C.paper, borderWidth: 1.5, borderColor: C.ink }}>
+              <View className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: i === 0 ? C.ink : C.paper, borderWidth: 1, borderColor: C.hairline }}>
                 <Txt weight="extrabold" className="text-[11px]" style={{ color: i === 0 ? C.cream : C.ink }}>{i === 0 ? '✓' : i === 1 ? '🔔' : '★'}</Txt>
               </View>
               <View className="flex-1">
@@ -433,14 +433,14 @@ export default function Onboarding() {
         ) : null}
 
         {houseMode === 'partner' && household ? (
-          <Animated.View entering={FadeInDown.springify().damping(16)} className="mt-2 items-center rounded-3xl py-5" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.ink }} testID="onboarding-kitchen-code">
+          <Animated.View entering={FadeInDown.springify().damping(16)} className="mt-2 items-center rounded-3xl py-5" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }} testID="onboarding-kitchen-code">
             <Txt label weight="extrabold" className="text-[12px]" style={{ color: C.inkSoft, letterSpacing: 1.4 }}>YOUR KITCHEN CODE</Txt>
             <Txt selectable display weight="extrabold" className="mt-1 text-[42px]" style={{ letterSpacing: 4 }}>{household.code}</Txt>
             <Txt weight="semibold" className="mt-1 px-6 text-center text-[13px]" style={{ color: C.inkSoft }}>
               {joined ? `${partnerFirst ?? 'Your partner'} is in! 🎉` : `${partnerFirst ?? 'They'} enter this in the app → “I have a code.”`}
             </Txt>
             <PressableScale testID="onboarding-send-code" onPress={() => void sendCode()} className="mt-3">
-              <View className="flex-row items-center rounded-full px-5 py-3" style={{ backgroundColor: C.honey, gap: 8, borderWidth: 1.5, borderColor: C.ink }}>
+              <View className="flex-row items-center rounded-full px-5 py-3" style={{ backgroundColor: C.honey, gap: 8, borderWidth: 1, borderColor: C.hairline }}>
                 <Share2 size={17} color={C.onHoney} />
                 <Txt weight="extrabold" className="text-[15px]" style={{ color: C.onHoney }}>Text the code to {partnerFirst ?? 'them'}</Txt>
               </View>
@@ -502,7 +502,7 @@ export default function Onboarding() {
     body = newRecipe ? (
       <Animated.View entering={FadeInDown.springify().damping(12)} className="items-center">
         <Heading eyebrow="YOUR FIRST RECIPE 🎉" title="Saved." hl="That was easy." />
-        <View className="w-full overflow-hidden rounded-3xl" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.ink }} testID="onboarding-saved-recipe">
+        <View className="w-full overflow-hidden rounded-3xl" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }} testID="onboarding-saved-recipe">
           <RecipeImage source={{ uri: newRecipe.image }} style={{ width: '100%', height: 150 }} contentFit="cover" />
           <View className="p-4">
             <Txt display weight="bold" className="text-[22px] leading-[26px]">{newRecipe.title}</Txt>
@@ -511,11 +511,11 @@ export default function Onboarding() {
               <Txt weight="extrabold" className="text-[14px]">Servings</Txt>
               <View className="flex-row items-center" style={{ gap: 12 }}>
                 <PressableScale testID="onboarding-servings-minus" accessibilityLabel="Fewer servings" onPress={() => { haptic.select(); setServings(Math.max(1, (servings || newRecipe.servings) - 1)); }}>
-                  <View className="h-9 w-9 items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.ink }}><Minus size={16} color={C.ink} /></View>
+                  <View className="h-9 w-9 items-center justify-center rounded-full" style={{ borderWidth: 1, borderColor: C.hairline }}><Minus size={16} color={C.ink} /></View>
                 </PressableScale>
                 <Txt display weight="bold" className="w-6 text-center text-[20px]">{servings || newRecipe.servings}</Txt>
                 <PressableScale testID="onboarding-servings-plus" accessibilityLabel="More servings" onPress={() => { haptic.select(); setServings(Math.min(12, (servings || newRecipe.servings) + 1)); }}>
-                  <View className="h-9 w-9 items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.ink }}><PlusIcon size={16} color={C.ink} /></View>
+                  <View className="h-9 w-9 items-center justify-center rounded-full" style={{ borderWidth: 1, borderColor: C.hairline }}><PlusIcon size={16} color={C.ink} /></View>
                 </PressableScale>
               </View>
             </View>
@@ -533,7 +533,7 @@ export default function Onboarding() {
       <View>
         <Heading eyebrow="LET’S DO IT FOR REAL · 1 OF 3" title="Save your first" hl={plat === 'instagram' ? 'recipe from Instagram.' : 'recipe from TikTok.'} />
         {demo === 'running' ? (
-          <Animated.View entering={FadeIn} className="mb-4 rounded-3xl p-4" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.ink }} testID="onboarding-demo-progress">
+          <Animated.View entering={FadeIn} className="mb-4 rounded-3xl p-4" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }} testID="onboarding-demo-progress">
             <View className="flex-row items-center" style={{ gap: 10 }}>
               <AnimatedFridgeGenie size={44} mood="working" testID="onboarding-demo-genie" />
               <Txt weight="extrabold" className="flex-1 text-[15px]">{DEMO_STAGES[demoStage]}</Txt>
@@ -568,7 +568,7 @@ export default function Onboarding() {
         <View className="flex-row items-center" style={{ gap: 8 }}>
           <TextInput testID="onboarding-link" value={link} onChangeText={setLink} placeholder="tiktok.com/… or instagram.com/…" placeholderTextColor={C.inkFaint} autoCapitalize="none" autoCorrect={false} keyboardType="url" style={[inputStyle, { flex: 1, height: 50, borderRadius: 16, paddingHorizontal: 14, fontSize: 15 }]} />
           <PressableScale testID="onboarding-grab-link" accessibilityRole="button" accessibilityLabel="Grab this recipe" disabled={!pasted} onPress={() => { haptic.tap(); router.push({ pathname: '/import-loading', params: { kind: 'link', url: pasted } }); }}>
-            <View className="h-[50px] w-[50px] items-center justify-center rounded-2xl" style={{ backgroundColor: pasted ? C.honey : C.paper, borderWidth: 1.5, borderColor: C.ink }}><Link2 size={20} color={C.ink} /></View>
+            <View className="h-[50px] w-[50px] items-center justify-center rounded-2xl" style={{ backgroundColor: pasted ? C.honey : C.paper, borderWidth: 1, borderColor: C.hairline }}><Link2 size={20} color={C.ink} /></View>
           </PressableScale>
         </View>
       </View>
@@ -642,7 +642,7 @@ export default function Onboarding() {
             </Txt>
           </View>
         ) : (
-          <Animated.View entering={FadeInDown.springify().damping(12)} className="rounded-3xl p-4" style={{ backgroundColor: C.honey, borderWidth: 1.5, borderColor: C.ink }} testID="onboarding-genie-idea">
+          <Animated.View entering={FadeInDown.springify().damping(12)} className="rounded-3xl p-4" style={{ backgroundColor: C.honey, borderWidth: 1, borderColor: C.hairline }} testID="onboarding-genie-idea">
             <Txt label weight="extrabold" className="text-[12px]" style={{ color: C.onHoney, letterSpacing: 1 }}>{idea.cookTime} MIN · {idea.tags.slice(0, 2).join(' · ').toUpperCase()}</Txt>
             <Txt display weight="bold" className="mt-1 text-[24px] leading-[28px]" style={{ color: C.onHoney }}>{idea.title}</Txt>
             <Txt weight="semibold" className="mt-2 text-[14px] leading-[20px]" style={{ color: C.onHoney }}>{idea.blurb}</Txt>

@@ -84,11 +84,11 @@ export default function PlanScreen() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: insets.bottom + 130 }} showsVerticalScrollIndicator={false}>
         <View className="mb-4 flex-row items-center" style={{ gap: 8 }}>
           <PressableScale testID="plan-prev-week" accessibilityLabel="Previous week" onPress={() => { haptic.select(); setOffset(offset - 1); }}>
-            <View className="h-9 w-9 items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.hairline }}><ChevronLeft size={18} color={C.ink} /></View>
+            <View className="h-9 w-9 items-center justify-center rounded-full" style={{ borderWidth: 1, borderColor: C.hairline }}><ChevronLeft size={18} color={C.ink} /></View>
           </PressableScale>
           <Txt weight="extrabold" className="flex-1 text-center text-[14px]" style={{ color: C.inkSoft }}>{weekTitle(offset)}</Txt>
           <PressableScale testID="plan-next-week" accessibilityLabel="Next week" onPress={() => { haptic.select(); setOffset(offset + 1); }}>
-            <View className="h-9 w-9 items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.hairline }}><ChevronRight size={18} color={C.ink} /></View>
+            <View className="h-9 w-9 items-center justify-center rounded-full" style={{ borderWidth: 1, borderColor: C.hairline }}><ChevronRight size={18} color={C.ink} /></View>
           </PressableScale>
         </View>
 

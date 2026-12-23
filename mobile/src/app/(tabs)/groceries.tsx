@@ -1,9 +1,9 @@
 import { useKitchenRefresh } from '@/lib/use-kitchen-refresh';
 import { useTheme } from '@/lib/theme-context';
 import React, { useMemo, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Linking, Platform, RefreshControl, ScrollView, Share, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Linking, Platform, RefreshControl, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { CalendarDays, Check, MessageCircle, Pencil, Plus, ShoppingBasket } from 'lucide-react-native';
+import { Check, MessageCircle, Pencil, Plus, ShoppingBasket } from 'lucide-react-native';
 import { addPlanToGroceries } from '@/lib/plan';
 import { namesMatch, pantryHas, todayKey } from '@/lib/kitchen';
 import { findRecipe } from '@/lib/catalog';
@@ -13,11 +13,11 @@ import * as Clipboard from 'expo-clipboard';
 import { instacartLink, instacartReady } from '@/lib/services/instacart';
 import { krogerReady } from '@/lib/services/kroger';
 import { ScreenHeader } from '@/components/app';
-import { PressableScale, Txt, HardShadow } from '@/components/ui';
+import { PressableScale, Txt } from '@/components/ui';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
 import { formatQty, kitchenInsight } from '@/lib/kitchen';
 import { catalogForDiets, useCatalog } from '@/lib/catalog';
-import { Sparkles } from 'lucide-react-native';
+import { GenieIcon } from '@/components/genie-icon';
 import { toast, useApp } from '@/lib/store';
 import { fonts, haptic, shape } from '@/lib/theme';
 import type { Aisle, Member } from '@/lib/types';
@@ -117,41 +117,41 @@ export default function GroceriesScreen() {
       <View testID="groceries-summary">
         <ScreenHeader title="Our list" eyebrow={`${remaining} to get · ${done} done`} right={
           <PressableScale testID="groceries-shared-household" accessibilityRole="button" accessibilityLabel={`Shared list with ${members.map((member) => member.name).join(' and ')}`} onPress={() => router.push('/profile')}>
-            <View className="flex-row items-center rounded-full bg-white px-2 py-2" style={{ gap: 5, borderWidth: 1, borderColor: C.line }}>
+            <View className="flex-row items-center rounded-full px-1.5 py-1.5" style={{ gap: 5, backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }}>
               {members.slice(0, 2).map((member) => <MemberInitial key={member.id} member={member} testID={`groceries-shared-avatar-${member.id}`} size={29} />)}
-              <Txt label weight="extrabold" style={{ fontSize: 13, marginHorizontal: 5 }}>Shared</Txt>
+              <Txt weight="bold" style={{ fontSize: 13, marginHorizontal: 5, color: C.muted }}>Shared</Txt>
             </View>
           </PressableScale>
         } />
       </View>
       {storeMode && groceries.length > 0 ? (
-        <View testID="groceries-store-mode" className="mx-5 mb-3 rounded-[20px] px-4 py-3" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }}>
+        <View testID="groceries-store-mode" className="mx-6 mb-3 rounded-[20px] px-4 py-3" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }}>
           <Txt weight="extrabold" style={{ fontSize: 15 }}>Shopping · {remaining} left</Txt>
         </View>
       ) : null}
-      <View className="mx-5 mb-3 mt-1 flex-row items-center rounded-[21px] bg-white" style={{ borderWidth: 1, borderColor: C.hairline }} testID="groceries-add-container">
-        <PressableScale testID="groceries-add-button" accessibilityRole="button" accessibilityLabel="Add item to list" accessibilityState={{ disabled: !newItem.trim() }} disabled={!newItem.trim()} onPress={addItem} style={{ width: 46, height: 54, alignItems: 'center', justifyContent: 'center' }}>
-          <Plus size={19} color={newItem.trim() ? C.ink : C.inkSoft} />
+      <View className="mx-6 mb-3 mt-1 flex-row items-center rounded-full" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }} testID="groceries-add-container">
+        <PressableScale testID="groceries-add-button" accessibilityRole="button" accessibilityLabel="Add item to list" accessibilityState={{ disabled: !newItem.trim() }} disabled={!newItem.trim()} onPress={addItem} style={{ width: 50, height: 52, alignItems: 'center', justifyContent: 'center' }}>
+          <View className="h-8 w-8 items-center justify-center rounded-full" style={{ backgroundColor: newItem.trim() ? C.honey : C.quietFill }}><Plus size={17} color={newItem.trim() ? C.onHoney : C.muted} /></View>
         </PressableScale>
-        <TextInput testID="groceries-add-input" accessibilityLabel="New grocery item" value={newItem} onChangeText={setNewItem} onSubmitEditing={addItem} placeholder="Add an item…" placeholderTextColor={C.inkSoft} returnKeyType="done" style={{ flex: 1, height: 54, paddingRight: 15, fontFamily: fonts.semibold, fontSize: 16, color: C.ink }} />
+        <TextInput testID="groceries-add-input" accessibilityLabel="New grocery item" value={newItem} onChangeText={setNewItem} onSubmitEditing={addItem} placeholder="Add an item…" placeholderTextColor={C.inkSoft} returnKeyType="done" style={{ flex: 1, height: 52, paddingRight: 18, fontFamily: fonts.semibold, fontSize: 16, color: C.ink }} />
       </View>
       {planNeeds ? (
         <PressableScale testID="groceries-add-plan" accessibilityRole="button" accessibilityLabel="Add what this week's planned meals need" onPress={() => { const { added, meals } = addPlanToGroceries(upcomingPlan); haptic.success(); toast(added ? `Added ${added} item${added === 1 ? '' : 's'} for ${meals} planned meal${meals === 1 ? '' : 's'}.` : 'You already have everything for your plan.'); }}>
-          <View className="mx-5 mb-3 flex-row items-center rounded-[20px] px-4 py-3" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline, gap: 10 }}>
-            <CalendarDays size={19} color={C.ink} />
-            <Txt weight="extrabold" className="flex-1 text-[15px]">Add items for {upcomingPlan.length} planned meal{upcomingPlan.length === 1 ? '' : 's'}</Txt>
-            <Plus size={18} color={C.ink} />
+          <View className="mx-6 mb-3 flex-row items-center rounded-[22px] px-3.5 py-3" style={{ backgroundColor: C.selectedCard, gap: 12 }}>
+            <GenieIcon size={40} />
+            <View className="flex-1"><Txt weight="extrabold" className="text-[15px]">Your plan needs a few things</Txt><Txt className="mt-0.5 text-[13px]" style={{ color: C.inkSoft }}>Add what {upcomingPlan.length} planned meal{upcomingPlan.length === 1 ? '' : 's'} still need{upcomingPlan.length === 1 ? 's' : ''}</Txt></View>
+            <View className="h-9 flex-row items-center rounded-full px-3.5" style={{ backgroundColor: C.ink, gap: 4 }}><Plus size={15} color={C.cream} /><Txt weight="extrabold" style={{ fontSize: 13, color: C.cream }}>Add</Txt></View>
           </View>
         </PressableScale>
       ) : null}
-      <ScrollView testID="groceries-data" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.inkSoft} colors={[C.forest]} />} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 5, paddingBottom: 20 }}>
+      <ScrollView testID="groceries-data" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.inkSoft} colors={[C.forest]} />} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 5, paddingBottom: 20 }}>
         {AISLES.map((aisle) => {
           const items = groceries.filter((item) => item.aisle === aisle).sort((a, b) => Number(a.checked) - Number(b.checked));
           if (items.length === 0) return null;
           const aisleId = aisle.toLowerCase().replace(/[^a-z]+/g, '-');
           return (
             <View key={aisle} testID={`groceries-aisle-${aisleId}`} className="mb-5">
-              <Txt label weight="extrabold" accessibilityRole="header" style={{ fontSize: 15, letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 6 }}>{aisle}</Txt>
+              <Txt label weight="extrabold" accessibilityRole="header" style={{ fontSize: 12, letterSpacing: 1.6, textTransform: 'uppercase', marginBottom: 2, color: C.muted }}>{aisle} · {items.filter((i) => !i.checked).length || 'done'}</Txt>
               {items.map((item, index) => {
                 const member = members.find((person) => person.id === item.addedBy);
                 const recipeNames = item.recipeIds.map((id) => recipes.find((recipe) => recipe.id === id)?.title).filter((title): title is string => !!title);
@@ -160,13 +160,13 @@ export default function GroceriesScreen() {
                 const attribution = member && !member.isMe ? `${context ? ' · ' : ''}Added by ${member.name}` : '';
                 return (
                   <PressableScale key={item.id} revealIndex={index} testID={`grocery-item-${item.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: item.checked }} accessibilityLabel={`${item.name}${quantity ? `, ${quantity}` : ''}${context ? `, ${context}` : ''}`} haptics={false} onPress={() => { if (item.checked) haptic.soft(); else if (remaining === 1) haptic.celebrate(); else haptic.check(); toggleGrocery(item.id); }} onLongPress={() => { haptic.medium(); router.push({ pathname: '/item-edit', params: { kind: 'grocery', id: item.id } }); }} accessibilityHint="Long press to edit or delete" scaleTo={0.99}>
-                    <View className="flex-row items-center py-3" style={{ gap: 13, minHeight: storeMode ? 79 : 68, borderBottomWidth: 1, borderBottomColor: C.hairline }}>
-                      <View testID={`grocery-checkbox-${item.id}`} className="items-center justify-center rounded-full" style={{ width: storeMode ? 32 : shape.checkbox, height: storeMode ? 32 : shape.checkbox, borderWidth: shape.checkboxBorder, borderColor: C.checkboxBorder, backgroundColor: item.checked ? C.cream : C.transparent }}>
-                        {item.checked ? <Check size={18} color={C.ink} strokeWidth={3} /> : null}
+                    <View className="flex-row items-center py-3" style={{ gap: 13, minHeight: storeMode ? 79 : 68, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.hairline }}>
+                      <View testID={`grocery-checkbox-${item.id}`} className="items-center justify-center rounded-full" style={{ width: storeMode ? 32 : shape.checkbox, height: storeMode ? 32 : shape.checkbox, borderWidth: item.checked ? 0 : 1.5, borderColor: C.checkboxBorder, backgroundColor: item.checked ? C.forest : C.transparent }}>
+                        {item.checked ? <Check size={16} color={C.onGreen} strokeWidth={3} /> : null}
                       </View>
                       <IngredientIcon testID={`grocery-icon-${item.id}`} name={item.name} size={storeMode ? 24 : 20} dim={item.checked} />
                       <View className="flex-1">
-                        <Txt testID={`grocery-name-${item.id}`} weight="extrabold" style={{ fontSize: storeMode ? 19 : 16, lineHeight: storeMode ? 25 : 21, color: item.checked ? C.inkSoft : C.ink, textDecorationLine: item.checked ? 'line-through' : 'none' }}>{item.name}{quantity ? ` × ${quantity}` : null}</Txt>
+                        <Txt testID={`grocery-name-${item.id}`} weight="bold" style={{ fontSize: storeMode ? 19 : 16, lineHeight: storeMode ? 25 : 21, color: item.checked ? C.inkSoft : C.ink, textDecorationLine: item.checked ? 'line-through' : 'none' }}>{item.name}{quantity ? ` × ${quantity}` : null}</Txt>
                         {context || attribution ? <Txt testID={`grocery-context-${item.id}`} style={{ marginTop: 1, fontSize: 13, lineHeight: 17, color: C.inkSoft }}>{context}{attribution}</Txt> : null}
                       </View>
                       <MemberInitial member={member} testID={`grocery-member-${item.id}`} />
@@ -188,15 +188,15 @@ export default function GroceriesScreen() {
             <Txt display weight="bold" style={{ fontSize: 27, marginTop: 12 }}>A little room on the list.</Txt>
             <Txt className="mt-2" style={{ color: C.inkSoft }}>Add an item above, or add missing ingredients from a recipe.</Txt>
             {suggestion?.buy ? (
-              <View testID="groceries-genie-suggestion" className="mt-5 rounded-3xl p-4" style={{ backgroundColor: C.forest }}>
-                <View className="flex-row items-start" style={{ gap: 10 }}>
-                  <Sparkles size={18} color={C.honey} style={{ marginTop: 2 }} />
-                  <Txt weight="semibold" className="flex-1" style={{ color: C.onGreen, fontSize: 15 }}>{suggestion.text}</Txt>
+              <View testID="groceries-genie-suggestion" className="mt-5 rounded-[24px] p-4" style={{ backgroundColor: C.selectedCard }}>
+                <View className="flex-row items-center" style={{ gap: 12 }}>
+                  <GenieIcon size={44} />
+                  <Txt weight="semibold" className="flex-1" style={{ color: C.ink, fontSize: 15 }}>{suggestion.text}</Txt>
                 </View>
                 <PressableScale testID="groceries-genie-add" accessibilityRole="button" accessibilityLabel={`Add ${suggestion.buy} to the list`} onPress={() => { haptic.success(); addManualGrocery(suggestion.buy!); }} className="mt-3 self-start">
-                  <View className="h-10 flex-row items-center rounded-full px-4" style={{ backgroundColor: C.honey, gap: 6 }}>
-                    <Plus size={16} color={C.ink} />
-                    <Txt weight="extrabold" style={{ fontSize: 14 }}>Add {suggestion.buy}</Txt>
+                  <View className="h-10 flex-row items-center rounded-full px-4" style={{ backgroundColor: C.ink, gap: 6 }}>
+                    <Plus size={16} color={C.cream} />
+                    <Txt weight="extrabold" style={{ fontSize: 14, color: C.cream }}>Add {suggestion.buy}</Txt>
                   </View>
                 </PressableScale>
               </View>
@@ -209,18 +209,18 @@ export default function GroceriesScreen() {
           </View>
         ) : null}
       </ScrollView>
-      <View className="px-5 pb-4 pt-3" testID="groceries-shopping-actions">
+      <View className="px-6 pb-4 pt-3" testID="groceries-shopping-actions" style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.hairline }}>
         {remaining > 0 && !storeMode ? (
           <View className="mb-3 flex-row" style={{ gap: 10 }}>
             <PressableScale testID="groceries-text-list" accessibilityRole="button" accessibilityLabel="Text the list" style={{ flex: 1 }} onPress={() => void textList()}>
-              <View className="h-12 flex-row items-center justify-center rounded-full" style={{ gap: 7, borderWidth: 1.5, borderColor: C.hairline, backgroundColor: C.paper }}>
+              <View className="h-12 flex-row items-center justify-center rounded-full" style={{ gap: 7, borderWidth: 1, borderColor: C.hairline, backgroundColor: C.paper }}>
                 <MessageCircle size={17} color={C.ink} />
                 <Txt weight="extrabold" style={{ fontSize: 14 }}>Text the list</Txt>
               </View>
             </PressableScale>
             {partnerInKitchen ? (
               <PressableScale testID="groceries-ask-partner" accessibilityRole="button" accessibilityLabel={`Ask ${partnerInKitchen} to grab these`} style={{ flex: 1.2 }} onPress={askPartner}>
-                <View className="h-12 flex-row items-center justify-center rounded-full" style={{ gap: 7, backgroundColor: C.honey, borderWidth: 1.5, borderColor: C.hairline }}>
+                <View className="h-12 flex-row items-center justify-center rounded-full" style={{ gap: 7, backgroundColor: C.honey }}>
                   <ShoppingBasket size={17} color={C.onHoney} />
                   <Txt weight="extrabold" style={{ fontSize: 14, color: C.onHoney }} numberOfLines={1}>Ask {partnerName ?? partnerInKitchen} to grab</Txt>
                 </View>
@@ -261,9 +261,10 @@ export default function GroceriesScreen() {
         ) : null}
 {groceries.length > 0 ? (
         <PressableScale testID={storeMode ? 'groceries-done-shopping' : 'groceries-start-shopping'} accessibilityRole="button" accessibilityLabel={storeMode ? 'Done shopping' : "I'm at the store"} onPress={() => { setStoreMode(!storeMode); Keyboard.dismiss(); if (storeMode) toast(quip.shoppingDone()); }}>
-          <HardShadow color={C.honey} radius={999}><View className="items-center justify-center rounded-full" style={{ height: 57, backgroundColor: C.ink }}>
+          <View className="flex-row items-center justify-center rounded-full" style={{ height: 56, backgroundColor: C.ink, gap: 8 }}>
+            {storeMode ? <Check size={18} color={C.cream} strokeWidth={3} /> : <ShoppingBasket size={18} color={C.cream} />}
             <Txt weight="extrabold" style={{ fontSize: 16, color: C.cream }}>{storeMode ? 'Done shopping' : "I'm at the store"}</Txt>
-          </View></HardShadow>
+          </View>
         </PressableScale>
         ) : null}
       </View>

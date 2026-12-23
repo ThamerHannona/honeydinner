@@ -73,7 +73,7 @@ export default function PlanAdd() {
     return (
       <PressableScale key={r.id} testID={`plan-pick-${r.id}`} accessibilityRole="button" accessibilityLabel={`Plan ${r.title}`} onPress={() => add(r)}>
         <View className="flex-row items-center py-2.5" style={{ gap: 12, borderBottomWidth: 0.5, borderBottomColor: C.hairline }}>
-          <RecipeImage source={{ uri: r.image }} style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: C.ink }} contentFit="cover" />
+          <RecipeImage source={{ uri: r.image }} style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: C.hairline }} contentFit="cover" />
           <View className="flex-1">
             <Txt weight="extrabold" className="text-[15px]" numberOfLines={1}>{r.title}</Txt>
             <Txt weight="semibold" className="text-[12px]" style={{ color: m.missing.length ? C.inkSoft : C.leafDark }}>{r.cookTime} min · {m.missing.length ? `need ${m.missing.length}` : 'you have everything ✓'}</Txt>

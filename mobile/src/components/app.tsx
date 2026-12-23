@@ -9,7 +9,7 @@ import Animated, { SlideInRight, SlideOutRight, useReducedMotion } from 'react-n
 import { Clock, Plus, X } from 'lucide-react-native';
 import { expiryLabel, freshness, type RecipeMatch } from '@/lib/kitchen';
 import { useApp, useToast } from '@/lib/store';
-import { haptic, shape, offsets, typography, shadow } from '@/lib/theme';
+import { haptic, shape, offsets } from '@/lib/theme';
 import type { Recipe } from '@/lib/types';
 import { PlatformBadge } from './brand';
 import { Avatar, GenieBubble, HardShadow, MatchBadge, PressableScale, StatusDot, Txt } from './ui';
@@ -22,14 +22,14 @@ export function ScreenHeader({ title, eyebrow, right }: { title: string; eyebrow
   const members = useApp((s) => s.members);
   const me = members.find((m) => m.isMe);
   return (
-    <View style={{ paddingTop: insets.top + 8, paddingLeft: Math.max(20, insets.left), paddingRight: Math.max(20, insets.right) }} className="flex-row items-end justify-between px-5 pb-3">
+    <View style={{ paddingTop: insets.top + 8, paddingLeft: Math.max(24, insets.left), paddingRight: Math.max(24, insets.right) }} className="flex-row items-end justify-between pb-3">
       <View className="flex-1">
         {eyebrow ? (
-          <Txt label className="mb-1 text-ink" style={typography.label}>
+          <Txt label weight="extrabold" className="mb-1" style={{ fontSize: 12, letterSpacing: 1.6, textTransform: 'uppercase', color: C.muted }}>
             {eyebrow}
           </Txt>
         ) : null}
-        <Txt display className="text-[42px]" style={typography.screen} accessibilityRole="header">
+        <Txt display weight="bold" style={{ fontSize: 38, lineHeight: 42, letterSpacing: -1 }} accessibilityRole="header">
           {title}
         </Txt>
       </View>
@@ -41,8 +41,8 @@ export function ScreenHeader({ title, eyebrow, right }: { title: string; eyebrow
           onPress={() => router.push('/profile')}
           hitSlop={6}
         >
-          <View style={[{ borderRadius: 22, padding: 2, backgroundColor: C.white }, shadow]}>
-            <Avatar member={me} size={40} />
+          <View style={{ borderRadius: 22, borderWidth: 2, borderColor: C.cream }}>
+            <Avatar member={me} size={36} />
           </View>
         </PressableScale>}
       </View>

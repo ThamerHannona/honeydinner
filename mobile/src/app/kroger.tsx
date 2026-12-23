@@ -274,7 +274,7 @@ export default function KrogerScreen() {
                 placeholderTextColor={C.muted}
                 accessibilityLabel="ZIP code"
                 onSubmitEditing={() => void findStores()}
-                style={{ flex: 1, height: 52, borderRadius: 16, borderWidth: 1.5, borderColor: C.ink, backgroundColor: C.paper, paddingHorizontal: 16, fontSize: 18, color: C.ink, fontWeight: '700' }}
+                style={{ flex: 1, height: 52, borderRadius: 16, borderWidth: 1, borderColor: C.hairline, backgroundColor: C.paper, paddingHorizontal: 16, fontSize: 18, color: C.ink, fontWeight: '700' }}
               />
               <PressableScale testID="kroger-find-stores" accessibilityRole="button" accessibilityLabel="Find stores" onPress={() => void findStores()} disabled={searching}>
                 <View className="h-[52px] items-center justify-center rounded-2xl px-4" style={{ backgroundColor: C.ink }}>

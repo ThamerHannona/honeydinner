@@ -77,7 +77,7 @@ export default function AskHoney() {
                 <PressableScale testID={`ask-option-${i}`} accessibilityRole="checkbox" accessibilityLabel={`${recipe.title}, ${recipe.cookTime} minutes, ${match.missing.length === 0 ? 'you have everything' : `missing ${match.missing.length} items`}`} accessibilityState={{ checked: on, selected: on }} onPress={() => toggle(recipe.id)} haptics={false}>
                   <HardShadow color={C.ink} x={5} y={5} radius={23} enabled={on} style={{ transform: [{ translateX: on ? -2 : 0 }, { translateY: on ? -2 : 0 }] }}><View className="flex-row items-center rounded-[23px] p-3" style={{ gap: 12, backgroundColor: on ? C.honeySoft : C.white, borderWidth: 1.5, borderColor: on ? C.ink : C.line }}>
                     <View className="items-center justify-center rounded-[17px]" style={{ width: 82, height: 88, backgroundColor: [C.creamDeep, C.leafSoft, C.plateRose][i % 3] }}>
-                      <Image testID={`ask-option-photo-${i}`} accessibilityRole="image" accessibilityLabel={recipe.title} source={{ uri: recipe.image }} style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 1.5, borderColor: C.ink }} contentFit="cover" transition={200} />
+                      <Image testID={`ask-option-photo-${i}`} accessibilityRole="image" accessibilityLabel={recipe.title} source={{ uri: recipe.image }} style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 1, borderColor: C.hairline }} contentFit="cover" transition={200} />
                     </View>
                     <View className="flex-1">
                       <Txt display weight="bold" className="text-[19px] leading-[22px]" numberOfLines={3} style={{ color: C.ink }}>{recipe.title}</Txt>

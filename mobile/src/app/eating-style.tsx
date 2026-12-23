@@ -35,7 +35,7 @@ function Tile({ emoji, label, on, onPress, testID, danger }: { emoji: string; la
     <View style={{ width: '48.5%' }}>
       <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPressIn={onPress}>
         {({ pressed }) => (
-          <View className="flex-row items-center rounded-2xl px-3.5" style={{ height: 56, gap: 10, backgroundColor: bg, borderWidth: 1.5, borderColor: on ? bg : C.hairline, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }}>
+          <View className="flex-row items-center rounded-2xl px-3.5" style={{ height: 56, gap: 10, backgroundColor: bg, borderWidth: 1, borderColor: on ? bg : C.hairline, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }}>
             <Txt className="text-[20px]">{emoji}</Txt>
             <Txt weight="extrabold" className="text-[15px]" numberOfLines={1} style={{ flex: 1, color: on ? C.cream : C.ink }}>{label}</Txt>
             <View style={{ width: 16 }}>{on ? <Check size={16} color={danger ? '#FFFFFF' : C.honey} strokeWidth={3} /> : null}</View>
@@ -84,13 +84,13 @@ export default function EatingStyle() {
       <SheetHeader title="Eating style" subtitle="FridgeGenie and your weekly plan follow this for every dinner." />
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 110 }}>
         <PressableScale testID="eating-style-anything" accessibilityRole="button" accessibilityState={{ selected: anything }} onPress={() => { haptic.tap(); setDiets([]); setAllergies([]); setMacros({}); }}>
-          <View className="mt-2 flex-row items-center rounded-2xl p-4" style={{ gap: 12, backgroundColor: anything ? C.forest : C.paper, borderWidth: 1.5, borderColor: anything ? C.forest : C.hairline }}>
+          <View className="mt-2 flex-row items-center rounded-2xl p-4" style={{ gap: 12, backgroundColor: anything ? C.selectedCard : C.paper, borderWidth: 1, borderColor: anything ? C.selectedCard : C.hairline }}>
             <Txt className="text-[24px]">🍽️</Txt>
             <View className="flex-1">
-              <Txt weight="extrabold" className="text-[16px]" style={{ color: anything ? '#FFFFFF' : C.ink }}>Anything goes</Txt>
-              <Txt weight="semibold" className="text-[13px]" style={{ color: anything ? '#FFFFFFCC' : C.inkSoft }}>No rules. Clears everything below.</Txt>
+              <Txt weight="extrabold" className="text-[16px]" style={{ color: C.ink }}>Anything goes</Txt>
+              <Txt weight="semibold" className="text-[13px]" style={{ color: C.inkSoft }}>No rules. Clears everything below.</Txt>
             </View>
-            {anything ? <Check size={18} color={C.honey} strokeWidth={3} /> : null}
+            {anything ? <View className="h-6 w-6 items-center justify-center rounded-full" style={{ backgroundColor: C.forest }}><Check size={14} color={C.onGreen} strokeWidth={3} /></View> : null}
           </View>
         </PressableScale>
 

@@ -151,7 +151,7 @@ export default function ScanScreen() {
         granted ? (
           <View className="flex-row items-center justify-center" style={{ gap: 28 }}>
             <PressableScale testID="scan-upload" accessibilityRole="button" accessibilityLabel="Upload a photo" onPress={() => void uploadPhoto()}>
-              <View className="h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.ink }}>
+              <View className="h-14 w-14 items-center justify-center rounded-full" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }}>
                 <Images size={22} color={C.ink} />
               </View>
             </PressableScale>

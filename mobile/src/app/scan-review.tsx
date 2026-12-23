@@ -61,7 +61,7 @@ export default function ScanReview() {
               const listed = onList(g.buy);
               return (
                 <PressableScale key={g.key} testID={`scan-gap-${g.key}`} accessibilityRole="button" accessibilityLabel={`Add ${g.buy} to the shopping list`} onPress={() => { if (listed) return; haptic.success(); addGrocery(g.buy); toast(`Added ${g.buy} to the list`); }}>
-                  <View className="h-10 flex-row items-center rounded-full px-3.5" style={{ gap: 6, backgroundColor: listed ? C.plateSage : C.honey, borderWidth: 1.5, borderColor: C.ink }}>
+                  <View className="h-10 flex-row items-center rounded-full px-3.5" style={{ gap: 6, backgroundColor: listed ? C.plateSage : C.honey, borderWidth: 1, borderColor: C.hairline }}>
                     <Plus size={15} color={C.ink} />
                     <Txt weight="extrabold" style={{ fontSize: 13 }}>{listed ? `${g.buy} on the list ✓` : `List: ${g.buy}`}</Txt>
                   </View>
