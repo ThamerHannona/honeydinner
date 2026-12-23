@@ -3,11 +3,12 @@ import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
-import { ChevronLeft, ChevronRight, ShoppingBasket, Sparkles, Plus, X } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, ShoppingBasket, Plus, X } from 'lucide-react-native';
 import { SheetHeader } from '@/components/app';
 import { Confetti } from '@/components/confetti';
 import { RecipeImage } from '@/components/recipe-image';
-import { HardShadow, PressableScale, Txt } from '@/components/ui';
+import { PressableScale, Txt } from '@/components/ui';
+import { GenieIcon } from '@/components/genie-icon';
 import { findRecipe } from '@/lib/catalog';
 import { matchRecipe } from '@/lib/kitchen';
 import { autoPlanLabel } from '@/lib/auto-plan';
@@ -27,7 +28,7 @@ export default function PlanScreen() {
   const hasPrefs = useApp((s) => !!s.planPrefs);
   const [offset, setOffset] = useState<number>(() => (new Date().getDay() === 0 || new Date().getDay() === 6 ? 1 : 0)); // on weekends, plan the coming week
   const [burst, setBurst] = useState<number>(0);
-  const [extraSlots, setExtraSlots] = useState<boolean>(true);
+  const [extraSlots, setExtraSlots] = useState<boolean>(false);
   const days = useMemo(() => weekDays(offset), [offset]);
   const weekEntries = useMemo(() => plan.filter((e) => days.includes(e.date)), [plan, days]);
   const upcoming = weekEntries.filter((e) => !dayLabel(e.date).isPast);
@@ -54,19 +55,20 @@ export default function PlanScreen() {
   const card = (e: PlanEntry) => {
     const r = findRecipe(e.recipeId);
     const m = r ? matchRecipe(r, pantry) : null;
+    const today = dayLabel(e.date).isToday;
     return (
       <Animated.View key={e.id} entering={FadeIn} layout={LinearTransition} testID={`plan-entry-${e.id}`}>
-        <PressableScale accessibilityRole="button" accessibilityLabel={`Open ${e.title}`} onPress={() => r && router.push({ pathname: '/recipe/[id]', params: { id: r.id } })}>
-          <View className="flex-row items-center rounded-[20px] p-2.5" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline, gap: 12 }}>
-            <RecipeImage source={{ uri: r?.image }} style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 1, borderColor: C.ink }} contentFit="cover" />
+        <PressableScale accessibilityRole="button" accessibilityLabel={`Open ${e.title}`} onPress={() => r && router.push({ pathname: '/recipe/[id]', params: { id: r.id } })} scaleTo={0.985}>
+          <View className="flex-row items-center" style={{ gap: 12 }}>
+            <RecipeImage source={{ uri: r?.image }} style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: C.plateWheat }} contentFit="cover" />
             <View className="flex-1">
-              <Txt weight="extrabold" className="text-[15px]" numberOfLines={2}>{e.title}</Txt>
-              <Txt weight="semibold" className="mt-0.5 text-[13px]" style={{ color: C.inkSoft }}>
-                {!r ? 'Recipe removed' : m && m.missing.length ? `${r.cookTime} min · need ${m.missing.length}` : `${r.cookTime} min · ready`}
+              <Txt weight="extrabold" className="text-[15px] leading-[19px]" numberOfLines={2}>{e.title}</Txt>
+              <Txt weight="bold" className="mt-0.5 text-[12px]" style={{ color: today ? (C.honeyDark ?? C.honeyText) : C.muted }}>
+                {!r ? 'Recipe removed' : `${today ? 'Tonight · ' : ''}${r.cookTime} min · ${m && m.missing.length ? `need ${m.missing.length}` : 'ready'}`}
               </Txt>
             </View>
             <PressableScale testID={`plan-remove-${e.id}`} accessibilityLabel={`Remove ${e.title} from the plan`} onPress={() => { haptic.tap(); removeFromPlan(e.id); }}>
-              <View className="h-9 w-9 items-center justify-center rounded-full"><X size={17} color={C.inkSoft} /></View>
+              <View className="h-9 w-9 items-center justify-center rounded-full"><X size={16} color={C.muted} /></View>
             </PressableScale>
           </View>
         </PressableScale>
@@ -74,85 +76,93 @@ export default function PlanScreen() {
     );
   };
 
+  const plannedCount = weekEntries.filter((e) => e.slot === 'dinner').length;
+
   return (
     <View className="flex-1" style={{ backgroundColor: C.cream }} testID="plan-screen">
-      <SheetHeader title="Meal plan" />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: insets.bottom + 130 }} showsVerticalScrollIndicator={false}>
-        {/* week switcher */}
-        <View className="mb-3 flex-row items-center justify-between">
+      <SheetHeader title="This week" subtitle={`${dayLabel(days[0]!).date} – ${dayLabel(days[6]!).date} · ${plannedCount} planned${emptyDinners ? ` · ${emptyDinners} open` : ''}`} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: insets.bottom + 130 }} showsVerticalScrollIndicator={false}>
+        <View className="mb-4 flex-row items-center" style={{ gap: 8 }}>
           <PressableScale testID="plan-prev-week" accessibilityLabel="Previous week" onPress={() => { haptic.select(); setOffset(offset - 1); }}>
-            <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: C.paper }}><ChevronLeft size={20} color={C.ink} /></View>
+            <View className="h-9 w-9 items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.hairline }}><ChevronLeft size={18} color={C.ink} /></View>
           </PressableScale>
-          <View className="items-center">
-            <Txt display weight="bold" className="text-[22px]">{weekTitle(offset)}</Txt>
-            <Txt className="text-[13px]" style={{ color: C.inkSoft }}>{dayLabel(days[0]!).date} – {dayLabel(days[6]!).date}</Txt>
-          </View>
+          <Txt weight="extrabold" className="flex-1 text-center text-[14px]" style={{ color: C.inkSoft }}>{weekTitle(offset)}</Txt>
           <PressableScale testID="plan-next-week" accessibilityLabel="Next week" onPress={() => { haptic.select(); setOffset(offset + 1); }}>
-            <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: C.paper }}><ChevronRight size={20} color={C.ink} /></View>
+            <View className="h-9 w-9 items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.hairline }}><ChevronRight size={18} color={C.ink} /></View>
           </PressableScale>
         </View>
 
-        <PressableScale testID="plan-magic" accessibilityRole="button" accessibilityLabel="Magic Meal Plan: answer a few questions and get a full week" onPress={() => { haptic.medium(); router.push('/plan-setup'); }}>
-          <HardShadow color={C.ink} radius={26}>
-            <View className="mb-3 flex-row items-center rounded-[26px] p-4" style={{ backgroundColor: C.leaf, borderWidth: 1.5, borderColor: C.ink, gap: 12 }}>
-              <Txt style={{ fontSize: 28 }}>✨</Txt>
-              <View className="flex-1">
-                <Txt weight="extrabold" style={{ fontSize: 16, color: C.cream }}>{hasPrefs ? 'Magic Meal Plan: build my week' : 'Magic Meal Plan'}</Txt>
-                <Txt weight="semibold" style={{ fontSize: 13, color: C.cream, opacity: 0.9 }}>{hasPrefs ? 'Uses your answers. Swap any night, then shop in one tap.' : 'Answer 10 quick questions. Get a whole week of dinners and the shopping list.'}</Txt>
-              </View>
+        <PressableScale testID="plan-auto-plan" accessibilityRole="button" accessibilityLabel={`Auto-Plan, ${autoPlan.on ? `on, ${autoPlanLabel(autoPlan)}` : 'off'}`} onPress={() => { haptic.tap(); router.push('/auto-plan'); }}>
+          <View className="flex-row items-center rounded-[20px] px-3.5 py-3" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline, gap: 12 }}>
+            <GenieIcon size={34} />
+            <View className="flex-1">
+              <Txt weight="extrabold" className="text-[14px]">Auto-Plan</Txt>
+              <Txt weight="semibold" className="text-[12px]" style={{ color: C.muted }}>{autoPlan.on ? `${autoPlanLabel(autoPlan)} · fills your list too` : 'Plan every week for me'}</Txt>
             </View>
-          </HardShadow>
-        </PressableScale>
-        <PressableScale testID="plan-auto-plan" accessibilityRole="button" accessibilityLabel="Auto-Plan settings" onPress={() => { haptic.tap(); router.push('/auto-plan'); }} style={{ alignSelf: 'flex-start' }}>
-          <View className="mb-4 mt-1 flex-row items-center rounded-full px-3.5 py-2" style={{ gap: 6, backgroundColor: autoPlan.on ? C.ink : C.paper, borderWidth: 1.5, borderColor: C.ink }}>
-            <Txt style={{ fontSize: 14 }}>🔁</Txt>
-            <Txt weight="extrabold" className="text-[13px]" style={{ color: autoPlan.on ? C.cream : C.ink }}>{autoPlan.on ? `Auto-Plan · ${autoPlanLabel(autoPlan)}` : 'Plan my week automatically'}</Txt>
+            <View style={{ width: 46, height: 28, borderRadius: 14, backgroundColor: autoPlan.on ? C.forest : C.hairline, padding: 3, alignItems: autoPlan.on ? 'flex-end' : 'flex-start' }}>
+              <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#FBF6EA' }} />
+            </View>
           </View>
         </PressableScale>
+
         {emptyDinners > 0 ? (
-          <PressableScale testID="plan-autofill" accessibilityRole="button" accessibilityLabel="Let FridgeGenie plan the empty dinners" onPress={fill}>
-            <View className="mb-5 flex-row items-center rounded-[20px] p-4" style={{ backgroundColor: C.honey, borderWidth: 1.5, borderColor: C.ink, gap: 12 }}>
-              <Sparkles size={22} color={C.onHoney} />
+          <PressableScale testID="plan-autofill" accessibilityRole="button" accessibilityLabel={`${emptyDinners} open nights. Let FridgeGenie fill them`} onPress={hasPrefs ? fill : () => { haptic.medium(); router.push('/plan-setup'); }}>
+            <View className="mt-3 flex-row items-center rounded-[22px] py-3 pl-2.5 pr-3.5" style={{ backgroundColor: C.selectedCard, gap: 12 }}>
+              <GenieIcon size={58} />
               <View className="flex-1">
-                <Txt weight="extrabold" className="text-[16px]" style={{ color: C.onHoney }}>Plan my week</Txt>
-                <Txt className="text-[13px]" style={{ color: C.onHoney }}>Fill {emptyDinners} empty dinner{emptyDinners === 1 ? '' : 's'}</Txt>
+                <Txt display weight="bold" className="text-[19px]" style={{ color: C.ink }}>{emptyDinners} open night{emptyDinners === 1 ? '' : 's'}</Txt>
+                <Txt weight="bold" className="mt-0.5 text-[13px]" style={{ color: C.inkSoft }}>{hasPrefs ? 'Want me to fill them from your kitchen?' : 'Answer a few quick questions and I’ll fill them.'}</Txt>
               </View>
+              <View className="h-10 items-center justify-center rounded-full px-4" style={{ backgroundColor: C.ink }}><Txt weight="extrabold" className="text-[14px]" style={{ color: C.cream }}>{hasPrefs ? 'Fill' : 'Start'}</Txt></View>
             </View>
           </PressableScale>
         ) : null}
+        {hasPrefs ? (
+          <PressableScale testID="plan-magic" accessibilityRole="button" accessibilityLabel="Change plan preferences" onPress={() => { haptic.tap(); router.push('/plan-setup'); }} style={{ alignSelf: 'flex-start' }}>
+            <Txt weight="extrabold" className="mt-3 text-[13px]" style={{ color: C.muted }}>Plan preferences ›</Txt>
+          </PressableScale>
+        ) : null}
+        <View style={{ height: 10 }} />
 
         {days.map((d, i) => {
           const lbl = dayLabel(d);
           const entries = weekEntries.filter((e) => e.date === d);
           return (
-            <Animated.View key={d} entering={FadeInDown.delay(i * 30).duration(220)} className="py-3" style={{ borderTopWidth: i ? 1 : 0, borderTopColor: C.hairline, opacity: lbl.isPast ? 0.5 : 1 }} testID={`plan-day-${d}`}>
-              {showSlots.map((slot, si) => {
-                const inSlot = entries.filter((e) => e.slot === slot);
-                const meta = SLOTS.find((x) => x.id === slot)!;
-                return (
-                  <View key={slot} style={{ gap: 8, marginTop: si ? 8 : 0 }}>
-                    <View className="flex-row items-center" style={{ gap: 8, minHeight: 36 }}>
-                      {si === 0 ? (
-                        <>
-                          <Txt display weight="bold" className="text-[18px]">{lbl.long}</Txt>
-                          <Txt className="text-[13px]" style={{ color: C.inkSoft }}>{lbl.date}</Txt>
-                        </>
-                      ) : null}
-                      {showSlots.length > 1 ? <Txt label weight="extrabold" className="text-[12px]" style={{ color: C.inkSoft, letterSpacing: 1, marginLeft: si === 0 ? 4 : 0 }}>{meta.label.toUpperCase()}</Txt> : null}
-                      <View className="flex-1" />
-                      {!lbl.isPast ? (
-                        <PressableScale testID={`plan-add-${d}-${slot}`} accessibilityRole="button" accessibilityLabel={`Add ${meta.label.toLowerCase()} for ${lbl.long}`} onPress={() => router.push({ pathname: '/plan-add', params: { date: d, slot } })}>
-                          <View className="h-9 flex-row items-center rounded-full px-3" style={{ gap: 4, borderWidth: 1, borderColor: C.hairline }}>
-                            <Plus size={14} color={C.ink} />
-                            <Txt weight="extrabold" className="text-[13px]">Add</Txt>
+            <Animated.View key={d} entering={FadeInDown.delay(i * 30).duration(220)} className="flex-row py-3" style={{ borderTopWidth: 1, borderTopColor: C.hairline, gap: 14 }} testID={`plan-day-${d}`}>
+              <View style={{ width: 38, alignItems: 'center', paddingTop: 4 }}>
+                <Txt label weight="extrabold" style={{ fontSize: 11, color: lbl.isToday ? (C.honeyDark ?? C.honeyText) : C.muted }}>{lbl.short.toUpperCase()}</Txt>
+                {lbl.isToday ? (
+                  <View className="mt-0.5 h-[34px] w-[34px] items-center justify-center rounded-full" style={{ backgroundColor: C.ink }}><Txt display weight="bold" style={{ fontSize: 17, color: C.cream }}>{lbl.date.split(' ')[1]}</Txt></View>
+                ) : (
+                  <Txt display weight="bold" style={{ fontSize: 20, color: lbl.isPast ? C.muted : C.ink }}>{lbl.date.split(' ')[1]}</Txt>
+                )}
+              </View>
+              <View className="flex-1" style={{ gap: 10, opacity: lbl.isPast ? 0.6 : 1 }}>
+                {showSlots.map((slot) => {
+                  const inSlot = entries.filter((e) => e.slot === slot);
+                  const meta = SLOTS.find((x) => x.id === slot)!;
+                  if (!inSlot.length && (slot !== 'dinner' || lbl.isPast)) return null;
+                  return (
+                    <View key={slot} style={{ gap: 8 }}>
+                      {showSlots.length > 1 && inSlot.length ? <Txt label weight="extrabold" className="text-[11px]" style={{ color: C.muted, letterSpacing: 1 }}>{meta.label.toUpperCase()}</Txt> : null}
+                      {inSlot.map(card)}
+                      {!inSlot.length ? (
+                        <PressableScale testID={`plan-add-${d}-${slot}`} accessibilityRole="button" accessibilityLabel={`Add dinner for ${lbl.long}`} onPress={() => router.push({ pathname: '/plan-add', params: { date: d, slot } })}>
+                          <View className="h-[56px] flex-row items-center justify-center rounded-[14px]" style={{ gap: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.checkboxBorder }}>
+                            <Plus size={15} color={C.muted} />
+                            <Txt weight="bold" className="text-[14px]" style={{ color: C.muted }}>Add dinner</Txt>
                           </View>
                         </PressableScale>
                       ) : null}
                     </View>
-                    {inSlot.map(card)}
-                  </View>
-                );
-              })}
+                  );
+                })}
+                {!lbl.isPast && entries.length ? (
+                  <PressableScale testID={`plan-add-${d}-more`} accessibilityRole="button" accessibilityLabel={`Add another meal for ${lbl.long}`} onPress={() => router.push({ pathname: '/plan-add', params: { date: d, slot: entries.some((e) => e.slot === 'dinner') ? 'lunch' : 'dinner' } })} style={{ alignSelf: 'flex-start' }}>
+                    <Txt weight="bold" className="text-[12px]" style={{ color: C.muted }}>+ Add a meal</Txt>
+                  </PressableScale>
+                ) : null}
+              </View>
             </Animated.View>
           );
         })}
@@ -166,14 +176,12 @@ export default function PlanScreen() {
       {/* shop the week */}
       <View className="absolute left-0 right-0 px-5" style={{ bottom: insets.bottom + 14, zIndex: 2, elevation: 4 }} pointerEvents="box-none">
         <PressableScale testID="plan-add-to-list" accessibilityRole="button" accessibilityLabel="Add this week's meals to the grocery list" onPress={shop}>
-          <HardShadow color={C.honey} radius={32}>
-            <View className="h-[58px] flex-row items-center justify-center rounded-full" style={{ backgroundColor: C.ink, gap: 9 }}>
-              <ShoppingBasket size={19} color={C.cream} />
-              <Txt weight="extrabold" className="text-[16px]" style={{ color: C.cream }}>
-                {upcoming.length ? `Shop for ${upcoming.length} meal${upcoming.length === 1 ? '' : 's'}` : 'Add meals to shop for them'}
-              </Txt>
-            </View>
-          </HardShadow>
+          <View className="h-[56px] flex-row items-center justify-center rounded-full" style={{ backgroundColor: C.ink, gap: 9 }}>
+            <ShoppingBasket size={19} color={C.honey} />
+            <Txt weight="extrabold" className="text-[16px]" style={{ color: C.cream }}>
+              {upcoming.length ? `Add ${upcoming.length} meal${upcoming.length === 1 ? '' : 's'} to my list` : 'Add meals to shop for them'}
+            </Txt>
+          </View>
         </PressableScale>
       </View>
       <Confetti burst={burst} />

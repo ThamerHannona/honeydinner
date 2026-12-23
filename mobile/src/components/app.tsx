@@ -67,7 +67,7 @@ export function Fab({ bottom }: { bottom: number }) {
         scaleTo={0.9}
       >
         <HardShadow radius={shape.pill} x={offsets.fab.x} y={offsets.fab.y}>
-          <View style={{ width: shape.fab, height: shape.fab, borderRadius: shape.pill, borderWidth: shape.border, borderColor: C.ink, backgroundColor: C.honey, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: shape.fab, height: shape.fab, borderRadius: shape.pill, borderWidth: 1, borderColor: C.hairline, backgroundColor: C.honey, alignItems: 'center', justifyContent: 'center' }}>
             <Plus size={30} color={C.onHoney} strokeWidth={2.8} />
           </View>
         </HardShadow>
@@ -142,7 +142,7 @@ export function RecipeGridCard({
       accessibilityLabel={`${recipe.title}, ${recipe.cookTime} minutes, you have ${match.have} of ${match.total} ingredients`}
       onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })}
     >
-      <View style={{ width, borderRadius: shape.card, backgroundColor: C.paper, borderWidth: shape.border, borderColor: C.ink, overflow: 'hidden' }}>
+      <View style={{ width, borderRadius: shape.card, backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline, overflow: 'hidden' }}>
         <View>
           <Image
             source={{ uri: recipe.image }}

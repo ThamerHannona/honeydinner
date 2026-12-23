@@ -52,10 +52,13 @@ export function PressableScale({ children, style, scaleTo = motion.pressScale, h
 }
 
 /** A duplicate shape, not a native drop shadow. No blur on any platform. */
-export function HardShadow({ children, color, x = offsets.cta.x, y = offsets.cta.y, radius = shape.card, enabled = true, style }: { children: React.ReactNode; color?: string; x?: number; y?: number; radius?: number; enabled?: boolean; style?: StyleProp<ViewStyle> }) {
-  const { C } = useTheme();
-  return <View style={[{ position: 'relative' }, style]}>
-    {enabled ? <View pointerEvents="none" accessible={false} style={{ position: 'absolute', top: y, bottom: -y, left: x, right: -x, borderRadius: radius, backgroundColor: color ?? C.ink }} /> : null}
+/**
+ * Depth under a card or button. Final design (Dec 2026): a soft, low shadow instead of the old offset
+ * ink block, so the app reads calm and premium. Same props, so every screen updates at once.
+ */
+export function HardShadow({ children, y = offsets.cta.y, radius = shape.card, enabled = true, style }: { children: React.ReactNode; color?: string; x?: number; y?: number; radius?: number; enabled?: boolean; style?: StyleProp<ViewStyle> }) {
+  const { isDark } = useTheme();
+  return <View style={[{ position: 'relative', borderRadius: radius }, enabled ? { shadowColor: '#14110D', shadowOpacity: isDark ? 0.35 : 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: Math.min(8, Math.max(3, y + 2)) }, elevation: 4 } : null, style]}>
     {children}
   </View>;
 }

@@ -213,14 +213,14 @@ export default function GroceriesScreen() {
         {remaining > 0 && !storeMode ? (
           <View className="mb-3 flex-row" style={{ gap: 10 }}>
             <PressableScale testID="groceries-text-list" accessibilityRole="button" accessibilityLabel="Text the list" style={{ flex: 1 }} onPress={() => void textList()}>
-              <View className="h-12 flex-row items-center justify-center rounded-full" style={{ gap: 7, borderWidth: 1.5, borderColor: C.ink, backgroundColor: C.paper }}>
+              <View className="h-12 flex-row items-center justify-center rounded-full" style={{ gap: 7, borderWidth: 1.5, borderColor: C.hairline, backgroundColor: C.paper }}>
                 <MessageCircle size={17} color={C.ink} />
                 <Txt weight="extrabold" style={{ fontSize: 14 }}>Text the list</Txt>
               </View>
             </PressableScale>
             {partnerInKitchen ? (
               <PressableScale testID="groceries-ask-partner" accessibilityRole="button" accessibilityLabel={`Ask ${partnerInKitchen} to grab these`} style={{ flex: 1.2 }} onPress={askPartner}>
-                <View className="h-12 flex-row items-center justify-center rounded-full" style={{ gap: 7, backgroundColor: C.honey, borderWidth: 1.5, borderColor: C.ink }}>
+                <View className="h-12 flex-row items-center justify-center rounded-full" style={{ gap: 7, backgroundColor: C.honey, borderWidth: 1.5, borderColor: C.hairline }}>
                   <ShoppingBasket size={17} color={C.onHoney} />
                   <Txt weight="extrabold" style={{ fontSize: 14, color: C.onHoney }} numberOfLines={1}>Ask {partnerName ?? partnerInKitchen} to grab</Txt>
                 </View>

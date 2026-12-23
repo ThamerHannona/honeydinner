@@ -3,12 +3,13 @@ import { reportBrokenPhoto } from '@/lib/use-genie-photos';
 import { useTheme } from '@/lib/theme-context';
 import { goBack } from '@/lib/nav';
 import React, { useMemo, useState } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BookMarked, CalendarPlus, Check, ChevronLeft, ExternalLink, Heart, Minus, Pencil, Plus, Send, Trash2 } from 'lucide-react-native';
+import { BookMarked, CalendarPlus, Check, ChevronLeft, ExternalLink, Heart, Minus, Pencil, Plus, Send, Trash2, Play } from 'lucide-react-native';
+import { GenieIcon } from '@/components/genie-icon';
 import { ConfirmDelete } from '@/components/confirm-delete';
 import { Button, PressableScale, StatusScrim, Txt } from '@/components/ui';
 import { formatIngredientAmount, isBasic, isStaple, matchRecipe, namesMatch, pantryHas, todayKey } from '@/lib/kitchen';
@@ -41,7 +42,6 @@ export default function RecipeDetail() {
   const addToGroceries = useApp((s) => s.addToGroceries);
   const insets = useSafeAreaInsets();
   const [scrolledPast, setScrolledPast] = useState(false);
-  const { width } = useWindowDimensions();
   const [servings, setServings] = useState<number>(recipe?.servings ?? 2);
   const [section, setSection] = useState<'ingredients' | 'steps'>('ingredients');
   const match = useMemo(() => (recipe ? matchRecipe(recipe, pantry) : null), [recipe, pantry]);
@@ -51,7 +51,6 @@ export default function RecipeDetail() {
   const plannedOn = planEntry ? dayLabel(planEntry.date).long : null;
   const bookNames = useApp((st) => st.cookbooks.filter((c) => id && c.recipeIds.includes(id)).map((c) => c.name).join(', '));
   const inBooks = bookNames || null;
-  const diameter = Math.min(width * 0.64, 270);
 
   if (!recipe || !match) {
     return (
@@ -78,10 +77,8 @@ export default function RecipeDetail() {
   return (
     <View className="flex-1 bg-cream" testID="recipe-detail-screen">
       <ScrollView testID="recipe-detail-scroll" contentContainerStyle={{ paddingBottom: 30 }} showsVerticalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => { const past = e.nativeEvent.contentOffset.y > 260; if (past !== scrolledPast) setScrolledPast(past); }}>
-        <View testID="recipe-hero" className="items-center" style={{ backgroundColor: C.leafSoft, paddingTop: insets.top + 70, paddingBottom: 28 }}>
-          <View style={{ width: diameter, height: diameter, borderRadius: diameter / 2, borderWidth: 1.5, borderColor: C.ink, padding: 12, backgroundColor: C.white }}>
-            <Image testID="recipe-photo" accessibilityRole="image" accessibilityLabel={recipe.title} source={{ uri: recipe.image }} onError={() => reportBrokenPhoto(recipe.id, recipe.image)} style={{ width: '100%', height: '100%', borderRadius: diameter / 2, borderWidth: 1, borderColor: C.ink, backgroundColor: C.leafSoft }} contentFit="cover" transition={200} />
-          </View>
+        <View testID="recipe-hero" style={{ height: 330 + insets.top * 0.4, backgroundColor: C.plateWheat }}>
+          <Image testID="recipe-photo" accessibilityRole="image" accessibilityLabel={recipe.title} source={{ uri: recipe.image }} onError={() => reportBrokenPhoto(recipe.id, recipe.image)} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} />
                     <View className="absolute left-5 right-5 flex-row justify-between" style={{ top: insets.top + 12 }} pointerEvents="box-none">
             <PressableScale testID="recipe-back" accessibilityRole="button" accessibilityLabel="Back" onPress={() => (router.canGoBack() ? goBack() : router.replace('/recipes'))}>
               <View className="h-11 w-11 items-center justify-center rounded-full" style={{ backgroundColor: C.paperOverlay }}><ChevronLeft size={24} color={C.ink} /></View>
@@ -105,24 +102,23 @@ export default function RecipeDetail() {
           </View>
         </View>
 
-        <View className="-mt-2 rounded-t-[28px] bg-cream px-5 pt-5">
+        <View className="-mt-8 rounded-t-[30px] bg-cream px-6 pt-5">
           <PressableScale testID="view-original" accessibilityRole="button" accessibilityLabel="View original recipe" disabled={!recipe.source.url} onPress={() => recipe.source.url && WebBrowser.openBrowserAsync(recipe.source.url)} style={{ alignSelf: 'flex-start' }}>
-            <View className="flex-row items-center rounded-full bg-white px-3 py-2" style={{ gap: 5 }}>
-              <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: C.berry }} />
-              <Txt weight="bold" className="text-[12px]" numberOfLines={1}>{isSampleRecipe(recipe) ? 'Sample recipe · ' : ''}{PLATFORM_LABEL[recipe.source.platform]}{recipe.source.creator && recipe.source.creator !== PLATFORM_LABEL[recipe.source.platform] ? ` · ${recipe.source.creator}` : ''}{recipe.source.url ? ' · View original' : ''}</Txt>
-              {recipe.source.url ? <ExternalLink size={11} color={C.ink} /> : null}
+            <View className="flex-row items-center" style={{ gap: 5 }}>
+              <Txt label weight="extrabold" className="text-[12px] uppercase" style={{ letterSpacing: 1.4, color: C.muted }} numberOfLines={1}>{isSampleRecipe(recipe) ? 'Sample recipe · ' : ''}{PLATFORM_LABEL[recipe.source.platform]}{recipe.source.creator && recipe.source.creator !== PLATFORM_LABEL[recipe.source.platform] ? ` · ${recipe.source.creator}` : ''}{recipe.source.url ? ' · Original' : ''}</Txt>
+              {recipe.source.url ? <ExternalLink size={11} color={C.muted} /> : null}
             </View>
           </PressableScale>
-          <Txt display weight="extrabold" accessibilityRole="header" className="mb-3 mt-4 text-[32px] leading-[35px]" testID="recipe-title">{recipe.title}</Txt>
+          <Txt display weight="bold" accessibilityRole="header" className="mb-4 mt-1.5 text-[28px] leading-[31px]" style={{ letterSpacing: -0.6 }} testID="recipe-title">{recipe.title}</Txt>
           <View className="mb-4 flex-row" style={{ gap: 8 }}>
             <PressableScale testID="recipe-plan-it" accessibilityRole="button" accessibilityLabel="Add to meal plan" style={{ flex: 1 }} onPress={() => { haptic.tap(); router.push({ pathname: '/plan-add', params: { recipeId: recipe.id } }); }}>
-              <View className="h-11 flex-row items-center justify-center rounded-full" style={{ gap: 7, borderWidth: 1.5, borderColor: C.ink, backgroundColor: plannedOn ? C.honey : 'transparent' }}>
+              <View className="h-11 flex-row items-center justify-center rounded-full" style={{ gap: 7, borderWidth: 1.5, borderColor: plannedOn ? C.honey : C.hairline, backgroundColor: plannedOn ? C.honey : 'transparent' }}>
                 <CalendarPlus size={16} color={plannedOn ? C.onHoney : C.ink} />
                 <Txt weight="extrabold" className="text-[14px]" style={{ color: plannedOn ? C.onHoney : C.ink }}>{plannedOn ? `Planned · ${plannedOn}` : 'Plan it'}</Txt>
               </View>
             </PressableScale>
             <PressableScale testID="recipe-cookbook" accessibilityRole="button" accessibilityLabel="Save to a cookbook" style={{ flex: 1 }} onPress={() => { haptic.tap(); router.push({ pathname: '/cookbook-pick', params: { recipeId: recipe.id } }); }}>
-              <View className="h-11 flex-row items-center justify-center rounded-full" style={{ gap: 7, borderWidth: 1.5, borderColor: C.ink, backgroundColor: inBooks ? C.honey : 'transparent' }}>
+              <View className="h-11 flex-row items-center justify-center rounded-full" style={{ gap: 7, borderWidth: 1.5, borderColor: inBooks ? C.honey : C.hairline, backgroundColor: inBooks ? C.honey : 'transparent' }}>
                 <BookMarked size={16} color={inBooks ? C.onHoney : C.ink} />
                 <Txt weight="extrabold" className="text-[14px]" numberOfLines={1} style={{ color: inBooks ? C.onHoney : C.ink }}>{inBooks ? `In ${inBooks}` : 'Cookbook'}</Txt>
               </View>
@@ -168,6 +164,17 @@ export default function RecipeDetail() {
             </View>
           </View>
 
+          {missing.length ? (
+            <View testID="recipe-genie-tip" className="mt-4 flex-row items-center rounded-[20px] py-2.5 pl-2 pr-3" style={{ backgroundColor: C.selectedCard, gap: 10 }}>
+              <GenieIcon size={44} />
+              <Txt weight="bold" className="flex-1 text-[14px] leading-[19px]" style={{ color: C.ink }}>
+                You have {match.have} of {match.total}. {missing.length <= 2 ? <>Just grab <Txt weight="extrabold" style={{ color: C.ink }}>{missing.map((m) => m.name.toLowerCase()).join(' and ')}</Txt>.</> : `${missing.length} things to grab.`}
+              </Txt>
+              <PressableScale testID="add-missing" accessibilityRole="button" accessibilityLabel={allOnList ? 'View grocery list' : `Add ${missing.length} to the grocery list`} onPress={allOnList ? () => router.navigate('/groceries') : addMissing}>
+                <View className="h-9 items-center justify-center rounded-full px-3.5" style={{ backgroundColor: C.ink }}><Txt weight="extrabold" className="text-[13px]" style={{ color: C.cream }}>{allOnList ? 'On list' : `Add ${missing.length}`}</Txt></View>
+              </PressableScale>
+            </View>
+          ) : null}
           <NutritionCard recipe={recipe} />
 
           <View className="mb-2 mt-4 flex-row rounded-full bg-cream-deep p-1" testID="recipe-segments" accessibilityRole="tablist">
@@ -199,15 +206,15 @@ export default function RecipeDetail() {
                 const onList = groceries.some((g) => !g.checked && namesMatch(g.name, ing.name));
                 return (
                   <View key={`${ing.name}-${i}`} testID={`recipe-ingredient-${i}`} accessibilityLabel={`${ing.name}, ${formatIngredientAmount(ing, scale, units)}, ${tracked ? 'in kitchen' : basic ? 'basic ingredient' : staple ? 'kitchen staple' : 'needed'}`} className="min-h-[54px] flex-row items-center border-b border-cream-line py-3" style={{ gap: 10 }}>
-                    <View className="h-6 w-6 items-center justify-center rounded-full" style={{ backgroundColor: !have ? 'transparent' : assumed ? C.creamDeep : C.leaf, borderWidth: have ? 0 : 1.5, borderColor: C.ink }}>
-                      {have ? <Check size={14} color={assumed ? C.inkSoft : C.ink} strokeWidth={3} /> : null}
+                    <View className="h-[22px] w-[22px] items-center justify-center rounded-full" style={{ backgroundColor: !have ? 'transparent' : assumed ? C.creamDeep : C.forest, borderWidth: have ? 0 : 2, borderColor: C.honeyDark ?? C.honeyText }}>
+                      {have ? <Check size={13} color={assumed ? C.inkSoft : '#FFFFFF'} strokeWidth={3.4} /> : null}
                     </View>
                     <View testID={`recipe-ingredient-icon-${i}`} className="h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline }}>
                       <IngredientIcon name={ing.name} size={19} />
                     </View>
                     <Txt weight="bold" className="flex-1 text-[15px]">{ing.name}{assumed ? <Txt className="text-[11px] text-ink-soft">{basic ? ' · basic' : ' · staple'}</Txt> : null}</Txt>
                     <Txt weight="semibold" className="text-[13px] text-ink-soft">{formatIngredientAmount(ing, scale, units)}</Txt>
-                    {!have ? <View className="rounded-full bg-honey px-2 py-1"><Txt label weight="extrabold" className="text-[13px]" style={{ color: C.onHoney }}>NEED</Txt></View> : null}
+                    {!have ? <Txt weight="extrabold" className="text-[12px]" style={{ color: C.honeyDark ?? C.honeyText }}>need</Txt> : null}
                     {staple && assumed ? (
                       <PressableScale testID={`recipe-ingredient-out-${i}`} accessibilityRole="button" accessibilityLabel={onList ? `${ing.name} is on your list` : `Out of ${ing.name}? Add to list`} disabled={onList} onPress={() => { haptic.tap(); addToGroceries([{ name: ing.name, qty: null, unit: '' }], recipe.id); toast(`${ing.name} added to your list`); }}>
                         <View className="rounded-full px-2.5 py-1" style={{ borderWidth: 1.2, borderColor: onList ? C.leaf : C.hairline }}>
@@ -234,13 +241,13 @@ export default function RecipeDetail() {
         </View>
       </ScrollView>
       <StatusScrim visible={scrolledPast} />
-      <View testID="recipe-footer" className="flex-row border-t border-cream-line bg-cream px-5 pt-3" style={{ paddingBottom: insets.bottom + 12, gap: 10 }}>
-        <View style={{ flex: 0.8 }}>
-          <Button testID="add-missing" variant="outline" className="rounded-full bg-transparent px-2" label={allOnList ? 'View list' : missing.length ? `Add ${missing.length} to list` : 'All in kitchen'} onPress={allOnList ? () => router.navigate('/groceries') : addMissing} disabled={missing.length === 0} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Button testID="start-cooking" variant="dark" className="rounded-full px-2" label="Start cooking" onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })} />
-        </View>
+      <View testID="recipe-footer" className="flex-row items-center border-t border-cream-line bg-cream px-6 pt-3" style={{ paddingBottom: insets.bottom + 12, gap: 10 }}>
+        <PressableScale testID="start-cooking" accessibilityRole="button" accessibilityLabel="Start cooking" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: recipe.id, servings: String(servings) } })}>
+          <View className="h-[54px] flex-row items-center justify-center rounded-full" style={{ backgroundColor: C.ink, gap: 8 }}><Play size={15} color={C.honey} fill={C.honey} /><Txt weight="extrabold" className="text-[16px]" style={{ color: C.cream }}>Start cooking</Txt></View>
+        </PressableScale>
+        <PressableScale testID="recipe-footer-plan" accessibilityRole="button" accessibilityLabel="Add to meal plan" onPress={() => { haptic.tap(); router.push({ pathname: '/plan-add', params: { recipeId: recipe.id } }); }}>
+          <View className="h-[54px] w-[54px] items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.hairline }}><CalendarPlus size={20} color={C.ink} /></View>
+        </PressableScale>
       </View>
       <ConfirmDelete
         visible={confirmDelete}

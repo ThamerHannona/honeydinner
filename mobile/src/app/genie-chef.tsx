@@ -251,7 +251,7 @@ export default function GenieChef() {
           </View>
 
         {useUp.length ? (
-          <View testID="genie-use-up" className="mx-5 mt-6 rounded-[22px] p-4" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.ink }}>
+          <View testID="genie-use-up" className="mx-5 mt-6 rounded-[22px] p-4" style={{ backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.hairline }}>
             <Txt label weight="extrabold" className="text-[12px]" style={{ color: C.leafDark, letterSpacing: 1.2 }}>USE THESE UP SOON</Txt>
             <View className="mt-2 flex-row flex-wrap" style={{ gap: 6 }}>
               {useUp.map((n) => (
@@ -310,7 +310,7 @@ export default function GenieChef() {
             const isSaved = !!saved[idea.title];
             return (
               <Animated.View key={idea.title} entering={FadeInDown.delay(i * 110).springify().damping(16)} exiting={FadeOut} testID={`genie-idea-${i}`}>
-                <View className="rounded-[26px] p-5" style={{ backgroundColor: i === 0 ? C.honey : C.paper, borderWidth: 1.5, borderColor: C.ink }}>
+                <View className="rounded-[26px] p-5" style={{ backgroundColor: i === 0 ? C.honey : C.paper, borderWidth: 1.5, borderColor: C.hairline }}>
                   <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                     {idea.tags.map((t) => (
                       <View key={t} className="rounded-full px-2.5 py-1" style={{ backgroundColor: i === 0 ? '#FFFFFF99' : C.cream }}>
@@ -319,7 +319,7 @@ export default function GenieChef() {
                     ))}
                   </View>
                   <View className="mt-3 flex-row items-center" style={{ gap: 12 }}>
-                    <RecipeImage source={{ uri: photos[idea.title] ?? GENIE_PLACEHOLDER }} style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 1.5, borderColor: C.ink }} contentFit="cover" />
+                    <RecipeImage source={{ uri: photos[idea.title] ?? GENIE_PLACEHOLDER }} style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 1.5, borderColor: C.hairline }} contentFit="cover" />
                     <Txt display weight="bold" className="flex-1 text-[24px] leading-[27px]" style={{ color: i === 0 ? C.onHoney : C.ink }}>{idea.title}</Txt>
                   </View>
                   <Txt weight="semibold" className="mt-1.5 text-[14px] leading-5" style={{ color: i === 0 ? C.onHoney : C.inkSoft }}>{idea.blurb}</Txt>
@@ -340,7 +340,7 @@ export default function GenieChef() {
                       </View>
                     </PressableScale>
                     <PressableScale testID={`genie-idea-save-${i}`} accessibilityRole="button" accessibilityLabel={isSaved ? 'Saved' : `Save ${idea.title}`} style={{ flex: 1 }} onPress={() => !isSaved && keep(idea, false)}>
-                      <View className="h-12 flex-row items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.ink, backgroundColor: i === 0 ? '#FFFFFF80' : 'transparent', gap: 6 }}>
+                      <View className="h-12 flex-row items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.hairline, backgroundColor: i === 0 ? '#FFFFFF80' : 'transparent', gap: 6 }}>
                         {isSaved ? <Check size={17} color={C.ink} /> : <Plus size={17} color={C.ink} />}
                         <Txt weight="extrabold" className="text-[14px]">{isSaved ? 'Saved' : 'Save'}</Txt>
                       </View>

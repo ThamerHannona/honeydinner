@@ -3,7 +3,8 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { ArrowRight } from 'lucide-react-native';
-import { HardShadow, PressableScale, Txt } from '@/components/ui';
+import { PressableScale, Txt } from '@/components/ui';
+import { GenieIcon } from '@/components/genie-icon';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
 import { dayLabel, weekDays } from '@/lib/plan';
 import { useApp } from '@/lib/store';
@@ -78,50 +79,40 @@ export function WeekStrip() {
 }
 
 /**
- * Tonight screen: two side-by-side tiles that replace the banner, week strip, "grab this" card,
- * use-it-up chips and "more ideas" list. Each says one thing and goes one place.
+ * Tonight screen (Final design): two calm side-by-side tiles. The genie marks FridgeGenie;
+ * the week tile shows seven day bars, honey where a dinner is planned.
  */
 export function QuickTiles({ useUpCount }: { useUpCount: number }) {
   const { C } = useTheme();
   const plan = useApp((s) => s.plan);
-  const autoPlan = useApp((s) => s.autoPlan);
   const days = useMemo(() => weekDays(0), []);
   const has = days.map((d) => plan.some((e) => e.date === d && e.slot === 'dinner'));
   const planned = has.filter(Boolean).length;
-  const H = 156;
-  const tile = { height: H, borderRadius: 26, borderWidth: 1.5, borderColor: C.ink, padding: 14, overflow: 'hidden' as const };
+  const tile = { height: 104, borderRadius: 22, borderWidth: 1, borderColor: C.hairline, backgroundColor: C.paper, paddingHorizontal: 14, paddingVertical: 12, justifyContent: 'space-between' as const, overflow: 'hidden' as const };
   return (
     <View className="flex-row" style={{ gap: 12, marginBottom: 24 }} testID="tonight-quick-tiles">
-      <PressableScale testID="tonight-genie-chef" accessibilityRole="button" accessibilityLabel="What can I make? Ask FridgeGenie" style={{ flex: 1 }} onPress={() => { haptic.medium(); router.push('/genie-chef'); }}>
-        <HardShadow color={C.ink} x={4} y={4} radius={26}>
-          <View style={[tile, { backgroundColor: C.leaf }]}>
-            <View style={{ position: 'absolute', right: -6, bottom: -10 }}><AnimatedFridgeGenie size={78} mood="idle" testID="tonight-genie-chef-mascot" /></View>
-            <Txt style={{ fontFamily: fonts.display, fontSize: 22, lineHeight: 24, letterSpacing: -0.5, color: '#FFFFFF' }}>What can{'\n'}I make?</Txt>
-            {useUpCount ? (
-              <View className="mt-2 self-start rounded-full px-2.5 py-1" style={{ backgroundColor: C.honey }}>
-                <Txt weight="extrabold" style={{ fontSize: 12, color: C.onHoney }}>{useUpCount} to use up</Txt>
-              </View>
-            ) : null}
+      <PressableScale testID="tonight-genie-chef" accessibilityRole="button" accessibilityLabel={`What can I make? Ask FridgeGenie${useUpCount ? `, ${useUpCount} to use up` : ''}`} style={{ flex: 1 }} onPress={() => { haptic.medium(); router.push('/genie-chef'); }}>
+        <View style={tile}>
+          <GenieIcon size={42} />
+          <View>
+            <Txt weight="extrabold" style={{ fontSize: 15 }}>What can I make?</Txt>
+            <Txt weight="bold" style={{ fontSize: 12, marginTop: 2, color: useUpCount ? '#B03A1F' : C.muted }}>{useUpCount ? `${useUpCount} to use up` : 'From your kitchen'}</Txt>
           </View>
-        </HardShadow>
+        </View>
       </PressableScale>
-      <PressableScale testID={planned ? 'tonight-week-strip' : 'tonight-magic-plan'} accessibilityRole="button" accessibilityLabel={planned ? `This week, ${planned} dinners planned` : 'Plan my week'} style={{ flex: 1 }} onPress={() => { haptic.tap(); router.push('/plan'); }}>
-        <HardShadow color={C.ink} x={4} y={4} radius={26}>
-          <View style={[tile, { backgroundColor: C.paper, justifyContent: 'space-between' }]}>
-            <Txt style={{ fontFamily: fonts.display, fontSize: 22, lineHeight: 24, letterSpacing: -0.5, color: C.ink }}>This{'\n'}week</Txt>
-            <View>
-              <View className="flex-row" style={{ gap: 4 }}>
-                {days.map((d, i) => {
-                  const lbl = dayLabel(d);
-                  return <View key={d} style={{ flex: 1, height: 22, borderRadius: 7, backgroundColor: has[i] ? C.honey : C.creamDeep, borderWidth: lbl.isToday ? 1.5 : 0, borderColor: C.ink, opacity: lbl.isPast && !has[i] ? 0.45 : 1 }} />;
-                })}
-              </View>
-              <Txt weight="extrabold" className="mt-2" style={{ fontSize: 13, color: C.inkSoft }} numberOfLines={1}>
-                {planned ? `${planned} dinner${planned === 1 ? '' : 's'} planned` : autoPlan?.on ? 'Auto-Plan is on' : 'Plan my week ✨'}
-              </Txt>
-            </View>
+      <PressableScale testID="tonight-week-strip" accessibilityRole="button" accessibilityLabel={`This week, ${planned} of 7 dinners planned`} style={{ flex: 1 }} onPress={() => { haptic.tap(); router.push('/plan'); }}>
+        <View style={tile}>
+          <View className="flex-row" style={{ gap: 4, marginTop: 4 }}>
+            {days.map((d, i) => {
+              const lbl = dayLabel(d);
+              return <View key={d} style={{ flex: 1, height: 20, borderRadius: 6, backgroundColor: has[i] ? C.honey : C.quietFill, borderWidth: lbl.isToday ? 1.5 : 0, borderColor: C.ink, opacity: lbl.isPast && !has[i] ? 0.5 : 1 }} />;
+            })}
           </View>
-        </HardShadow>
+          <View>
+            <Txt weight="extrabold" style={{ fontSize: 15 }}>This week</Txt>
+            <Txt weight="bold" style={{ fontSize: 12, marginTop: 2, color: C.muted }}>{planned ? `${planned} of 7 planned` : 'Plan my week'}</Txt>
+          </View>
+        </View>
       </PressableScale>
     </View>
   );

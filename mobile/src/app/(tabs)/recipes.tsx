@@ -9,10 +9,11 @@ import { CalendarDays, Plus as PlusIcon, Search, X } from 'lucide-react-native';
 import { ScreenHeader } from '@/components/app';
 import { IconButton, PressableScale, Txt, SlidingSegments } from '@/components/ui';
 import { AnimatedFridgeGenie } from '@/components/fridge-genie';
+import { GenieIcon } from '@/components/genie-icon';
 import { INSIGHT_MIN_PANTRY, matchRecipe } from '@/lib/kitchen';
 import { isSampleRecipe } from '@/lib/sample-data';
 import { toast, useApp } from '@/lib/store';
-import { haptic, softShadow } from '@/lib/theme';
+import { haptic } from '@/lib/theme';
 import { WebPicks } from '@/components/WebPicks';
 import { ConfirmDelete } from '@/components/confirm-delete';
 
@@ -51,7 +52,7 @@ function variedMix(items: CatalogItem[]): CatalogItem[] {
 }
 
 export default function RecipesScreen() {
-  const { C, inputStyle, isDark } = useTheme();
+  const { C, inputStyle } = useTheme();
   const { refreshing, onRefresh, revision } = useKitchenRefresh();
   const recipes = useApp((s) => s.recipes);
   const pantry = useApp((s) => s.pantry);
@@ -233,23 +234,22 @@ export default function RecipesScreen() {
                 const missing = match.missing.length;
                 return (
                   <PressableScale key={recipe.id} revealIndex={index} testID={`recipe-card-${recipe.id}`} accessibilityRole="button" accessibilityLabel={`Open ${recipe.title}, ${recipe.cookTime} minutes, ${missing === 0 ? 'can make now' : `missing ${missing} ingredients`}`} onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })} onLongPress={mode === 'mine' ? () => { haptic.tap(); setPendingDelete({ id: recipe.id, title: recipe.title }); } : undefined} delayLongPress={350}>
-                    <View style={[{ borderRadius: 20, backgroundColor: C.paper }, softShadow(isDark)]}>
-                    <View className="overflow-hidden" style={{ height: (index + column) % 2 === 0 ? 216 : 174, borderRadius: 20, borderWidth: 1, borderColor: C.hairline, backgroundColor: C.paper, padding: 6 }}>
-                      <Image testID={`recipe-photo-${recipe.id}`} source={{ uri: recipe.image }} onError={() => reportBrokenPhoto(recipe.id, recipe.image)} contentFit="cover" accessibilityLabel={recipe.title} style={{ flex: 1, borderRadius: 15 }} transition={180} />
+                    <View className="overflow-hidden" style={{ height: (index + column) % 2 === 0 ? 210 : 168, borderRadius: 20, backgroundColor: C.plateWheat }}>
+                      <Image testID={`recipe-photo-${recipe.id}`} source={{ uri: recipe.image }} onError={() => reportBrokenPhoto(recipe.id, recipe.image)} contentFit="cover" accessibilityLabel={recipe.title} style={{ flex: 1 }} transition={180} />
                       {mode === 'mine' ? (
-                        <View className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1">
-                          <Txt label weight="extrabold" style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5, color: C.onHoney }}>{isSampleRecipe(recipe) ? 'Sample' : SOURCES.find((item) => item.id === recipe.source.platform)?.label ?? 'FridgeGenie'}</Txt>
+                        <View className="absolute left-2.5 top-2.5 flex-row items-center rounded-full py-1 pl-1.5 pr-2.5" style={{ gap: 4, backgroundColor: '#FBF6EA' }}>
+                          {!isSampleRecipe(recipe) && !SOURCES.find((item) => item.id === recipe.source.platform) ? <GenieIcon size={16} face={false} /> : null}
+                          <Txt label weight="extrabold" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5, color: '#14110D' }}>{isSampleRecipe(recipe) ? 'Sample' : SOURCES.find((item) => item.id === recipe.source.platform)?.label ?? 'FridgeGenie'}</Txt>
                         </View>
                       ) : null}
                       {missing === 0 ? (
-                        <View testID={`recipe-match-${recipe.id}`} className="absolute bottom-3 right-3 rounded-full px-2.5 py-1" style={{ backgroundColor: C.honey }}>
-                          <Txt label weight="extrabold" style={{ fontSize: 12, color: C.onHoney }}>Ready</Txt>
+                        <View testID={`recipe-match-${recipe.id}`} className="absolute bottom-2.5 right-2.5 rounded-full px-2.5 py-1" style={{ backgroundColor: C.honey }}>
+                          <Txt label weight="extrabold" style={{ fontSize: 11, color: '#14110D' }}>Ready</Txt>
                         </View>
                       ) : null}
                     </View>
-                    </View>
-                    <Txt display weight="bold" className="mt-2" style={{ fontSize: 21, lineHeight: 24 }}>{recipe.title}</Txt>
-                    <Txt testID={`recipe-meta-${recipe.id}`} className="mt-1" style={{ fontSize: 13, color: C.inkSoft }}>{recipe.cookTime} min{missing ? ` · need ${missing}` : ''}</Txt>
+                    <Txt display weight="bold" className="mt-2" style={{ fontSize: 17, lineHeight: 21, letterSpacing: -0.2 }} numberOfLines={3}>{recipe.title}</Txt>
+                    <Txt testID={`recipe-meta-${recipe.id}`} weight="bold" className="mt-1" style={{ fontSize: 12, color: C.muted }}>{recipe.cookTime} min{missing ? ` · need ${missing}` : ''}</Txt>
                   </PressableScale>
                 );
               })}
@@ -259,7 +259,7 @@ export default function RecipesScreen() {
         {webMode ? <WebPicks meal={meal} query={query} /> : null}
         {mode === 'discover' && visibleAll.length > visible.length ? (
           <PressableScale testID="recipes-show-more" accessibilityRole="button" onPress={() => setLimit(limit + 40)} style={{ marginHorizontal: 20, marginTop: 20 }}>
-            <View className="h-12 items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.ink }}><Txt weight="extrabold" style={{ fontSize: 15 }}>Show more ({visibleAll.length - visible.length})</Txt></View>
+            <View className="h-12 items-center justify-center rounded-full" style={{ borderWidth: 1.5, borderColor: C.hairline }}><Txt weight="extrabold" style={{ fontSize: 15 }}>Show more ({visibleAll.length - visible.length})</Txt></View>
           </PressableScale>
         ) : null}
         {visible.length === 0 && !webMode ? (

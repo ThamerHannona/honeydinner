@@ -1,7 +1,6 @@
 import { catalogForDiets, useCatalog } from '@/lib/catalog';
 import { useKitchenRefresh } from '@/lib/use-kitchen-refresh';
 import { useTheme } from '@/lib/theme-context';
-import { signature } from '@/lib/theme';
 import React, { useMemo } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -19,14 +18,14 @@ import { pendingRequestForMe } from '@/lib/vote-events';
 /** Tonight heading only — Caveat Brush; other screens keep Fraunces. */
 const TONIGHT_SCRIPT = {
   fontFamily: 'Fraunces_600SemiBold',
-  fontSize: 40,
-  lineHeight: 46,
-  letterSpacing: -1.4,
+  fontSize: 36,
+  lineHeight: 40,
+  letterSpacing: -1,
 } as const;
 
 
 export default function TonightScreen() {
-  const { C } = useTheme();
+  const { C, isDark } = useTheme();
   const { refreshing, onRefresh, revision } = useKitchenRefresh();
   const recipes = useApp((s) => s.recipes);
   const pantry = useApp((s) => s.pantry);
@@ -49,38 +48,25 @@ export default function TonightScreen() {
   const voteForMe = useApp((s) => pendingRequestForMe(s.vote, s.household?.memberId));
   const voteFrom = useApp((s) => s.vote?.fromName ?? null);
   const lockedRecipe = plan?.recipeId ? pool.find((r) => r.id === plan.recipeId) : undefined;
+  const day = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).replace(',', ' ·');
   const hero = lockedRecipe ? { recipe: lockedRecipe, match: matchRecipe(lockedRecipe, pantry) } : ranked[0];
 
   return (
     <View className="flex-1 bg-cream" testID="tonight-screen">
       <ScrollView testID="tonight-data" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.inkSoft} colors={[C.forest]} />} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 10, paddingBottom: 28 }}>
-        <View className="mx-5 mb-5 flex-row items-center justify-between">
+        <View className="mx-6 mb-4 flex-row items-center justify-between">
           <Logo size="sm" />
           <PressableScale testID="tonight-profile-button" accessibilityRole="button" accessibilityLabel="Profile and household" onPress={() => router.push('/profile')}>
             <View className="flex-row">
-              {members.slice(0, 2).map((member, index) => <View key={member.id} style={{ marginLeft: index ? -9 : 0, borderWidth: 1.5, borderColor: C.ink, borderRadius: 22 }}><Avatar member={member} size={37} /></View>)}
+              {members.slice(0, 2).map((member, index) => <View key={member.id} style={{ marginLeft: index ? -9 : 0, borderWidth: 2, borderColor: C.cream, borderRadius: 22 }}><Avatar member={member} size={34} /></View>)}
             </View>
           </PressableScale>
         </View>
-        <View className="px-5">
-          <Text accessibilityRole="header" style={[TONIGHT_SCRIPT, { color: C.ink }]}>What’s for dinner,</Text>
-          <View className="mb-6 self-start" style={{ position: 'relative', paddingHorizontal: signature.highlight.padding }}>
-            <View
-              accessible={false}
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                top: signature.highlight.top,
-                bottom: signature.highlight.bottom,
-                left: 0,
-                right: 0,
-                borderRadius: signature.highlight.radius,
-                backgroundColor: C.honey,
-                transform: [{ rotate: signature.highlight.rotate }],
-              }}
-            />
-            <Text style={[TONIGHT_SCRIPT, { color: C.onHoney, fontFamily: 'Fraunces_600SemiBold_Italic', fontSize: 40, lineHeight: 46 }]}>honey?</Text>
-          </View>
+        <View className="px-6">
+          <Txt label weight="extrabold" style={{ fontSize: 12, letterSpacing: 1.6, color: C.muted, textTransform: 'uppercase' }}>{day}</Txt>
+          <Text accessibilityRole="header" style={[TONIGHT_SCRIPT, { color: C.ink, marginTop: 6, marginBottom: 18 }]}>
+            What’s for dinner, <Text style={{ fontFamily: 'Fraunces_600SemiBold_Italic', color: isDark ? C.honeyText : '#B5770B' }}>honey?</Text>
+          </Text>
           {voteForMe ? (
             <PressableScale testID="tonight-vote-request" accessibilityRole="button" accessibilityLabel={`${voteFrom ?? 'Your partner'} wants your vote for dinner`} onPress={() => router.push('/partner-vote')} style={{ marginBottom: 14 }}>
               <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

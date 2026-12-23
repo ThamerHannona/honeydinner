@@ -7,9 +7,9 @@ import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Book, Home, List, Plus, Refrigerator } from 'lucide-react-native';
-import { HardShadow, PressableScale, StatusScrim, Txt } from '@/components/ui';
+import { PressableScale, StatusScrim, Txt } from '@/components/ui';
 import { useApp } from '@/lib/store';
-import { haptic, offsets, shape } from '@/lib/theme';
+import { haptic } from '@/lib/theme';
 
 const ITEMS = [
   { name: 'index', title: 'Tonight', testID: 'tab-tonight', Icon: Home },
@@ -49,8 +49,8 @@ function TabItem({ item, active, onPress, onLayout }: { item: (typeof ITEMS)[num
       onPress={() => { if (!active) haptic.soft(); else haptic.select(); onPress(); }}
     >
       <View style={{ alignItems: 'center', gap: 3 }}>
-        <Animated.View style={[{ width: 54, height: 32, alignItems: 'center', justifyContent: 'center' }, iconStyle]}>
-          <item.Icon size={23} strokeWidth={active ? 2.2 : 1.8} color={active ? C.ink : C.muted} fill={active ? C.honey : C.transparent} />
+        <Animated.View style={[{ width: 48, height: 30, alignItems: 'center', justifyContent: 'center' }, iconStyle]}>
+          <item.Icon size={22} strokeWidth={active ? 2.3 : 1.9} color={active ? C.ink : C.muted} />
         </Animated.View>
         <Animated.View style={labelStyle}>
           <Txt weight={active ? 'extrabold' : 'semibold'} style={{ fontSize: 11, color: active ? C.ink : C.muted }}>{item.title}</Txt>
@@ -69,7 +69,7 @@ function DinnerTabBar({ state, navigation }: BottomTabBarProps) {
   const right = useSharedValue(-1);
   const fab = useSharedValue(0);
   const activeName = state.routes[state.index]?.name ?? 'index';
-  const PILL = 52;
+  const PILL = 48;
   const place = (name: string, animate: boolean) => {
     const slot = slots.current[name];
     if (!slot) return;
@@ -85,9 +85,10 @@ function DinnerTabBar({ state, navigation }: BottomTabBarProps) {
   const fabStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${fab.value * 90}deg` }, { scale: 1 - fab.value * 0.06 }] }));
 
   return (
-    <View testID="dinner-tab-bar" className="border-t border-ink bg-cream" style={{ borderTopWidth: 0.5, borderTopColor: C.hairline, paddingLeft: Math.max(12, insets.left), paddingRight: Math.max(12, insets.right), paddingBottom: bottom, paddingTop: 8, height: 58 + bottom }}>
-      <View className="flex-1 flex-row items-center">
-        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 2, left: 0, height: 32, borderRadius: 16, backgroundColor: C.honeySoft ?? C.honey }, pillStyle]} />
+    // Floating cream pill (Final design): hairline border, soft shadow, calm honey + in the middle.
+    <View testID="dinner-tab-bar" style={{ backgroundColor: C.cream, paddingLeft: Math.max(16, insets.left), paddingRight: Math.max(16, insets.right), paddingBottom: bottom, paddingTop: 6 }}>
+      <View className="flex-row items-center" style={{ height: 64, borderRadius: 32, backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline, paddingHorizontal: 6, shadowColor: '#14110D', shadowOpacity: 0.1, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 6 }}>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 7, left: 0, height: 32, borderRadius: 16, backgroundColor: C.quietFill }, pillStyle]} />
         {ITEMS.map((item, index) => {
           const route = state.routes.find((r) => r.name === item.name);
           if (!route) return null;
@@ -95,18 +96,16 @@ function DinnerTabBar({ state, navigation }: BottomTabBarProps) {
           return (
             <React.Fragment key={item.name}>
               {index === 2 ? (
-                <View className="items-center" style={{ width: 72 }}>
+                <View className="items-center" style={{ width: 64 }}>
                   <PressableScale testID="fab-add" accessibilityRole="button" accessibilityLabel="Add recipe or scan your kitchen" haptics={false} scaleTo={0.9}
                     onPress={() => {
                       haptic.medium();
                       fab.value = withSequence(withTiming(1, { duration: 160, easing: Easing.out(Easing.cubic) }), withTiming(0, { duration: 260, easing: Easing.inOut(Easing.cubic) }));
                       router.push('/add-sheet');
-                    }} style={{ marginTop: -27 }}>
-                    <HardShadow radius={shape.pill} x={offsets.fab.x} y={offsets.fab.y}>
-                      <View className="items-center justify-center rounded-full bg-honey" style={{ width: shape.fab, height: shape.fab, borderWidth: shape.border, borderColor: C.ink }}>
-                        <Animated.View style={fabStyle}><Plus size={29} strokeWidth={2} color={C.onHoney} /></Animated.View>
-                      </View>
-                    </HardShadow>
+                    }}>
+                    <View className="items-center justify-center rounded-full bg-honey" style={{ width: 50, height: 50 }}>
+                      <Animated.View style={fabStyle}><Plus size={26} strokeWidth={2.6} color={C.onHoney} /></Animated.View>
+                    </View>
                   </PressableScale>
                 </View>
               ) : null}
