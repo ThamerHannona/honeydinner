@@ -105,7 +105,7 @@ export function QuickTiles({ useUpCount }: { useUpCount: number }) {
           </View>
         </HardShadow>
       </PressableScale>
-      <PressableScale testID={planned ? 'tonight-week-strip' : 'tonight-magic-plan'} accessibilityRole="button" accessibilityLabel={planned ? `This week, ${planned} dinners planned` : 'Plan my week'} style={{ flex: 1 }} onPress={() => { haptic.tap(); router.push(planned ? '/plan' : '/plan-setup'); }}>
+      <PressableScale testID={planned ? 'tonight-week-strip' : 'tonight-magic-plan'} accessibilityRole="button" accessibilityLabel={planned ? `This week, ${planned} dinners planned` : 'Plan my week'} style={{ flex: 1 }} onPress={() => { haptic.tap(); router.push('/plan'); }}>
         <HardShadow color={C.ink} x={4} y={4} radius={26}>
           <View style={[tile, { backgroundColor: C.paper, justifyContent: 'space-between' }]}>
             <Txt style={{ fontFamily: fonts.display, fontSize: 22, lineHeight: 24, letterSpacing: -0.5, color: C.ink }}>This{'\n'}week</Txt>
