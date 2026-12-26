@@ -55,13 +55,17 @@ export function syncSamples(): void {
   const items = useCatalog.getState().items;
   if (!items.length && st.diets.length) return; // wait for the cookbook
   // Only ever swap out samples that don't fit; never bring back one the user deleted.
+  // A sample the user now has their own copy of (saved from FridgeGenie or the cookbook) is a duplicate: drop it.
+  const ownTitles = new Set(st.recipes.filter((r) => !isSampleRecipe(r)).map((r) => r.title.trim().toLowerCase()));
+  const dupes = st.recipes.filter((r) => isSampleRecipe(r) && ownTitles.has(r.title.trim().toLowerCase()) && !sampleInUse(st, r));
+  if (dupes.length) { useApp.setState({ recipes: st.recipes.filter((r) => !dupes.includes(r)) }); return; }
   const want = pickSamples(items, st.diets);
   const wantIds = new Set(want.map((r) => r.id));
   const stale = st.recipes.filter((r) => isSampleRecipe(r) && !wantIds.has(r.id) && !sampleInUse(st, r));
   if (!stale.length) return;
   const keep = st.recipes.filter((r) => !stale.includes(r));
-  const titles = new Set(keep.map((r) => r.title.toLowerCase()));
-  const add = want.filter((r) => !keep.some((x) => x.id === r.id) && !titles.has(r.title.toLowerCase())).slice(0, stale.length);
+  const titles = new Set(keep.map((r) => r.title.trim().toLowerCase()));
+  const add = want.filter((r) => !keep.some((x) => x.id === r.id) && !titles.has(r.title.trim().toLowerCase())).slice(0, stale.length);
   useApp.setState({ recipes: [...keep, ...add] });
 }
 
@@ -71,7 +75,8 @@ export function useSampleSync() {
   const hydrated = useApp((s) => s.hydrated);
   const diets = useApp((s) => s.diets);
   const count = useCatalog((s) => s.items.length);
+  const recipeCount = useApp((s) => s.recipes.length);
   useEffect(() => {
     if (hydrated && onboarded) syncSamples();
-  }, [hydrated, onboarded, diets, count]);
+  }, [hydrated, onboarded, diets, count, recipeCount]);
 }

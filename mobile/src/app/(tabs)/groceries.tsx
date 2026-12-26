@@ -136,7 +136,7 @@ export default function GroceriesScreen() {
         <TextInput testID="groceries-add-input" accessibilityLabel="New grocery item" value={newItem} onChangeText={setNewItem} onSubmitEditing={addItem} placeholder="Add an item…" placeholderTextColor={C.inkSoft} returnKeyType="done" style={{ flex: 1, height: 52, paddingRight: 18, fontFamily: fonts.semibold, fontSize: 16, color: C.ink }} />
       </View>
       {planNeeds ? (
-        <PressableScale testID="groceries-add-plan" accessibilityRole="button" accessibilityLabel="Add what this week's planned meals need" onPress={() => { const { added, meals } = addPlanToGroceries(upcomingPlan); haptic.success(); toast(added ? `Added ${added} item${added === 1 ? '' : 's'} for ${meals} planned meal${meals === 1 ? '' : 's'}.` : 'You already have everything for your plan.'); }}>
+        <PressableScale testID="groceries-add-plan" accessibilityRole="button" accessibilityLabel="Add what this week's planned meals need" onPress={() => { const { added, meals } = addPlanToGroceries(upcomingPlan); haptic.success(); toast(added ? `Added ${added} item${added === 1 ? '' : 's'} for ${meals} planned meal${meals === 1 ? '' : 's'}.` : 'Everything for your plan is already on your list or in your kitchen.'); }}>
           <View className="mx-6 mb-3 flex-row items-center rounded-[22px] px-3.5 py-3" style={{ backgroundColor: C.selectedCard, gap: 12 }}>
             <GenieIcon size={40} />
             <View className="flex-1"><Txt weight="extrabold" className="text-[15px]">Your plan needs a few things</Txt><Txt className="mt-0.5 text-[13px]" style={{ color: C.inkSoft }}>Add what {upcomingPlan.length} planned meal{upcomingPlan.length === 1 ? '' : 's'} still need{upcomingPlan.length === 1 ? 's' : ''}</Txt></View>

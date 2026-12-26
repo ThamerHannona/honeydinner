@@ -75,7 +75,8 @@ export default function RecipesScreen() {
   const [meal, setMeal] = useState<MealType | 'all'>('all');
   const photoItems = useMemo(() => catalogItems.filter(hasPhoto), [catalogItems]);
   const forYouItems = useMemo(() => (diets.length ? photoItems.filter((c) => diets.includes(c.category as Diet)) : photoItems.filter((c) => c.category !== 'dessert')), [photoItems, diets]);
-  const newItems = useMemo(() => newestCatalog(photoItems), [photoItems]);
+  const firstSeenAt = useApp((s) => s.firstSeenAt);
+  const newItems = useMemo(() => newestCatalog(photoItems, firstSeenAt), [photoItems, firstSeenAt]);
   const discoverItems = useMemo(() => {
     if (mode !== 'discover') return [];
     let pool = category === 'web' ? [] : category === 'new' ? newItems : category === 'forYou' ? forYouItems : category === 'all' ? photoItems : photoItems.filter((c) => c.category === category);

@@ -55,6 +55,8 @@ interface AppState {
   autoPlan: { on: boolean; day: number; hour: number; minute: number };
   /** ISO time of the last scheduled run that was carried out. */
   autoPlanLast: string | null;
+  /** When this phone first opened the app. Cookbook recipes older than this aren't "new" to this user. */
+  firstSeenAt: string | null;
   setAutoPlan: (a: { on: boolean; day: number; hour: number; minute: number }) => void;
   setAutoPlanLast: (iso: string) => void;
   /** ChatGPT / Claude link: secret token for the personal connector URL. */
@@ -199,6 +201,7 @@ export const useApp = create<AppState>()(
       ratings: {},
       autoPlan: { on: false, day: 0, hour: 9, minute: 0 },
       autoPlanLast: null,
+      firstSeenAt: null,
       aiLink: null,
       expiryNudges: true,
       voteNudges: true,
@@ -650,6 +653,7 @@ export const useApp = create<AppState>()(
         ratings: s.ratings,
         autoPlan: s.autoPlan,
         autoPlanLast: s.autoPlanLast,
+        firstSeenAt: s.firstSeenAt,
         aiLink: s.aiLink,
         expiryNudges: s.expiryNudges,
         voteNudges: s.voteNudges,
@@ -668,6 +672,7 @@ export const useApp = create<AppState>()(
           hydrated: true,
           recipes: dedupeRecipes(s.recipes),
           appUserId: s.appUserId || newAppUserId(),
+          firstSeenAt: s.firstSeenAt || new Date().toISOString(),
         }));
       },
     },

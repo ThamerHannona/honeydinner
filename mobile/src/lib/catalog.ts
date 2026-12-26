@@ -104,8 +104,9 @@ export function useCatalogSync() {
 }
 
 /** Recipes added to the cookbook in the last 30 days, newest first. */
-export function newestCatalog(items: CatalogItem[]): CatalogItem[] {
-  const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+/** Recipes added in the last 30 days, and only ones added after this user started (to a new user the whole cookbook is new). */
+export function newestCatalog(items: CatalogItem[], since?: string | null): CatalogItem[] {
+  const cutoff = Math.max(Date.now() - 30 * 24 * 60 * 60 * 1000, since ? Date.parse(since) || 0 : 0);
   return items
     .filter((c) => c.image && c.created_at && Date.parse(c.created_at) > cutoff)
     .sort((a, b) => Date.parse(b.created_at ?? '') - Date.parse(a.created_at ?? ''));

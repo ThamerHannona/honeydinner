@@ -45,7 +45,7 @@ export default function PlanScreen() {
     haptic.medium();
     const { added, meals } = addPlanToGroceries(upcoming);
     if (added) { haptic.success(); toast(`Added ${added} item${added === 1 ? '' : 's'} for ${meals} meal${meals === 1 ? '' : 's'} to your list.`); }
-    else toast(upcoming.length ? 'You already have everything for these meals.' : 'Plan a few meals first.');
+    else toast(upcoming.length ? 'Everything for these meals is already on your list or in your kitchen.' : 'Plan a few meals first.');
     if (upcoming.length) {
       router.dismissAll();
       router.navigate('/groceries');
