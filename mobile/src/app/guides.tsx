@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ChevronRight, Play, X } from 'lucide-react-native';
 import { GenieAvatar } from '@/components/fridge-genie';
 import { PressableScale, Txt } from '@/components/ui';
-import { GUIDES } from '@/lib/guides';
+import { GUIDE_PHOTOS, GUIDES } from '@/lib/guides';
+import { Image } from 'expo-image';
 import { goBack } from '@/lib/nav';
 import { useApp } from '@/lib/store';
 import { haptic } from '@/lib/theme';
@@ -54,7 +55,10 @@ export default function GuidesScreen() {
             return (
               <PressableScale key={g.id} testID={`guide-row-${g.id}`} accessibilityRole="button" accessibilityLabel={g.title} onPress={() => { haptic.tap(); router.push({ pathname: '/guide/[id]', params: { id: g.id } }); }}>
                 <View className="flex-row items-center rounded-[20px] px-3.5 py-3.5" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline, gap: 12 }}>
-                  <View className="h-11 w-11 items-center justify-center rounded-2xl" style={{ backgroundColor: C.quietFill }}><g.icon size={20} color={C.ink} /></View>
+                  <View style={{ width: 54, height: 54, borderRadius: 16, overflow: 'hidden', backgroundColor: C.quietFill }}>
+                    <Image source={GUIDE_PHOTOS[g.steps[g.steps.length - 1].photo]} style={{ width: 54, height: 54 }} contentFit="cover" contentPosition="top" />
+                    <View className="absolute bottom-1 right-1 h-6 w-6 items-center justify-center rounded-full" style={{ backgroundColor: 'rgba(255,255,255,0.95)' }}><g.icon size={13} color="#14110D" strokeWidth={2.4} /></View>
+                  </View>
                   <View className="flex-1">
                     <Txt weight="extrabold" className="text-[15px] leading-[20px]">{g.title}</Txt>
                     <Txt className="mt-0.5 text-[13px]" style={{ color: C.inkSoft }}>{g.blurb}</Txt>
