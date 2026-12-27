@@ -75,6 +75,12 @@ interface AppState {
   /** Day-1 checklist: user has asked the genie for ideas at least once. */
   genieUsed: boolean;
   checklistDismissed: boolean;
+  /** The 30-second spotlight tour of Tonight has been shown (or skipped). */
+  tourSeen: boolean;
+  /** How-to guides the user has opened (ids from lib/guides). */
+  guidesSeen: string[];
+  setTourSeen: (seen: boolean) => void;
+  markGuideSeen: (id: string) => void;
   plan: PlanEntry[];
   cookbooks: Cookbook[];
   units: UnitSystem;
@@ -216,6 +222,8 @@ export const useApp = create<AppState>()(
       cookLog: {},
       genieUsed: false,
       checklistDismissed: false,
+      tourSeen: false,
+      guidesSeen: [],
       importDraft: null,
       scanDraft: [],
       ...seedState(),
@@ -559,6 +567,8 @@ export const useApp = create<AppState>()(
         })),
       setGenieUsed: () => set({ genieUsed: true }),
       dismissChecklist: () => set({ checklistDismissed: true }),
+      setTourSeen: (seen) => set({ tourSeen: seen }),
+      markGuideSeen: (id) => set((s) => (s.guidesSeen.includes(id) ? s : { guidesSeen: [...s.guidesSeen, id] })),
       requestPickup: (items) => {
         const s = get();
         const h = s.household;
@@ -662,6 +672,8 @@ export const useApp = create<AppState>()(
         cookLog: s.cookLog,
         genieUsed: s.genieUsed,
         checklistDismissed: s.checklistDismissed,
+        tourSeen: s.tourSeen,
+        guidesSeen: s.guidesSeen,
         plan: s.plan,
         cookbooks: s.cookbooks,
         units: s.units,

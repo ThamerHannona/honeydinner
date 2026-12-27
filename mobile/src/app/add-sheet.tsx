@@ -3,7 +3,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
-import { Clapperboard, Receipt, Refrigerator } from 'lucide-react-native';
+import { Clapperboard, Receipt, Refrigerator, CircleHelp } from 'lucide-react-native';
 import { SheetHeader } from '@/components/app';
 import { PressableScale, Txt, HardShadow } from '@/components/ui';
 
@@ -63,6 +63,12 @@ const OPTIONS = [
           );
         })}
       </View>
+      <PressableScale testID="add-sheet-help" accessibilityRole="button" accessibilityLabel="How do these work?" onPress={() => { router.back(); setTimeout(() => router.push('/guides'), 250); }} style={{ alignSelf: 'center', marginTop: 18 }}>
+        <View className="h-10 flex-row items-center rounded-full px-4" style={{ backgroundColor: C.quietFill, gap: 6 }}>
+          <CircleHelp size={15} color={C.ink} />
+          <Txt weight="extrabold" style={{ fontSize: 13 }}>How do these work?</Txt>
+        </View>
+      </PressableScale>
     </View>
   );
 }

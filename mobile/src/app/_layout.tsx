@@ -66,6 +66,8 @@ function RootLayoutNav() {
         <Stack.Screen name="onboarding" options={{ animation: reducedMotion ? 'none' : 'fade' }} />
         <Stack.Screen name="invite" />
         <Stack.Screen name="how-to-share" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="guides" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="guide/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="add-sheet" options={sheet} />
         <Stack.Screen name="pantry-add" options={sheet} />
         <Stack.Screen name="import" options={{ presentation: 'modal' }} />

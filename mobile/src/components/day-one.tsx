@@ -8,6 +8,7 @@ import { useTheme } from '@/lib/theme-context';
 import { haptic } from '@/lib/theme';
 import { useApp } from '@/lib/store';
 import { STARTER_RECIPE_IDS } from '@/lib/mock-data';
+import { useTour } from '@/lib/tour';
 
 /** "Day 1" checklist on Tonight: whatever onboarding skipped, with a genie badge per finished item. */
 export function DayOneChecklist() {
@@ -16,12 +17,14 @@ export function DayOneChecklist() {
   const scanned = useApp((s) => s.pantry.length > 0);
   const genie = useApp((s) => s.genieUsed);
   const shared = useApp((s) => !!s.household);
+  const planned = useApp((s) => s.plan.length > 0);
   const dismissed = useApp((s) => s.checklistDismissed);
   const items = [
-    { id: 'save', done: savedOwn, label: 'Save a recipe from TikTok or IG', go: () => router.push('/add-sheet') },
-    { id: 'scan', done: scanned, label: 'Scan your fridge', go: () => router.push('/scan') },
-    { id: 'genie', done: genie, label: 'Ask FridgeGenie what to make', go: () => router.push('/genie-chef') },
-    { id: 'share', done: shared, label: 'Invite your partner', go: () => router.push('/invite') },
+    { id: 'save', guide: 'share', done: savedOwn, label: 'Save a recipe from TikTok or IG', go: () => router.push('/add-sheet') },
+    { id: 'scan', guide: 'fridge', done: scanned, label: 'Scan your fridge or a receipt', go: () => router.push('/scan') },
+    { id: 'genie', guide: 'genie', done: genie, label: 'Ask FridgeGenie what to make', go: () => router.push('/genie-chef') },
+    { id: 'plan', guide: 'plan', done: planned, label: 'Plan your week', go: () => router.push('/plan') },
+    { id: 'share', guide: 'partner', done: shared, label: 'Invite your partner', go: () => router.push('/invite') },
   ];
   const doneCount = items.filter((i) => i.done).length;
   if (dismissed || doneCount === items.length) return null;
@@ -50,10 +53,23 @@ export function DayOneChecklist() {
             <View className="flex-1">
               <Txt weight="bold" className="text-[15px]" style={{ textDecorationLine: i.done ? 'line-through' : 'none' }}>{i.label}</Txt>
             </View>
+            {!i.done ? (
+              <PressableScale testID={`day-one-how-${i.id}`} accessibilityRole="button" accessibilityLabel={`How to: ${i.label}`} onPress={() => { haptic.tap(); router.push({ pathname: '/guide/[id]', params: { id: i.guide } }); }}>
+                <View className="h-8 justify-center rounded-full px-3" style={{ backgroundColor: C.quietFill }}><Txt weight="extrabold" style={{ fontSize: 12 }}>How?</Txt></View>
+              </PressableScale>
+            ) : null}
             {!i.done ? <ChevronRight size={16} color={C.inkSoft} /> : null}
           </View>
         </PressableScale>
       ))}
+      <View className="mt-2 flex-row items-center pt-3" style={{ borderTopWidth: 1, borderTopColor: C.hairline, gap: 14 }}>
+        <PressableScale testID="day-one-tour" accessibilityRole="button" accessibilityLabel="Take the 30-second tour" onPress={() => { haptic.tap(); useTour.getState().start(); }}>
+          <Txt weight="extrabold" style={{ fontSize: 13, color: C.honeyText }}>▶ Take the 30-second tour</Txt>
+        </PressableScale>
+        <PressableScale testID="day-one-guides" accessibilityRole="button" accessibilityLabel="All how-to guides" onPress={() => { haptic.tap(); router.push('/guides'); }}>
+          <Txt weight="extrabold" style={{ fontSize: 13, color: C.inkSoft }}>All guides</Txt>
+        </PressableScale>
+      </View>
     </Card>
   );
 }

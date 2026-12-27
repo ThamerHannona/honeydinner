@@ -1,11 +1,13 @@
 import { catalogForDiets, useCatalog } from '@/lib/catalog';
 import { useKitchenRefresh } from '@/lib/use-kitchen-refresh';
 import { useTheme } from '@/lib/theme-context';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Heart } from 'lucide-react-native';
+import { CircleHelp, Heart } from 'lucide-react-native';
+import { TourTarget, useAutoStartTour } from '@/components/tour';
+import { useTour } from '@/lib/tour';
 import { QuickTiles } from '@/components/week-strip';
 import { Logo } from '@/components/brand';
 import { Avatar, Card, PressableScale, Txt } from '@/components/ui';
@@ -50,17 +52,32 @@ export default function TonightScreen() {
   const lockedRecipe = plan?.recipeId ? pool.find((r) => r.id === plan.recipeId) : undefined;
   const day = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).replace(',', ' ·');
   const hero = lockedRecipe ? { recipe: lockedRecipe, match: matchRecipe(lockedRecipe, pantry) } : ranked[0];
+  const scrollRef = useRef<ScrollView>(null);
+  const scrollY = useRef(0);
+  useEffect(() => {
+    useTour.getState().setScrollTo((dy) => scrollRef.current?.scrollTo({ y: Math.max(0, scrollY.current + dy), animated: true }));
+    return () => useTour.getState().setScrollTo(null);
+  }, []);
+  useAutoStartTour();
 
   return (
     <View className="flex-1 bg-cream" testID="tonight-screen">
-      <ScrollView testID="tonight-data" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.inkSoft} colors={[C.forest]} />} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 10, paddingBottom: 28 }}>
+      <ScrollView ref={scrollRef} onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} testID="tonight-data" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.inkSoft} colors={[C.forest]} />} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 10, paddingBottom: 28 }}>
         <View className="mx-6 mb-4 flex-row items-center justify-between">
           <Logo size="sm" />
+          <View className="flex-row items-center" style={{ gap: 10 }}>
+          <PressableScale testID="tonight-help" accessibilityRole="button" accessibilityLabel="How to use the app" onPress={() => router.push('/guides')}>
+            <View className="h-9 flex-row items-center rounded-full px-3" style={{ backgroundColor: C.paper, borderWidth: 1, borderColor: C.hairline, gap: 5 }}>
+              <CircleHelp size={16} color={C.ink} />
+              <Txt weight="extrabold" style={{ fontSize: 13 }}>Help</Txt>
+            </View>
+          </PressableScale>
           <PressableScale testID="tonight-profile-button" accessibilityRole="button" accessibilityLabel="Profile and household" onPress={() => router.push('/profile')}>
             <View className="flex-row">
               {members.slice(0, 2).map((member, index) => <View key={member.id} style={{ marginLeft: index ? -9 : 0, borderWidth: 2, borderColor: C.cream, borderRadius: 22 }}><Avatar member={member} size={34} /></View>)}
             </View>
           </PressableScale>
+          </View>
         </View>
         <View className="px-6">
           <Txt label weight="extrabold" style={{ fontSize: 12, letterSpacing: 1.6, color: C.muted, textTransform: 'uppercase' }}>{day}</Txt>
@@ -77,7 +94,7 @@ export default function TonightScreen() {
             </PressableScale>
           ) : null}
           {hero ? (
-            <TonightCard hero={hero} plan={plan} partner={partner} />
+            <TourTarget id="tonight-card"><TonightCard hero={hero} plan={plan} partner={partner} /></TourTarget>
           ) : <Txt testID="empty-suggestions" className="mb-6 text-[15px] text-ink-soft">No recipes yet. Add one with the + button.</Txt>}
           <QuickTiles useUpCount={soon.length} />
           <DayOneChecklist />

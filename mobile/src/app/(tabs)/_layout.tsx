@@ -10,6 +10,7 @@ import { Book, Home, List, Plus, Refrigerator } from 'lucide-react-native';
 import { PressableScale, StatusScrim, Txt } from '@/components/ui';
 import { useApp } from '@/lib/store';
 import { haptic } from '@/lib/theme';
+import { TourOverlay, TourTarget } from '@/components/tour';
 
 const ITEMS = [
   { name: 'index', title: 'Tonight', testID: 'tab-tonight', Icon: Home },
@@ -96,7 +97,7 @@ function DinnerTabBar({ state, navigation }: BottomTabBarProps) {
           return (
             <React.Fragment key={item.name}>
               {index === 2 ? (
-                <View className="items-center" style={{ width: 64 }}>
+                <TourTarget id="fab" style={{ width: 64, alignItems: 'center' }}>
                   <PressableScale testID="fab-add" accessibilityRole="button" accessibilityLabel="Add recipe or scan your kitchen" haptics={false} scaleTo={0.9}
                     onPress={() => {
                       haptic.medium();
@@ -107,8 +108,9 @@ function DinnerTabBar({ state, navigation }: BottomTabBarProps) {
                       <Animated.View style={fabStyle}><Plus size={26} strokeWidth={2.6} color={C.onHoney} /></Animated.View>
                     </View>
                   </PressableScale>
-                </View>
+                </TourTarget>
               ) : null}
+              <TourTarget id={`tab-${item.name}`} style={{ flex: 1 }}>
               <TabItem
                 item={item}
                 active={active}
@@ -118,6 +120,7 @@ function DinnerTabBar({ state, navigation }: BottomTabBarProps) {
                   if (!active && !event.defaultPrevented) navigation.navigate(route.name, route.params);
                 }}
               />
+              </TourTarget>
             </React.Fragment>
           );
         })}
@@ -155,6 +158,7 @@ export default function TabLayout() {
       <Tabs.Screen name="groceries" options={{ title: 'List' }} />
     </Tabs>
     <StatusScrim />
+    <TourOverlay />
     </View>
   );
 }

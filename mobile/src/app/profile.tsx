@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { Alert, Keyboard, Modal, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bell, Crown, Share2, ChevronRight, LogOut, RotateCcw, Sparkles, Trash2, UserPlus, Bot, CalendarClock } from 'lucide-react-native';
+import { Bell, Crown, Share2, ChevronRight, LogOut, RotateCcw, Sparkles, Trash2, UserPlus, Bot, CalendarClock, CircleHelp } from 'lucide-react-native';
 import Constants from 'expo-constants';
 import { SheetHeader } from '@/components/app';
 import { Logo } from '@/components/brand';
@@ -94,6 +94,7 @@ export default function Profile() {
               </View>
             </PressableScale>
           ))}
+          <Row testID="profile-guides" icon={<CircleHelp size={19} color={C.ink} />} label="How to use Honey, Dinner?" onPress={() => router.push('/guides')} />
           <Row testID="profile-invite" icon={<UserPlus size={19} color={C.ink} />} label={household ? 'Kitchen code' : 'Invite your partner'} value={household?.code} onPress={() => router.push('/invite')} />
         </Card>
 

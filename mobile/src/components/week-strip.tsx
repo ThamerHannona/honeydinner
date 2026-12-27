@@ -1,3 +1,4 @@
+import { TourTarget } from '@/components/tour';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
@@ -91,6 +92,7 @@ export function QuickTiles({ useUpCount }: { useUpCount: number }) {
   const tile = { height: 104, borderRadius: 22, borderWidth: 1, borderColor: C.hairline, backgroundColor: C.paper, paddingHorizontal: 14, paddingVertical: 12, justifyContent: 'space-between' as const, overflow: 'hidden' as const };
   return (
     <View className="flex-row" style={{ gap: 12, marginBottom: 24 }} testID="tonight-quick-tiles">
+      <TourTarget id="tile-genie" style={{ flex: 1 }}>
       <PressableScale testID="tonight-genie-chef" accessibilityRole="button" accessibilityLabel={`What can I make? Ask FridgeGenie${useUpCount ? `, ${useUpCount} to use up` : ''}`} style={{ flex: 1 }} onPress={() => { haptic.medium(); router.push('/genie-chef'); }}>
         <View style={tile}>
           <GenieIcon size={42} />
@@ -100,6 +102,8 @@ export function QuickTiles({ useUpCount }: { useUpCount: number }) {
           </View>
         </View>
       </PressableScale>
+      </TourTarget>
+      <TourTarget id="tile-week" style={{ flex: 1 }}>
       <PressableScale testID="tonight-week-strip" accessibilityRole="button" accessibilityLabel={`This week, ${planned} of 7 dinners planned`} style={{ flex: 1 }} onPress={() => { haptic.tap(); router.push('/plan'); }}>
         <View style={tile}>
           <View className="flex-row" style={{ gap: 4, marginTop: 4 }}>
@@ -114,6 +118,7 @@ export function QuickTiles({ useUpCount }: { useUpCount: number }) {
           </View>
         </View>
       </PressableScale>
+      </TourTarget>
     </View>
   );
 }
