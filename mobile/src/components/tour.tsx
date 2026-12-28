@@ -70,6 +70,7 @@ export function TourOverlay() {
   const step = useTour((s) => s.step);
   const tick = useTour((s) => s.layoutTick);
   const [rect, setRect] = useState<Rect | null>(null);
+  const [cardH, setCardH] = useState(210);
   const [ready, setReady] = useState(false);
   const def = step === null ? null : TOUR_STEPS[step];
 
@@ -82,10 +83,16 @@ export function TourOverlay() {
     (async () => {
       let r = await measureTarget(def.target!);
       const bottomLimit = H - insets.bottom - 110;
-      if (r && def.inScroll && (r.y + r.h > bottomLimit || r.y < insets.top + 40)) {
-        const scroll = useTour.getState().scrollTo;
-        // Scroll so the target sits in the top third, then measure again after the scroll settles.
-        if (scroll) { scroll(r.y - insets.top - 120); await new Promise((res) => setTimeout(res, 420)); r = await measureTarget(def.target!); }
+      const scroll = useTour.getState().scrollTo;
+      if (r && def.inScroll && scroll) {
+        const tall = r.h > H * 0.4;
+        // Tall parts (the dinner card): leave room above for the tip. Others: keep in view.
+        const wantY = tall ? insets.top + 250 : insets.top + 120;
+        if (tall ? Math.abs(r.y - wantY) > 24 : (r.y + r.h > bottomLimit || r.y < insets.top + 40)) {
+          scroll(r.y - wantY);
+          await new Promise((res) => setTimeout(res, 420));
+          r = await measureTarget(def.target!);
+        }
       }
       if (!alive) return;
       setRect(r);
@@ -120,11 +127,19 @@ export function TourOverlay() {
   const path = hole
     ? `M0 0H${W}V${H}H0Z M${hole.x + radius} ${hole.y}H${hole.x + hole.w - radius}A${radius} ${radius} 0 0 1 ${hole.x + hole.w} ${hole.y + radius}V${hole.y + hole.h - radius}A${radius} ${radius} 0 0 1 ${hole.x + hole.w - radius} ${hole.y + hole.h}H${hole.x + radius}A${radius} ${radius} 0 0 1 ${hole.x} ${hole.y + hole.h - radius}V${hole.y + radius}A${radius} ${radius} 0 0 1 ${hole.x + radius} ${hole.y}Z`
     : `M0 0H${W}V${H}H0Z`;
-  // Card goes below the spotlight when it's in the top half, above it otherwise.
-  const below = hole ? hole.y + hole.h / 2 < H / 2 : false;
-  const cardPos: ViewStyle = !hole
-    ? { top: H * 0.3 }
-    : below ? { top: Math.min(hole.y + hole.h + 14, H - 300) } : { bottom: Math.max(H - hole.y + 14, insets.bottom + 20) };
+  // The tip goes wherever it fits whole: under the spotlight, else above it, else just under the
+  // status bar (overlapping the top of a very tall spotlight rather than being cut off).
+  const topMin = insets.top + 8;
+  const bottomMax = H - insets.bottom - 12;
+  let cardTop = H * 0.3;
+  if (hole) {
+    const spaceBelow = bottomMax - (hole.y + hole.h + 14);
+    const spaceAbove = hole.y - 14 - topMin;
+    if (spaceBelow >= cardH) cardTop = hole.y + hole.h + 14;
+    else if (spaceAbove >= cardH) cardTop = hole.y - 14 - cardH;
+    else cardTop = spaceBelow >= spaceAbove ? Math.max(topMin, bottomMax - cardH) : topMin;
+  }
+  const cardPos: ViewStyle = { top: cardTop };
   const isLast = step === TOUR_STEPS.length - 1;
   const total = TOUR_STEPS.length;
 
@@ -132,7 +147,9 @@ export function TourOverlay() {
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, zIndex: 1000 }} testID="tour-overlay">
       <Animated.View pointerEvents="box-none" entering={FadeIn.duration(220)} exiting={FadeOut.duration(160)} style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }}>
         {/* Taps on the dim area advance, so nobody gets stuck. */}
-        <Svg pointerEvents="none" width={W} height={H} style={{ position: 'absolute', left: 0, top: 0 }}><Path d={path} fill="rgba(20,17,13,0.62)" fillRule="evenodd" /></Svg>
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }}>
+          <Svg width={W} height={H}><Path d={path} fill="rgba(20,17,13,0.62)" fillRule="evenodd" /></Svg>
+        </View>
         {/* Taps on the dim area go to the next tip; the spotlight itself stays tappable. */}
         {(hole
           ? [
@@ -151,7 +168,7 @@ export function TourOverlay() {
       </Animated.View>
 
       <Animated.View pointerEvents="box-none" key={def.id} entering={FadeIn.duration(260).delay(80)} style={[{ position: 'absolute', left: 18, right: 18 }, cardPos]}>
-        <View testID={`tour-card-${def.id}`} style={{ backgroundColor: C.paper, borderRadius: 26, padding: 18, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 12 }}>
+        <View testID={`tour-card-${def.id}`} onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (Math.abs(h - cardH) > 2) setCardH(h); }} style={{ backgroundColor: C.paper, borderRadius: 26, padding: 18, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 12 }}>
           <View className="flex-row items-start" style={{ gap: 12 }}>
             <GenieAvatar size={52} />
             <View className="flex-1">

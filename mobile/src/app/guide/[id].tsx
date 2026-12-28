@@ -38,17 +38,23 @@ function StepCard({ step, index, total, width }: { step: GuideStep; index: numbe
         <Animated.View style={[{ position: 'absolute', top: 12, right: 14 }, bobStyle]}><GenieAvatar size={60} /></Animated.View>
 
         {step.look ? (
-          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 30, alignItems: 'center' }}>
-            <Animated.View style={pill}>
-              <View className="flex-row items-center rounded-full px-6" style={{ height: 54, backgroundColor: C.ink, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 0, height: 10 } }}>
-                <Txt weight="extrabold" style={{ color: C.cream, fontSize: 17 }}>{step.look}</Txt>
+          <Animated.View entering={FadeInDown.duration(380).delay(150)} style={{ position: 'absolute', left: 0, right: 0, bottom: 18, alignItems: 'center' }}>
+            <View className="items-center rounded-[24px] px-5 pb-5 pt-3" style={{ backgroundColor: 'rgba(255,255,255,0.94)', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } }}>
+              <Txt label weight="extrabold" style={{ fontSize: 11, letterSpacing: 1.4, color: '#6B6358', textTransform: 'uppercase' }}>On your screen, tap</Txt>
+              {/* The finger and ripple sit on the button itself, so the tip always lands on it. */}
+              <View style={{ marginTop: 10 }}>
+                <Animated.View style={pill}>
+                  <View className="flex-row items-center rounded-full px-6" style={{ height: 50, backgroundColor: '#14110D' }}>
+                    <Txt weight="extrabold" style={{ color: '#F4EDE0', fontSize: 17 }}>{step.look}</Txt>
+                  </View>
+                </Animated.View>
+                <Animated.View pointerEvents="none" style={[{ position: 'absolute', right: 6, bottom: 2, width: 40, height: 40, borderRadius: 20, borderWidth: 3, borderColor: '#F4AA22' }, ring]} />
+                <Animated.View pointerEvents="none" style={[{ position: 'absolute', right: -6, bottom: -30 }, finger]}>
+                  <Txt style={{ fontSize: 38, lineHeight: 44 }}>👆</Txt>
+                </Animated.View>
               </View>
-            </Animated.View>
-            <Animated.View pointerEvents="none" style={[{ position: 'absolute', bottom: -4, right: '22%', width: 44, height: 44, borderRadius: 22, borderWidth: 3, borderColor: C.honey }, ring]} />
-            <Animated.View pointerEvents="none" style={[{ position: 'absolute', bottom: -26, right: '18%' }, finger]}>
-              <Txt style={{ fontSize: 40 }}>👆</Txt>
-            </Animated.View>
-          </View>
+            </View>
+          </Animated.View>
         ) : step.chip ? (
           <Animated.View entering={FadeInDown.duration(380).delay(150)} style={{ position: 'absolute', left: 16, right: 16, bottom: 18 }}>
             <View className="flex-row items-center rounded-[22px] p-3" style={{ backgroundColor: 'rgba(255,255,255,0.94)', gap: 12, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } }}>

@@ -64,10 +64,10 @@ export function HardShadow({ children, y = offsets.cta.y, radius = shape.card, e
 }
 
 export function Highlight({ children, testID, style }: { children: React.ReactNode; testID?: string; style?: TextStyle }) {
-  const { C } = useTheme();
-  return <View testID={testID} style={{ position: 'relative', alignSelf: 'flex-start', paddingHorizontal: signature.highlight.padding }}>
-    <View accessible={false} pointerEvents="none" style={{ position: 'absolute', top: signature.highlight.top, bottom: signature.highlight.bottom, left: 0, right: 0, borderRadius: signature.highlight.radius, backgroundColor: C.honey, transform: [{ rotate: signature.highlight.rotate }] }} />
-    <Txt display italic style={{ color: C.onHoney, ...style }}>{children}</Txt>
+  const { C, isDark } = useTheme();
+  // The calm editorial accent: honey italic, no tilted marker box.
+  return <View testID={testID} style={{ alignSelf: 'flex-start' }}>
+    <Txt display italic weight="bold" style={{ color: isDark ? C.honeyText : '#B5770B', ...style }}>{children}</Txt>
   </View>;
 }
 
@@ -83,7 +83,7 @@ export function GenieBubble({ text, children, testID, style, avatar = true, slid
   const g = signature.genie;
   return <Animated.View entering={entering} testID={testID} accessibilityRole="text" style={[{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }, style]}>
     {avatar ? <View style={{ marginBottom: -2 }}><GenieAvatar size={g.avatar} /></View> : null}
-    <View style={{ flexShrink: 1, backgroundColor: C.paper, borderRadius: g.radius, borderBottomLeftRadius: avatar ? g.tailRadius : g.radius, borderWidth: 1.5, borderColor: C.ink, paddingHorizontal: 14, paddingTop: 7, paddingBottom: 8, transform: [{ rotate: g.rotate }], shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } }}>
+    <View style={{ flexShrink: 1, backgroundColor: C.paper, borderRadius: g.radius, borderBottomLeftRadius: avatar ? g.tailRadius : g.radius, borderWidth: 1, borderColor: C.hairline, paddingHorizontal: 14, paddingTop: 7, paddingBottom: 8, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } }}>
       <Txt style={{ fontFamily: fonts.hand, fontSize: g.fontSize, lineHeight: g.lineHeight, color: C.ink }}>{children ?? text}</Txt>
     </View>
   </Animated.View>;
